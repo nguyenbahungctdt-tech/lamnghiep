@@ -20,14 +20,21 @@ import {
   Menu,
   Phone,
   Mail,
-  Flame,
   FileSpreadsheet,
-  Camera
+  Camera,
+  MessageCircle,
+  Users
 } from 'lucide-react';
 import NotebookAI from './components/NotebookAI';
 import ForestTreeLookup from './components/ForestTreeLookup';
+import {
+  ArticleReaderModal,
+  ArticleComposerModal,
+  AdminModerationView,
+  NewsArticle
+} from './components/NewsModalsAndAdmin';
 
-type TabId = 'home' | 'news' | 'notebook' | 'species' | 'elearning' | 'apps';
+type TabId = 'home' | 'news' | 'notebook' | 'species' | 'elearning' | 'apps' | 'admin';
 
 const ROUTE_MAP: Record<TabId, string> = {
   home: '/',
@@ -35,7 +42,8 @@ const ROUTE_MAP: Record<TabId, string> = {
   notebook: '/tracuu',
   species: '/cayrung',
   elearning: '/daotao',
-  apps: '/ungdung'
+  apps: '/ungdung',
+  admin: '/admin'
 };
 
 function getBasePath(): string {
@@ -244,19 +252,41 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<TabId>(resolveTabFromLocation);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  const [newsList, setNewsList] = useState(INITIAL_NEWS);
-  const [selectedNewsCategory, setSelectedNewsCategory] = useState('Tất cả');
-  const [selectedArticle, setSelectedArticle] = useState<(typeof INITIAL_NEWS)[0] | null>(null);
-  const [showPublishModal, setShowPublishModal] = useState(false);
-  const [newPost, setNewPost] = useState({
-    title: '',
-    category: 'Góc Chuyên Gia (Định kỳ)',
-    author: '',
-    summary: '',
-    content: '',
-    tags: '',
-    image: 'https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=900&q=80'
+  const [newsList, setNewsList] = useState<NewsArticle[]>(() => {
+    try {
+      const raw = localStorage.getItem('bvr_news_approved');
+      return raw ? JSON.parse(raw) : INITIAL_NEWS;
+    } catch {
+      return INITIAL_NEWS;
+    }
   });
+  const [pendingNews, setPendingNews] = useState<NewsArticle[]>(() => {
+    try {
+      const raw = localStorage.getItem('bvr_news_pending');
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [selectedNewsCategory, setSelectedNewsCategory] = useState('Tất cả');
+  const [selectedArticle, setSelectedArticle] = useState<NewsArticle | null>(null);
+  const [showPublishModal, setShowPublishModal] = useState(false);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('bvr_news_approved', JSON.stringify(newsList));
+    } catch {
+      // ignore
+    }
+  }, [newsList]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('bvr_news_pending', JSON.stringify(pendingNews));
+    } catch {
+      // ignore
+    }
+  }, [pendingNews]);
 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
@@ -305,37 +335,28 @@ export default function App() {
     );
   }, [newsList, selectedNewsCategory]);
 
-  const handlePublishArticle = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newPost.title.trim() || !newPost.content.trim()) return;
-    const now = new Date();
-    const createdArticle = {
-      id: `news-${Date.now()}`,
-      title: newPost.title.trim(),
-      category: newPost.category,
-      author: newPost.author.trim() || 'Ban Biên Tập Chuyên Ngành',
-      day: String(now.getDate()).padStart(2, '0'),
-      month: `Th${now.getMonth() + 1}`,
-      date: now.toLocaleDateString('vi-VN'),
-      readTime: `${Math.max(3, Math.ceil(newPost.content.length / 450))} phút đọc`,
-      image: newPost.image,
-      summary: newPost.summary.trim() || newPost.content.trim().slice(0, 180) + '...',
-      content: newPost.content.trim(),
-      tags: newPost.tags ? newPost.tags.split(',').map((t) => t.trim()) : ['Chuyên đề Lâm nghiệp'],
-      isFeatured: false
-    };
-    setNewsList([createdArticle, ...newsList]);
+  const handleSubmitPendingArticle = (article: NewsArticle) => {
+    setPendingNews((prev) => [article, ...prev]);
     setShowPublishModal(false);
-    setNewPost({
-      title: '',
-      category: 'Góc Chuyên Gia (Định kỳ)',
-      author: '',
-      summary: '',
-      content: '',
-      tags: '',
-      image: 'https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=900&q=80'
-    });
-    triggerToast('Đã xuất bản bài viết mới lên Cổng thông tin!');
+    triggerToast('Bài viết đã được gửi! Quản trị viên sẽ kiểm duyệt tại /admin trước khi hiển thị.');
+  };
+
+  const handleApproveArticle = (id: string) => {
+    const target = pendingNews.find((a) => a.id === id);
+    if (!target) return;
+    setPendingNews((prev) => prev.filter((a) => a.id !== id));
+    setNewsList((prev) => [{ ...target, status: 'approved' }, ...prev]);
+    triggerToast('Đã duyệt và xuất bản bài viết lên trang Tin tức!');
+  };
+
+  const handleRejectPending = (id: string) => {
+    setPendingNews((prev) => prev.filter((a) => a.id !== id));
+    triggerToast('Đã từ chối và xóa bài viết khỏi hàng chờ.');
+  };
+
+  const handleDeleteApproved = (id: string) => {
+    setNewsList((prev) => prev.filter((a) => a.id !== id));
+    triggerToast('Đã gỡ bài viết khỏi trang công khai.');
   };
 
   const navItems: { id: TabId; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
@@ -349,19 +370,34 @@ export default function App() {
 
   return (
     <div className="min-h-screen flex flex-col bg-[#f8fafc] text-slate-800 font-sans selection:bg-[#24a77e] selection:text-white">
-      {/* 1. THANH ĐƯỜNG DÂY NÓNG ĐẦU TRANG (PHONG CÁCH VNFOREST.GOV.VN) */}
+      {/* 1. THANH LIÊN HỆ ĐẦU TRANG */}
       <div className="bg-[#16654c] text-white text-xs py-2 px-4 border-b border-[#11503c]">
         <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
-            <span className="flex items-center gap-1.5">
-              <Flame className="w-3.5 h-3.5 text-amber-300" />
-              Trực Phòng cháy chữa cháy rừng: <strong className="text-amber-200">0986.668.333</strong>
-            </span>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <a href="tel:0983407464" className="flex items-center gap-1.5 hover:text-amber-200 transition">
+              <Phone className="w-3.5 h-3.5 text-amber-300" />
+              Liên hệ hỗ trợ: <strong className="text-amber-200">0983.407.464</strong>
+            </a>
             <span className="hidden sm:inline text-emerald-300/60">|</span>
-            <span className="flex items-center gap-1.5">
-              <ShieldAlert className="w-3.5 h-3.5 text-amber-300" />
-              Tin báo vi phạm QLBVR &amp; QLLS: <strong className="text-amber-200">0976.570.111</strong>
-            </span>
+            <a
+              href="https://zalo.me/g/5gerj6hdgpk3qaczcrv8"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-1.5 hover:text-amber-200 transition font-medium"
+            >
+              <MessageCircle className="w-3.5 h-3.5 text-amber-300" />
+              Nhóm Zalo Hỗ trợ
+            </a>
+            <span className="hidden sm:inline text-emerald-300/60">|</span>
+            <a
+              href="https://www.facebook.com/groups/vngis?locale=vi_VN"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-1.5 hover:text-amber-200 transition font-medium"
+            >
+              <Users className="w-3.5 h-3.5 text-amber-300" />
+              Cộng đồng Facebook GIS Lâm nghiệp
+            </a>
           </div>
           <div className="flex items-center gap-3 text-emerald-100">
             <a
@@ -947,103 +983,68 @@ export default function App() {
             </div>
           </section>
         )}
+        {/* ========================================== */}
+        {/* 7. TRANG DUYỆT BÀI ẨN (/admin)             */}
+        {/* ========================================== */}
+        {activeTab === 'admin' && (
+          <AdminModerationView
+            pendingArticles={pendingNews}
+            approvedArticles={newsList}
+            onApprove={handleApproveArticle}
+            onRejectPending={handleRejectPending}
+            onDeleteApproved={handleDeleteApproved}
+            onPreview={(art) => setSelectedArticle(art)}
+          />
+        )}
       </main>
 
       {/* MODAL CHI TIẾT BÀI BÁO */}
       {selectedArticle && (
-        <div className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-3xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-slate-200">
-            <div className="relative h-64">
-              <img
-                src={selectedArticle.image}
-                alt={selectedArticle.title}
-                className="w-full h-full object-cover"
-              />
-              <button
-                onClick={() => setSelectedArticle(null)}
-                className="absolute top-4 right-4 bg-slate-900/70 hover:bg-slate-900 text-white p-2 rounded-full"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            <div className="p-6 sm:p-8 space-y-4">
-              <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500">
-                <span className="bg-[#24a77e]/15 text-[#16654c] font-bold px-2.5 py-1 rounded-lg">
-                  {selectedArticle.category}
-                </span>
-                <span>{selectedArticle.date}</span>
-                <span>•</span>
-                <span>{selectedArticle.author}</span>
-              </div>
-              <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900">
-                {selectedArticle.title}
-              </h2>
-              <div className="text-sm text-slate-700 leading-relaxed whitespace-pre-line">
-                {selectedArticle.content}
-              </div>
-            </div>
-          </div>
-        </div>
+        <ArticleReaderModal
+          article={selectedArticle}
+          onClose={() => setSelectedArticle(null)}
+        />
       )}
 
-      {/* MODAL ĐĂNG BÀI VIẾT */}
+      {/* MODAL ĐĂNG BÀI VIẾT CHUYÊN NGHIỆP (HÌNH ẢNH + VIDEO ĐA VỊ TRÍ, CHỜ DUYỆT /admin) */}
       {showPublishModal && (
-        <div className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-4">
-          <form
-            onSubmit={handlePublishArticle}
-            className="bg-white rounded-3xl max-w-xl w-full p-6 shadow-2xl border border-slate-200 space-y-4"
-          >
-            <div className="flex items-center justify-between">
-              <h3 className="font-bold text-lg text-slate-900">Đăng bài viết chuyên đề mới</h3>
-              <button
-                type="button"
-                onClick={() => setShowPublishModal(false)}
-                className="p-1.5 rounded-xl hover:bg-slate-100"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            <input
-              type="text"
-              required
-              placeholder="Tiêu đề bài viết..."
-              value={newPost.title}
-              onChange={(e) => setNewPost({ ...newPost, title: e.target.value })}
-              className="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl"
-            />
-            <input
-              type="text"
-              placeholder="Tác giả / Đơn vị..."
-              value={newPost.author}
-              onChange={(e) => setNewPost({ ...newPost, author: e.target.value })}
-              className="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl"
-            />
-            <textarea
-              rows={5}
-              required
-              placeholder="Nội dung chi tiết..."
-              value={newPost.content}
-              onChange={(e) => setNewPost({ ...newPost, content: e.target.value })}
-              className="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl"
-            />
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setShowPublishModal(false)}
-                className="px-4 py-2 text-sm text-slate-600 rounded-xl hover:bg-slate-100"
-              >
-                Hủy
-              </button>
-              <button
-                type="submit"
-                className="px-5 py-2 text-sm font-bold bg-[#24a77e] hover:bg-[#16654c] text-white rounded-xl"
-              >
-                Xuất bản
-              </button>
-            </div>
-          </form>
-        </div>
+        <ArticleComposerModal
+          onClose={() => setShowPublishModal(false)}
+          onSubmitPending={handleSubmitPendingArticle}
+        />
       )}
+
+      {/* THANH LIÊN HỆ NỔI CHẠY THEO THANH CUỘN (GÓC DƯỚI BÊN PHẢI) */}
+      <div className="fixed bottom-5 right-5 z-40 flex flex-col gap-2 items-end">
+        <a
+          href="tel:0983407464"
+          className="flex items-center gap-2 bg-[#16654c] hover:bg-[#24a77e] text-white px-3.5 py-2.5 rounded-full shadow-lg border border-emerald-400/40 text-xs font-bold transition hover:scale-105"
+          title="Gọi hỗ trợ 0983.407.464"
+        >
+          <Phone className="w-4 h-4 text-amber-300" />
+          <span>0983.407.464</span>
+        </a>
+        <a
+          href="https://zalo.me/g/5gerj6hdgpk3qaczcrv8"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex items-center gap-2 bg-[#0068ff] hover:bg-[#0054cc] text-white px-3.5 py-2.5 rounded-full shadow-lg text-xs font-bold transition hover:scale-105"
+          title="Tham gia Nhóm Zalo"
+        >
+          <MessageCircle className="w-4 h-4" />
+          <span>Zalo Nhóm</span>
+        </a>
+        <a
+          href="https://www.facebook.com/groups/vngis?locale=vi_VN"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex items-center gap-2 bg-[#1877f2] hover:bg-[#145dbf] text-white px-3.5 py-2.5 rounded-full shadow-lg text-xs font-bold transition hover:scale-105"
+          title="Nhóm Facebook GIS Lâm nghiệp"
+        >
+          <Users className="w-4 h-4" />
+          <span>Facebook GIS</span>
+        </a>
+      </div>
 
       {/* FOOTER CHUẨN CỔNG THÔNG TIN */}
       <footer className="bg-[#16654c] text-emerald-50 border-t border-[#11503c] mt-12">
