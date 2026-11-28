@@ -752,11 +752,6 @@ export default function NotebookAI({
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight">
             Hệ thống Tra cứu Văn bản &amp; Lập Báo cáo Chuyên đề Lâm nghiệp
           </h1>
-          <p className="text-xs sm:text-sm text-emerald-100/90 mt-1">
-            Đã lập chỉ mục <strong>{kb.stats.withText}</strong> văn bản có lớp chữ ({kb.stats.totalChunks.toLocaleString('vi-VN')} đoạn trích) từ{' '}
-            <code className="bg-emerald-950/60 px-1.5 py-0.5 rounded text-amber-200">D:\Văn bản hieu luc</code> •{' '}
-            {kb.stats.skippedScan} file scan ảnh được liệt kê tham khảo.
-          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5 shrink-0">
