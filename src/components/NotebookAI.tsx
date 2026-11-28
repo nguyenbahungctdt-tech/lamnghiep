@@ -367,21 +367,24 @@ export default function NotebookAI({
 
   const buildOfflineAnswer = (question: string, citations: Citation[]): string => {
     if (citations.length === 0) {
-      return `Không tìm thấy đoạn văn bản phù hợp trong ${selectedDocIds.size} nguồn tài liệu đang chọn cho câu hỏi: "${question}".\n\nGợi ý: Hãy thử rút gọn từ khóa (ví dụ: "chuyển mục đích sử dụng rừng", "tín chỉ cacbon", "định mức trồng rừng") hoặc chọn thêm nguồn tài liệu ở cột bên trái.`;
+      return `Không tìm thấy đoạn văn bản phù hợp trong ${selectedDocIds.size} văn bản hiệu lực đang chọn cho vấn đề: "${question}".\n\nGợi ý: Rút gọn từ khóa (ví dụ: "chuyển mục đích sử dụng rừng", "tín chỉ cacbon", "định mức trồng rừng") hoặc bấm "Chọn hết" ở cột Văn bản hiệu lực bên trái.`;
     }
 
+    const uniqueDocs = Array.from(new Set(citations.map((c) => c.docName)));
     const lines: string[] = [
-      `Dựa trên **${citations.length} trích đoạn liên quan nhất** từ bộ tài liệu hiệu lực đang chọn, dưới đây là tổng hợp nội dung trả lời:`
+      `1. TÓM TẮT VẤN ĐỀ TRA CỨU: "${question}"`,
+      `Tìm thấy ${citations.length} quy định/trích đoạn liên quan trực tiếp từ ${uniqueDocs.length} văn bản còn hiệu lực:\n• ${uniqueDocs.join('\n• ')}`,
+      `\n2. NỘI DUNG TRÍCH DẪN CHI TIẾT:`
     ];
 
     citations.forEach((c) => {
-      const headingText = c.heading ? ` — *${c.heading}*` : '';
-      const snippet = c.text.length > 360 ? `${c.text.slice(0, 360).trim()}...` : c.text;
-      lines.push(`\n**[${c.index}] ${c.docName}** (Trang ${c.page}${headingText})\n> ${snippet.replace(/\n+/g, ' ')}`);
+      const headingText = c.heading ? ` (${c.heading})` : '';
+      const snippet = c.text.length > 380 ? `${c.text.slice(0, 380).trim()}...` : c.text;
+      lines.push(`\n[${c.index}] ${c.docName} — Trang ${c.page}${headingText}:\n"${snippet.replace(/\n+/g, ' ')}"`);
     });
 
     lines.push(
-      `\nBấm vào thẻ trích dẫn **[1]..[${citations.length}]** bên dưới để mở đúng trang và đoạn văn bản gốc ở cột bên phải.`
+      `\n3. ĐỐI CHIẾU & BÁO CÁO:\n• Bấm vào thẻ [1]..[${citations.length}] bên dưới để đọc toàn văn điều khoản ở cột bên phải.\n• Bấm "Xuất báo cáo Word / PDF" để trình bày thành văn bản báo cáo chuyên đề.`
     );
     return lines.join('\n');
   };
@@ -742,24 +745,24 @@ export default function NotebookAI({
 
   return (
     <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-6">
-      {/* Header Notebook AI */}
-      <div className="bg-gradient-to-r from-[#112A20] via-[#1B4332] to-emerald-800 text-white rounded-3xl p-5 sm:p-6 mb-5 shadow-lg border border-emerald-700/50 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      {/* Header Tra cứu văn bản */}
+      <div className="bg-gradient-to-r from-[#16654c] via-[#1b7a5c] to-[#24a77e] text-white rounded-3xl p-5 sm:p-6 mb-4 shadow-lg flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
-          <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider bg-amber-400/20 text-amber-300 border border-amber-400/30 px-3 py-1 rounded-full mb-2">
+          <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider bg-white/15 text-amber-200 px-3 py-1 rounded-full mb-2">
             <Sparkles className="w-3.5 h-3.5" />
-            Tra cứu Văn bản Hiệu lực Lâm nghiệp
+            Kho {kb.stats.withText} Văn Bản Còn Hiệu Lực (Đã loại bỏ văn bản hết hiệu lực)
           </div>
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight">
-            Hệ thống Tra cứu Văn bản &amp; Lập Báo cáo Chuyên đề Lâm nghiệp
+            Tra Cứu Văn Bản Pháp Luật &amp; Lập Báo Cáo Chuyên Đề Lâm Nghiệp
           </h1>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5 shrink-0">
           <button
             onClick={() => openReportStudio()}
-            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold bg-white text-emerald-950 hover:bg-amber-300 shadow-md transition"
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold bg-white text-[#16654c] hover:bg-amber-300 shadow-md transition"
           >
-            <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-700" />
+            <FileSpreadsheet className="w-3.5 h-3.5 text-[#24a77e]" />
             Trình bày Báo cáo (Word / PDF)
           </button>
           <button
@@ -770,15 +773,37 @@ export default function NotebookAI({
             className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold border transition ${
               geminiKey
                 ? 'bg-amber-400 text-slate-950 border-amber-300 hover:bg-amber-300'
-                : 'bg-emerald-900/70 text-emerald-100 border-emerald-600 hover:bg-emerald-800'
+                : 'bg-black/20 text-white border-white/30 hover:bg-black/30'
             }`}
           >
             <Key className="w-3.5 h-3.5" />
             {geminiKey ? 'Gemini AI: Đang bật' : 'Gắn Gemini API Key (Tùy chọn)'}
           </button>
-          <span className="text-xs bg-white/10 px-3 py-2 rounded-xl font-medium">
-            Đang chọn: <strong>{selectedDocIds.size}</strong>/{kb.stats.withText} nguồn
-          </span>
+        </div>
+      </div>
+
+      {/* Hướng dẫn 3 bước sử dụng nhanh */}
+      <div className="grid sm:grid-cols-3 gap-3 mb-4 text-xs">
+        <div className="bg-white border border-slate-200 rounded-2xl p-3 flex items-center gap-3 shadow-sm">
+          <span className="w-7 h-7 rounded-full bg-[#24a77e] text-white font-extrabold flex items-center justify-center shrink-0">1</span>
+          <div>
+            <div className="font-bold text-slate-900">Chọn nhóm văn bản hiệu lực</div>
+            <div className="text-slate-500">Lọc theo thư mục hoặc chọn tất cả {kb.stats.withText} file bên trái</div>
+          </div>
+        </div>
+        <div className="bg-white border border-slate-200 rounded-2xl p-3 flex items-center gap-3 shadow-sm">
+          <span className="w-7 h-7 rounded-full bg-[#24a77e] text-white font-extrabold flex items-center justify-center shrink-0">2</span>
+          <div>
+            <div className="font-bold text-slate-900">Đặt câu hỏi hoặc chọn vấn đề</div>
+            <div className="text-slate-500">Hệ thống trích đúng Điều, Khoản, Trang văn bản</div>
+          </div>
+        </div>
+        <div className="bg-white border border-slate-200 rounded-2xl p-3 flex items-center gap-3 shadow-sm">
+          <span className="w-7 h-7 rounded-full bg-[#24a77e] text-white font-extrabold flex items-center justify-center shrink-0">3</span>
+          <div>
+            <div className="font-bold text-slate-900">Xem gốc &amp; Xuất Word / PDF</div>
+            <div className="text-slate-500">Bấm [1], [2] để đối chiếu và xuất báo cáo chuẩn A4</div>
+          </div>
         </div>
       </div>
 
@@ -827,20 +852,10 @@ export default function NotebookAI({
             >
               {categories.map((cat) => (
                 <option key={cat} value={cat}>
-                  {cat === 'Tất cả' ? 'Tất cả thư mục văn bản' : cat}
+                  {cat === 'Tất cả' ? 'Tất cả nhóm văn bản hiệu lực' : cat}
                 </option>
               ))}
             </select>
-
-            <label className="flex items-center gap-2 text-[11px] text-slate-600 cursor-pointer select-none">
-              <input
-                type="checkbox"
-                checked={showOnlyWithText}
-                onChange={(e) => setShowOnlyWithText(e.target.checked)}
-                className="rounded text-emerald-700 focus:ring-emerald-600"
-              />
-              Chỉ hiện file trích xuất được chữ ({kb.stats.withText})
-            </label>
           </div>
 
           <div className="flex-1 overflow-y-auto p-2 space-y-1">
