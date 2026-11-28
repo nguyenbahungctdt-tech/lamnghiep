@@ -13,7 +13,8 @@ import {
   Image as ImageIcon,
   SlidersHorizontal,
   Compass,
-  Info
+  Info,
+  AlertTriangle
 } from 'lucide-react';
 
 export interface ForestTreeSpecies {
@@ -162,6 +163,7 @@ export default function ForestTreeLookup({
   const [extraHint, setExtraHint] = useState('');
   const [isIdentifying, setIsIdentifying] = useState(false);
   const [top3Matches, setTop3Matches] = useState<TopMatch[]>([]);
+  const [identifyError, setIdentifyError] = useState<string | null>(null);
   const [identificationMode, setIdentificationMode] = useState<'local' | 'gemini'>('local');
 
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -220,74 +222,102 @@ export default function ForestTreeLookup({
     fileName: string,
     traits: string[],
     hint: string
-  ): TopMatch[] => {
+  ): { matches: TopMatch[]; error: string | null } => {
+    // Kiểm tra sơ bộ xem ảnh có sắc thái thực vật / vỏ gỗ / hoa quả hay không
+    const plantSignal = analysis.greenRatio + analysis.brownGrayRatio + analysis.warmFlowerRatio;
     const cleanFileHint = normalizeVi(
       fileName.replace(/\.(jpg|jpeg|png|webp)$/i, '').replace(/[_-]+/g, ' ')
     );
-    const hintTokens = normalizeVi(`${cleanFileHint} ${hint}`)
+    // Loại bỏ tên file mặc định của điện thoại/máy ảnh (IMG_1234, Zalo, Screenshot, DSC...)
+    const meaningfulFileTokens = cleanFileHint
       .split(' ')
-      .filter((w) => w.length >= 2);
+      .filter((w) => w.length >= 2 && !/^(img|dsc|zalo|screenshot|image|photo|pic|cam|\d+)$/.test(w));
+    const hintTokens = Array.from(
+      new Set([
+        ...meaningfulFileTokens,
+        ...normalizeVi(hint)
+          .split(' ')
+          .filter((w) => w.length >= 2)
+      ])
+    );
+
+    if (plantSignal < 0.12 && hintTokens.length === 0 && traits.length === 0) {
+      return {
+        matches: [],
+        error:
+          'Không xác định được loài: Ảnh tải lên không mang đặc trưng thực vật rõ ràng (lá, vỏ thân, hoa hoặc quả). Vui lòng tải ảnh chụp cận cảnh bộ phận cây rừng hoặc chọn thêm đặc điểm nhận dạng.'
+      };
+    }
 
     const scored = speciesList.map((sp) => {
-      let score = 10;
+      let score = 0;
       const reasons: string[] = [];
       const normName = normalizeVi(sp.vietnameseName);
       const normSci = normalizeVi(sp.scientificName);
       const normMorph = normalizeVi(sp.morphology);
 
-      // 1. Khớp tên file hoặc gợi ý mô tả người dùng nhập
+      // 1. Khớp tên file có nghĩa hoặc gợi ý mô tả người dùng nhập
       for (const t of hintTokens) {
         if (normName.includes(t)) {
-          score += 22;
-          reasons.push(`Khớp từ khóa tên loài "${t}"`);
+          score += 28;
+          reasons.push(`Khớp tên loài "${t}"`);
         } else if (normSci.includes(t)) {
-          score += 20;
+          score += 26;
           reasons.push(`Khớp tên khoa học "${t}"`);
         } else if (normMorph.includes(t)) {
-          score += 8;
+          score += 10;
+          reasons.push(`Khớp mô tả "${t}"`);
         }
       }
 
       // 2. Khớp các đặc điểm hình thái người dùng chọn
+      let matchedTraitCount = 0;
       for (const tr of traits) {
         if (sp.visualTraits.includes(tr) || normMorph.includes(normalizeVi(tr))) {
-          score += 18;
+          score += 20;
+          matchedTraitCount++;
           reasons.push(`Đúng đặc điểm: ${tr}`);
         }
       }
 
-      // 3. Đối chiếu sắc thái ảnh phân tích trên Canvas
+      // 3. Đối chiếu sắc thái ảnh phân tích trên Canvas (chỉ cộng điểm phụ khi đã có tín hiệu)
       if (analysis.inferredPart.includes('Thân cây') && (sp.visualTraits.includes('vỏ xám') || sp.visualTraits.includes('vỏ nâu') || sp.visualTraits.includes('nứt dọc / bong mảng'))) {
-        score += 14;
+        score += 8;
         reasons.push('Phù hợp đặc điểm vỏ/thân cây trên ảnh');
       }
-      if (analysis.greenRatio > 0.3 && (sp.visualTraits.includes('lá đơn') || sp.visualTraits.includes('lá kép'))) {
-        score += 10;
-        reasons.push('Phù hợp hình thái tán lá xanh');
+      if (analysis.greenRatio > 0.35 && (sp.visualTraits.includes('lá đơn') || sp.visualTraits.includes('lá kép'))) {
+        score += 6;
       }
-      if (analysis.warmFlowerRatio > 0.15 && (sp.visualTraits.includes('hoa vàng') || sp.visualTraits.includes('hoa đỏ / hồng / tím'))) {
-        score += 14;
+      if (analysis.warmFlowerRatio > 0.18 && (sp.visualTraits.includes('hoa vàng') || sp.visualTraits.includes('hoa đỏ / hồng / tím'))) {
+        score += 8;
         reasons.push('Phù hợp sắc hoa/quả ấm');
       }
 
-      // Ưu tiên hồ sơ có mô tả chi tiết
-      if (sp.morphology.length > 250) score += 4;
-
-      return { sp, score, reasons };
+      return { sp, score, reasons, matchedTraitCount };
     });
 
     scored.sort((a, b) => b.score - a.score);
-    const maxScore = Math.max(scored[0]?.score || 1, 1);
+    const best = scored[0];
 
-    return scored.slice(0, 3).map((item, idx) => ({
+    // Ngưỡng chặt: nếu không có gợi ý chữ và không chọn đặc điểm hình thái (hoặc điểm khớp quá thấp < 20)
+    // thì báo lỗi Không xác định được loài thay vì đoán bừa
+    if (!best || best.score < 20) {
+      return {
+        matches: [],
+        error:
+          'Không xác định được loài: Chưa đủ dữ liệu hình thái để kết luận chính xác loài cây này ở chế độ cục bộ. Vui lòng chọn thêm đặc điểm (lá đơn/kép, vỏ xám/nâu, có nhựa, có gai...), nhập gợi ý mô tả hoặc gắn Gemini API Key để nhận diện trực tiếp từ ảnh.'
+      };
+    }
+
+    const validTop = scored.filter((item) => item.score >= 18).slice(0, 3);
+    const matches = validTop.map((item, idx) => ({
       rank: idx + 1,
-      confidence: Math.min(96, Math.max(58, Math.round((item.score / maxScore) * 92 - idx * 4))),
+      confidence: Math.min(95, Math.max(45, Math.round((item.score / Math.max(best.score, 45)) * 90 - idx * 5))),
       species: item.sp,
-      reason:
-        item.reasons.length > 0
-          ? Array.from(new Set(item.reasons)).slice(0, 3).join(' • ')
-          : `Đối chiếu theo ${analysis.inferredPart} & hồ sơ hình thái trong ${item.sp.sourceBook}`
+      reason: Array.from(new Set(item.reasons)).slice(0, 3).join(' • ')
     }));
+
+    return { matches, error: null };
   };
 
   const runIdentification = async (
@@ -299,6 +329,8 @@ export default function ForestTreeLookup({
   ) => {
     if (!kb) return;
     setIsIdentifying(true);
+    setIdentifyError(null);
+    setTop3Matches([]);
 
     let apiKey = '';
     try {
@@ -313,12 +345,15 @@ export default function ForestTreeLookup({
         const mimeMatch = imgDataUrl.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,/);
         const mimeType = mimeMatch ? mimeMatch[1] : 'image/jpeg';
 
-        const prompt = `Bạn là chuyên gia Thực vật học Lâm nghiệp Việt Nam. Hãy quan sát ảnh cây rừng tải lên (gợi ý thêm của người dùng: "${hint}", đặc điểm chọn: "${traits.join(', ')}").
-Hãy nhận định ĐÚNG 3 loài cây rừng / thực vật rừng Việt Nam có khả năng cao nhất theo thứ tự từ cao xuống thấp.
+        const prompt = `Bạn là chuyên gia Thực vật học Lâm nghiệp Việt Nam. Hãy quan sát thật kỹ ảnh tải lên (gợi ý người dùng: "${hint}", đặc điểm chọn: "${traits.join(', ')}").
+1. Trước tiên xác định ảnh có phải là cây cối / thực vật / bộ phận cây (lá, thân, vỏ, hoa, quả) hay không. Nếu KHÔNG phải thực vật hoặc ảnh quá mờ không thể nhận diện, trả về "isPlant": false.
+2. Nếu là thực vật, hãy nhận định tối đa 3 loài cây rừng / thực vật gần chính xác nhất theo thứ tự từ cao xuống thấp. Không bịa đặt nếu độ tin cậy dưới 45%.
 Trả về JSON thuần (không markdown) theo mẫu:
 {
+  "isPlant": true,
+  "errorReason": "",
   "candidates": [
-    {"vietnameseName": "Tên tiếng Việt", "scientificName": "Tên khoa học", "confidence": 92, "visualReason": "Lý do nhận dạng từ lá/vỏ/hoa/quả trên ảnh"}
+    {"vietnameseName": "Tên tiếng Việt", "scientificName": "Tên khoa học", "family": "Họ thực vật", "confidence": 88, "visualReason": "Lý do nhận dạng từ lá/vỏ/hoa/quả trên ảnh"}
   ]
 }`;
 
@@ -338,7 +373,7 @@ Trả về JSON thuần (không markdown) theo mẫu:
                   ]
                 }
               ],
-              generationConfig: { temperature: 0.2 }
+              generationConfig: { temperature: 0.1 }
             })
           }
         );
@@ -349,49 +384,79 @@ Trả về JSON thuần (không markdown) theo mẫu:
           const jsonMatch = rawText.match(/\{[\s\S]*\}/);
           if (jsonMatch) {
             const parsed = JSON.parse(jsonMatch[0]);
-            if (Array.isArray(parsed.candidates) && parsed.candidates.length > 0) {
-              const matched: TopMatch[] = parsed.candidates.slice(0, 3).map(
-                (
-                  cand: {
-                    vietnameseName?: string;
-                    scientificName?: string;
-                    confidence?: number;
-                    visualReason?: string;
-                  },
-                  idx: number
-                ) => {
-                  const nVn = normalizeVi(cand.vietnameseName || '');
-                  const nSci = normalizeVi(cand.scientificName || '');
-                  const found =
-                    kb.species.find(
-                      (s) =>
-                        (nSci && normalizeVi(s.scientificName).includes(nSci.split(' ')[0])) ||
-                        (nVn && normalizeVi(s.vietnameseName).includes(nVn))
-                    ) ||
-                    scoreLocallyTop3(
-                      kb.species,
-                      analysis,
-                      `${cand.vietnameseName} ${cand.scientificName}`,
-                      traits,
-                      hint
-                    )[0].species;
-
-                  return {
-                    rank: idx + 1,
-                    confidence: cand.confidence || 90 - idx * 8,
-                    species: found,
-                    reason: `AI Thị giác nhận định: ${cand.vietnameseName || found.vietnameseName} (${
-                      cand.scientificName || found.scientificName
-                    })`,
-                    aiNote: cand.visualReason
-                  };
-                }
+            if (parsed.isPlant === false || !Array.isArray(parsed.candidates) || parsed.candidates.length === 0) {
+              setIdentifyError(
+                parsed.errorReason ||
+                  'Không xác định được loài: Ảnh tải lên không phải thực vật rừng hoặc chưa đủ rõ đặc điểm nhận dạng.'
               );
-              setTop3Matches(matched);
               setIdentificationMode('gemini');
               setIsIdentifying(false);
               return;
             }
+
+            const validCands = parsed.candidates.filter(
+              (c: { confidence?: number }) => (c.confidence ?? 0) >= 45
+            );
+            if (validCands.length === 0) {
+              setIdentifyError(
+                'Không xác định được loài: Độ tin cậy nhận diện quá thấp (< 45%). Vui lòng chụp rõ hơn phần lá, vỏ thân, hoa hoặc quả.'
+              );
+              setIdentificationMode('gemini');
+              setIsIdentifying(false);
+              return;
+            }
+
+            const matched: TopMatch[] = validCands.slice(0, 3).map(
+              (
+                cand: {
+                  vietnameseName?: string;
+                  scientificName?: string;
+                  family?: string;
+                  confidence?: number;
+                  visualReason?: string;
+                },
+                idx: number
+              ) => {
+                const nVn = normalizeVi(cand.vietnameseName || '');
+                const nSci = normalizeVi(cand.scientificName || '');
+                const sciWords = nSci.split(' ').filter(Boolean);
+                const found = kb.species.find((s) => {
+                  const sSci = normalizeVi(s.scientificName);
+                  const sVn = normalizeVi(s.vietnameseName);
+                  if (sciWords.length >= 2 && sSci.includes(`${sciWords[0]} ${sciWords[1]}`)) return true;
+                  if (nVn && sVn === nVn) return true;
+                  return false;
+                });
+
+                const speciesObj: ForestTreeSpecies = found || {
+                  id: `ai-${idx + 1}`,
+                  vietnameseName: cand.vietnameseName || 'Chưa rõ tên Việt Nam',
+                  scientificName: cand.scientificName || '',
+                  family: cand.family || '',
+                  group: 'Nhận định AI Thị giác',
+                  morphology: cand.visualReason || 'Nhận định trực tiếp từ hình ảnh tải lên.',
+                  ecology: '',
+                  uses: '',
+                  sourceBook: 'Phân tích AI Thị giác (chưa có trong 411 loài trích xuất)',
+                  page: 0,
+                  visualTraits: []
+                };
+
+                return {
+                  rank: idx + 1,
+                  confidence: cand.confidence || 85 - idx * 8,
+                  species: speciesObj,
+                  reason: `AI Thị giác nhận định: ${speciesObj.vietnameseName}${
+                    speciesObj.scientificName ? ` (${speciesObj.scientificName})` : ''
+                  }`,
+                  aiNote: cand.visualReason
+                };
+              }
+            );
+            setTop3Matches(matched);
+            setIdentificationMode('gemini');
+            setIsIdentifying(false);
+            return;
           }
         }
       } catch {
@@ -399,8 +464,9 @@ Trả về JSON thuần (không markdown) theo mẫu:
       }
     }
 
-    const localTop3 = scoreLocallyTop3(kb.species, analysis, fileName, traits, hint);
-    setTop3Matches(localTop3);
+    const { matches, error } = scoreLocallyTop3(kb.species, analysis, fileName, traits, hint);
+    setTop3Matches(matches);
+    setIdentifyError(error);
     setIdentificationMode('local');
     setIsIdentifying(false);
   };
@@ -615,6 +681,16 @@ Trả về JSON thuần (không markdown) theo mẫu:
                 <Loader2 className="w-8 h-8 text-emerald-700 animate-spin mb-2" />
                 <p className="text-xs font-medium text-slate-600">
                   Đang đối chiếu hình ảnh với {kb.totalSpecies} loài trong bộ tài liệu Thực vật rừng...
+                </p>
+              </div>
+            ) : identifyError ? (
+              <div className="flex-1 flex flex-col items-center justify-center py-10 px-6 bg-rose-50 rounded-2xl border border-rose-200 text-center space-y-2.5">
+                <AlertTriangle className="w-9 h-9 text-rose-600" />
+                <p className="text-sm font-extrabold text-rose-900">
+                  Lỗi: Không xác định được loài
+                </p>
+                <p className="text-xs text-rose-800 max-w-md leading-relaxed">
+                  {identifyError}
                 </p>
               </div>
             ) : top3Matches.length === 0 ? (
