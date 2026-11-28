@@ -377,11 +377,39 @@ export default function App() {
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
+  const [autoNews, setAutoNews] = useState<NewsArticle[]>([]);
+  const [autoUpdatedAt, setAutoUpdatedAt] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetch('./auto-news.json')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data && Array.isArray(data.articles)) {
+          setAutoNews(data.articles);
+          setAutoUpdatedAt(data.updatedAt || null);
+        }
+      })
+      .catch(() => {
+        // ignore if offline
+      });
+  }, []);
+
+  const allApprovedNews = useMemo(() => {
+    const merged = [...newsList, ...autoNews];
+    const seen = new Set<string>();
+    return merged.filter((item) => {
+      const k = item.sourceUrl || item.title;
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
+  }, [newsList, autoNews]);
+
   const filteredNews = useMemo(() => {
-    return newsList.filter(
+    return allApprovedNews.filter(
       (item) => selectedNewsCategory === 'Tất cả' || item.category === selectedNewsCategory
     );
-  }, [newsList, selectedNewsCategory]);
+  }, [allApprovedNews, selectedNewsCategory]);
 
   const handleSubmitPendingArticle = (article: NewsArticle) => {
     setPendingNews((prev) => [article, ...prev]);
@@ -594,8 +622,9 @@ export default function App() {
                 {/* Danh sách Tin tức mới (Kiểu vnforest.gov.vn với thẻ ngày Th11) */}
                 <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-4">
                   <div className="flex items-center justify-between border-b-2 border-[#24a77e] pb-2.5">
-                    <h2 className="text-base sm:text-lg font-extrabold text-slate-900 uppercase tracking-tight">
-                      Tin Tức &amp; Chuyên Đề Lâm Nghiệp Mới
+                    <h2 className="text-base sm:text-lg font-extrabold text-slate-900 uppercase tracking-tight flex items-center gap-2">
+                      <Newspaper className="w-5 h-5 text-[#24a77e]" />
+                      Tin Tức &amp; Chính Sách Lâm Nghiệp Mới
                     </h2>
                     <button
                       onClick={() => navigateTo('news')}
@@ -606,21 +635,35 @@ export default function App() {
                   </div>
 
                   <div className="divide-y divide-slate-100">
-                    {newsList.slice(1).map((item) => (
+                    {allApprovedNews.slice(1, 7).map((item) => (
                       <div
                         key={item.id}
                         onClick={() => setSelectedArticle(item)}
                         className="py-3.5 first:pt-0 last:pb-0 flex items-start gap-4 cursor-pointer group"
                       >
-                        <div className="w-14 h-14 rounded-xl bg-[#24a77e]/10 border border-[#24a77e]/25 flex flex-col items-center justify-center shrink-0 text-[#16654c]">
-                          <span className="text-lg font-extrabold leading-none">{item.day}</span>
-                          <span className="text-[11px] font-semibold">{item.month}</span>
+                        <div className="w-16 h-16 sm:w-20 sm:h-16 rounded-xl overflow-hidden border border-slate-200 shrink-0 relative">
+                          <img
+                            src={item.image}
+                            alt={item.title}
+                            className="w-full h-full object-cover group-hover:scale-105 transition"
+                          />
+                          <span className="absolute bottom-0 inset-x-0 bg-[#16654c]/90 text-white text-[9px] font-bold text-center py-0.5">
+                            {item.day}/{item.month}
+                          </span>
                         </div>
                         <div className="flex-1 min-w-0 space-y-1">
-                          <div className="flex items-center gap-2 text-[11px] text-slate-500">
+                          <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-500">
                             <span className="font-bold text-[#24a77e]">{item.category}</span>
                             <span>•</span>
                             <span>{item.readTime}</span>
+                            {item.sourceName && (
+                              <>
+                                <span>•</span>
+                                <span className="text-slate-600 font-medium truncate max-w-[200px]">
+                                  Nguồn: {item.sourceName}
+                                </span>
+                              </>
+                            )}
                           </div>
                           <h3 className="font-bold text-sm sm:text-base text-slate-900 group-hover:text-[#24a77e] transition leading-snug">
                             {item.title}
@@ -632,42 +675,58 @@ export default function App() {
                   </div>
                 </div>
 
-                {/* Khối Chuyên đề Khoa học & Nghiệp vụ (Cacbon, EUDR, Thực vật, GIS) */}
+                {/* Khối Chuyên đề Khoa học & Nghiệp vụ (Kèm ảnh & Icon chuyên nghiệp) */}
                 <div className="grid sm:grid-cols-2 gap-4">
                   <div
                     onClick={() => navigateTo('notebook')}
-                    className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:border-[#24a77e] hover:shadow-md transition cursor-pointer space-y-2"
+                    className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm hover:border-[#24a77e] hover:shadow-md transition cursor-pointer group"
                   >
-                    <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-[#24a77e] bg-[#24a77e]/10 px-2.5 py-1 rounded-full">
+                    <div className="h-28 overflow-hidden relative">
+                      <img
+                        src="https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?auto=format&fit=crop&w=800&q=80"
+                        alt="Tra cứu văn bản"
+                        className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#16654c]/90 to-transparent" />
+                      <span className="absolute bottom-2.5 left-3 inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-white">
+                        <BookOpen className="w-3.5 h-3.5 text-amber-300" />
                         /tracuu • Văn bản &amp; Báo cáo
                       </span>
-                      <BookOpen className="w-5 h-5 text-[#24a77e]" />
                     </div>
-                    <h3 className="font-bold text-slate-900 text-base">
-                      Tra cứu 131+ Văn bản Hiệu lực &amp; Lập Báo cáo Word/PDF
-                    </h3>
-                    <p className="text-xs text-slate-600 leading-relaxed">
-                      Đối chiếu trực tiếp Luật Lâm nghiệp, Nghị định 156/91, Thông tư 33/24, Cacbon rừng, Định mức và xuất báo cáo chuẩn hành chính.
-                    </p>
+                    <div className="p-4 space-y-1.5">
+                      <h3 className="font-bold text-slate-900 text-base group-hover:text-[#24a77e] transition">
+                        Tra cứu 131+ Văn bản Hiệu lực &amp; Lập Báo cáo Word/PDF
+                      </h3>
+                      <p className="text-xs text-slate-600 leading-relaxed">
+                        Đối chiếu Luật Lâm nghiệp, Nghị định 156/91, Thông tư 33/24, Cacbon rừng, Định mức và xuất báo cáo chuẩn hành chính.
+                      </p>
+                    </div>
                   </div>
 
                   <div
                     onClick={() => navigateTo('species')}
-                    className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:border-[#0091ce] hover:shadow-md transition cursor-pointer space-y-2"
+                    className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm hover:border-[#0091ce] hover:shadow-md transition cursor-pointer group"
                   >
-                    <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-[#0091ce] bg-[#0091ce]/10 px-2.5 py-1 rounded-full">
+                    <div className="h-28 overflow-hidden relative">
+                      <img
+                        src="https://images.unsplash.com/photo-1518531933037-91b2f5f229cc?auto=format&fit=crop&w=800&q=80"
+                        alt="Tra cứu cây rừng"
+                        className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#005f87]/90 to-transparent" />
+                      <span className="absolute bottom-2.5 left-3 inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-white">
+                        <Camera className="w-3.5 h-3.5 text-amber-300" />
                         /cayrung • Thực vật Rừng
                       </span>
-                      <Camera className="w-5 h-5 text-[#0091ce]" />
                     </div>
-                    <h3 className="font-bold text-slate-900 text-base">
-                      Tra cứu 411+ Cây rừng &amp; Nhận diện qua Ảnh (Top 3)
-                    </h3>
-                    <p className="text-xs text-slate-600 leading-relaxed">
-                      Tải ảnh lá, vỏ thân, hoa, quả để đối chiếu Sổ tay cây gỗ thường xanh, Rừng khộp Tây Nguyên &amp; Dược liệu, gợi ý 3 loài gần nhất.
-                    </p>
+                    <div className="p-4 space-y-1.5">
+                      <h3 className="font-bold text-slate-900 text-base group-hover:text-[#0091ce] transition">
+                        Tra cứu 411+ Cây rừng &amp; Nhận diện qua Ảnh (Top 3)
+                      </h3>
+                      <p className="text-xs text-slate-600 leading-relaxed">
+                        Tải ảnh lá, vỏ thân, hoa, quả để đối chiếu Sổ tay cây gỗ thường xanh, Rừng khộp Tây Nguyên &amp; Dược liệu.
+                      </p>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -781,11 +840,18 @@ export default function App() {
           <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
             <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div>
-                <div className="text-xs font-bold uppercase tracking-wider text-[#24a77e]">
-                  Cổng Tin Tức Chuyên Ngành
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs font-bold uppercase tracking-wider text-[#24a77e]">
+                    Cổng Tin Tức Chuyên Ngành
+                  </span>
+                  {autoUpdatedAt && (
+                    <span className="text-[11px] bg-emerald-50 text-[#16654c] border border-emerald-200 px-2.5 py-0.5 rounded-full font-semibold">
+                      Cập nhật tự động: {autoUpdatedAt}
+                    </span>
+                  )}
                 </div>
                 <h1 className="text-2xl font-extrabold text-slate-900 mt-1">
-                  Tin Cục Lâm nghiệp - Kiểm lâm, Bộ NN&amp;MT &amp; Góc Chuyên Gia
+                  Tin Cục Lâm nghiệp - Kiểm lâm, Chính sách &amp; Góc Chuyên Gia
                 </h1>
               </div>
               <button
@@ -798,7 +864,14 @@ export default function App() {
             </div>
 
             <div className="flex flex-wrap gap-2">
-              {['Tất cả', 'Cục Lâm nghiệp - Kiểm lâm', 'Bộ NN&MT', 'Góc Chuyên Gia (Định kỳ)'].map(
+              {[
+                'Tất cả',
+                'Cục Lâm nghiệp - Kiểm lâm',
+                'Chính sách Lâm nghiệp',
+                'Báo chí Lâm nghiệp',
+                'Bộ NN&MT',
+                'Góc Chuyên Gia (Định kỳ)'
+              ].map(
                 (cat) => (
                   <button
                     key={cat}
@@ -843,8 +916,11 @@ export default function App() {
                       </h3>
                       <p className="text-sm text-slate-600 line-clamp-3">{item.summary}</p>
                     </div>
-                    <div className="text-xs font-semibold text-[#24a77e] pt-2 border-t border-slate-100">
-                      Đọc bài viết →
+                    <div className="text-xs font-semibold text-[#24a77e] pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+                      <span className="truncate text-slate-500 font-normal">
+                        {item.sourceName ? `Nguồn: ${item.sourceName}` : item.author}
+                      </span>
+                      <span className="shrink-0">Đọc bài viết →</span>
                     </div>
                   </div>
                 </article>

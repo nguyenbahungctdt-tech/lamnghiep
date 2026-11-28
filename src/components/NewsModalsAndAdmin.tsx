@@ -14,7 +14,8 @@ import {
   ShieldCheck,
   Clock,
   Upload,
-  Eye
+  Eye,
+  ExternalLink
 } from 'lucide-react';
 
 export interface ArticleBlock {
@@ -43,6 +44,8 @@ export interface NewsArticle {
   tags: string[];
   isFeatured?: boolean;
   status?: 'pending' | 'approved';
+  sourceName?: string;
+  sourceUrl?: string;
 }
 
 function getYoutubeEmbedUrl(url: string): string | null {
@@ -163,6 +166,22 @@ export function ArticleReaderModal({
           ) : (
             <div className="text-sm text-slate-700 leading-relaxed whitespace-pre-line">
               {article.content}
+            </div>
+          )}
+
+          {article.sourceUrl && (
+            <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 flex flex-wrap items-center justify-between gap-3 text-xs">
+              <div className="text-emerald-950">
+                <strong>Nguồn trích dẫn:</strong> {article.sourceName || article.author}
+              </div>
+              <a
+                href={article.sourceUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#24a77e] hover:bg-[#16654c] text-white font-bold transition"
+              >
+                Xem bài gốc tại nguồn <ExternalLink className="w-3.5 h-3.5" />
+              </a>
             </div>
           )}
 
