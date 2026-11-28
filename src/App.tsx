@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import NotebookAI from './components/NotebookAI';
 import {
   Trees,
   Scale,
@@ -606,6 +607,7 @@ export default function App() {
     { id: 'home', label: 'Trang chủ', icon: Trees },
     { id: 'news', label: 'Tin tức & Chuyên đề', icon: Newspaper },
     { id: 'legal', label: 'Văn bản Pháp luật', icon: Scale },
+    { id: 'notebook', label: 'Notebook AI', icon: Sparkles },
     { id: 'species', label: 'Tra cứu Loài Rừng', icon: Leaf },
     { id: 'elearning', label: 'Đào tạo E-Learning', icon: GraduationCap },
     { id: 'apps', label: 'Ứng dụng GeoGIS', icon: Layers }
@@ -851,6 +853,13 @@ export default function App() {
                       </div>
                       <div className="flex flex-wrap items-center gap-2 mt-2.5 px-2 text-xs text-emerald-200">
                         <span className="font-medium text-amber-300">Từ khóa nổi bật:</span>
+                        <button
+                          onClick={() => setActiveTab('notebook')}
+                          className="hover:bg-amber-400 bg-amber-400/20 text-amber-200 hover:text-slate-950 border border-amber-400/40 px-2.5 py-0.5 rounded font-semibold transition flex items-center gap-1"
+                        >
+                          <Sparkles className="w-3 h-3" />
+                          Hỏi đáp Notebook AI (131 văn bản)
+                        </button>
                         <button
                           onClick={() => {
                             setLegalSearch('91/2024/NĐ-CP');
@@ -1641,6 +1650,11 @@ export default function App() {
             </div>
           </section>
         )}
+
+        {/* ========================================== */}
+        {/* 3B. NOTEBOOK AI TRA CỨU VĂN BẢN HIỆU LỰC  */}
+        {/* ========================================== */}
+        {activeTab === 'notebook' && <NotebookAI onTriggerToast={triggerToast} />}
 
         {/* ========================================== */}
         {/* 4. TRA CỨU LOÀI ĐỘNG - THỰC VẬT RỪNG       */}

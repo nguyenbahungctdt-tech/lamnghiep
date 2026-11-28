@@ -1,0 +1,1078 @@
+import React, { useState, useEffect, useMemo, useRef } from 'react';
+import {
+  Sparkles,
+  Search,
+  FileText,
+  FolderOpen,
+  Send,
+  BookOpen,
+  CheckSquare,
+  Square,
+  ChevronRight,
+  Key,
+  Bookmark,
+  Trash2,
+  Download,
+  AlertCircle,
+  Loader2,
+  Layers,
+  X,
+  Quote,
+  Bot,
+  User
+} from 'lucide-react';
+
+export interface KBChunk {
+  page: number;
+  heading: string;
+  text: string;
+}
+
+export interface KBDocument {
+  id: string;
+  name: string;
+  category: string;
+  ext: string;
+  sizeBytes: number;
+  hasText: boolean;
+  totalChunks?: number;
+  preview?: string;
+  note?: string;
+  chunks: KBChunk[];
+}
+
+export interface KBPayload {
+  generatedAt: string;
+  sourceFolder: string;
+  stats: {
+    totalFiles: number;
+    withText: number;
+    skippedScan: number;
+    errors: number;
+    totalChunks: number;
+  };
+  documents: KBDocument[];
+}
+
+interface Citation {
+  index: number;
+  docId: string;
+  docName: string;
+  category: string;
+  page: number;
+  heading: string;
+  text: string;
+  chunkIdx: number;
+  score: number;
+}
+
+interface ChatMessage {
+  id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  citations?: Citation[];
+  mode?: 'offline' | 'gemini';
+  timestamp: string;
+}
+
+interface SavedNote {
+  id: string;
+  title: string;
+  content: string;
+  sources: string[];
+  createdAt: string;
+}
+
+// Chuẩn hóa tiếng Việt không dấu để tìm kiếm chính xác hơn
+function normalizeVi(str: string): string {
+  return str
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+const STOP_WORDS = new Set([
+  'la', 'va', 'cua', 'cho', 've', 'trong', 'theo', 'voi', 'cac', 'nhung',
+  'duoc', 'co', 'khong', 'khi', 'nao', 'nhu', 'the', 'nao', 'tai', 'tu',
+  'den', 'de', 'ban', 'toi', 'minh', 'gi', 'sao', 'bao', 'nhieu', 've',
+  'quy', 'dinh', 'moi', 'nhat', 'hay', 'hoac', 'nham', 'tren', 'duoi'
+]);
+
+function tokenizeQuery(query: string): string[] {
+  const norm = normalizeVi(query);
+  const words = norm.split(' ').filter((w) => w.length >= 2 && !STOP_WORDS.has(w));
+  return Array.from(new Set(words));
+}
+
+function highlightKeywords(text: string, tokens: string[]): React.ReactNode {
+  if (!tokens.length) return text;
+  const escaped = tokens
+    .slice(0, 8)
+    .map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  if (!escaped.length) return text;
+  // Highlight on case-insensitive match for ASCII/simple words or original words
+  const parts = text.split(new RegExp(`(${escaped.join('|')})`, 'gi'));
+  return parts.map((part, i) =>
+    tokens.some((t) => normalizeVi(part) === t) ? (
+      <mark key={i} className="bg-amber-200/80 text-slate-900 px-0.5 rounded">
+        {part}
+      </mark>
+    ) : (
+      part
+    )
+  );
+}
+
+const QUICK_PROMPTS = [
+  'Điều kiện chuyển mục đích sử dụng rừng sang mục đích khác?',
+  'Quy định về tín chỉ cacbon rừng và chi trả dịch vụ môi trường rừng?',
+  'Định mức kinh tế kỹ thuật trồng rừng, giao rừng?',
+  'Quy trình kiểm kê rừng và theo dõi diễn biến rừng?',
+  'Quy định xử phạt vi phạm hành chính trong lĩnh vực lâm nghiệp?'
+];
+
+export default function NotebookAI({
+  onTriggerToast
+}: {
+  onTriggerToast?: (msg: string) => void;
+}) {
+  const [kb, setKb] = useState<KBPayload | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  // Nguồn tài liệu (Left Panel)
+  const [sourceSearch, setSourceSearch] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState('Tất cả');
+  const [selectedDocIds, setSelectedDocIds] = useState<Set<string>>(new Set());
+  const [showOnlyWithText, setShowOnlyWithText] = useState(true);
+
+  // Trình xem nguồn (Right Panel)
+  const [inspectDocId, setInspectDocId] = useState<string | null>(null);
+  const [inspectChunkIdx, setInspectChunkIdx] = useState<number>(0);
+  const [rightTab, setRightTab] = useState<'source' | 'notes'>('source');
+
+  // Chat Notebook (Center Panel)
+  const [queryInput, setQueryInput] = useState('');
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [isAnswering, setIsAnswering] = useState(false);
+  const [lastTokens, setLastTokens] = useState<string[]>([]);
+
+  // Gemini API Key (tùy chọn)
+  const [geminiKey, setGeminiKey] = useState<string>(() => {
+    try {
+      return localStorage.getItem('bvr_gemini_api_key') || '';
+    } catch {
+      return '';
+    }
+  });
+  const [showKeyModal, setShowKeyModal] = useState(false);
+  const [tempKey, setTempKey] = useState(geminiKey);
+
+  // Ghi chú đã lưu (Notebook Notes)
+  const [savedNotes, setSavedNotes] = useState<SavedNote[]>(() => {
+    try {
+      const raw = localStorage.getItem('bvr_notebook_notes');
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const chatEndRef = useRef<HTMLDivElement>(null);
+
+  // Tải cơ sở dữ liệu văn bản
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    fetch('./notebook-kb.json')
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+      })
+      .then((data: KBPayload) => {
+        if (cancelled) return;
+        setKb(data);
+        const textDocIds = data.documents.filter((d) => d.hasText).map((d) => d.id);
+        setSelectedDocIds(new Set(textDocIds));
+        const firstTextDoc = data.documents.find((d) => d.hasText);
+        if (firstTextDoc) setInspectDocId(firstTextDoc.id);
+        setLoading(false);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setLoadError(
+          `Không tải được cơ sở dữ liệu văn bản (${err.message}). Nếu bạn đang mở trực tiếp bằng file://, hãy chạy qua máy chủ web hoặc mở trên GitHub Pages.`
+        );
+        setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages, isAnswering]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('bvr_notebook_notes', JSON.stringify(savedNotes));
+    } catch {
+      // ignore storage errors
+    }
+  }, [savedNotes]);
+
+  const categories = useMemo(() => {
+    if (!kb) return ['Tất cả'];
+    const cats = Array.from(new Set(kb.documents.map((d) => d.category)));
+    return ['Tất cả', ...cats];
+  }, [kb]);
+
+  const filteredDocs = useMemo(() => {
+    if (!kb) return [];
+    const q = normalizeVi(sourceSearch);
+    return kb.documents.filter((doc) => {
+      if (showOnlyWithText && !doc.hasText) return false;
+      if (selectedCategory !== 'Tất cả' && doc.category !== selectedCategory) return false;
+      if (q && !normalizeVi(doc.name).includes(q) && !normalizeVi(doc.category).includes(q)) {
+        return false;
+      }
+      return true;
+    });
+  }, [kb, sourceSearch, selectedCategory, showOnlyWithText]);
+
+  const inspectedDoc = useMemo(() => {
+    if (!kb || !inspectDocId) return null;
+    return kb.documents.find((d) => d.id === inspectDocId) || null;
+  }, [kb, inspectDocId]);
+
+  const toggleDoc = (id: string) => {
+    setSelectedDocIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const selectAllVisible = () => {
+    setSelectedDocIds((prev) => {
+      const next = new Set(prev);
+      filteredDocs.filter((d) => d.hasText).forEach((d) => next.add(d.id));
+      return next;
+    });
+  };
+
+  const deselectAllVisible = () => {
+    setSelectedDocIds((prev) => {
+      const next = new Set(prev);
+      filteredDocs.forEach((d) => next.delete(d.id));
+      return next;
+    });
+  };
+
+  // Tìm kiếm ngữ nghĩa từ khóa (BM25-lite + khớp cụm từ) trên các nguồn đã chọn
+  const retrieveTopChunks = (question: string, topK = 6): { citations: Citation[]; tokens: string[] } => {
+    if (!kb) return { citations: [], tokens: [] };
+    const tokens = tokenizeQuery(question);
+    const normQuestion = normalizeVi(question);
+    if (tokens.length === 0 && !normQuestion) return { citations: [], tokens: [] };
+
+    const results: Citation[] = [];
+
+    for (const doc of kb.documents) {
+      if (!doc.hasText || !selectedDocIds.has(doc.id)) continue;
+      const normDocName = normalizeVi(doc.name);
+      let nameBoost = 0;
+      for (const t of tokens) {
+        if (normDocName.includes(t)) nameBoost += 2.5;
+      }
+
+      doc.chunks.forEach((chunk, idx) => {
+        const normText = normalizeVi(chunk.text);
+        const normHeading = normalizeVi(chunk.heading || '');
+        let score = nameBoost;
+        let matchedTerms = 0;
+
+        for (const t of tokens) {
+          if (normText.includes(t)) {
+            matchedTerms++;
+            // Đếm tần suất xuất hiện (giới hạn 5 để tránh thiên vị đoạn quá dài)
+            const count = Math.min(5, normText.split(t).length - 1);
+            score += 2 + count * 0.6;
+          }
+          if (normHeading.includes(t)) {
+            score += 3;
+          }
+        }
+
+        // Thưởng điểm nếu khớp nguyên cụm 2-3 từ liên tiếp
+        if (tokens.length >= 2) {
+          for (let i = 0; i < tokens.length - 1; i++) {
+            const bigram = `${tokens[i]} ${tokens[i + 1]}`;
+            if (normText.includes(bigram)) score += 4;
+          }
+        }
+
+        // Chỉ nhận đoạn có ít nhất 1 từ khóa khớp thực sự trong nội dung
+        if (matchedTerms > 0 && score > nameBoost) {
+          // Ưu tiên đoạn khớp nhiều từ khóa khác nhau
+          score += (matchedTerms / Math.max(1, tokens.length)) * 5;
+          results.push({
+            index: 0,
+            docId: doc.id,
+            docName: doc.name,
+            category: doc.category,
+            page: chunk.page,
+            heading: chunk.heading,
+            text: chunk.text,
+            chunkIdx: idx,
+            score
+          });
+        }
+      });
+    }
+
+    results.sort((a, b) => b.score - a.score);
+
+    // Đa dạng hóa nguồn: tối đa 2 đoạn từ cùng 1 văn bản để câu trả lời bao quát nhiều văn bản
+    const picked: Citation[] = [];
+    const perDocCount: Record<string, number> = {};
+    for (const r of results) {
+      const cnt = perDocCount[r.docId] || 0;
+      if (cnt >= 2) continue;
+      perDocCount[r.docId] = cnt + 1;
+      picked.push({ ...r, index: picked.length + 1 });
+      if (picked.length >= topK) break;
+    }
+
+    return { citations: picked, tokens };
+  };
+
+  const buildOfflineAnswer = (question: string, citations: Citation[]): string => {
+    if (citations.length === 0) {
+      return `Không tìm thấy đoạn văn bản phù hợp trong ${selectedDocIds.size} nguồn tài liệu đang chọn cho câu hỏi: "${question}".\n\nGợi ý: Hãy thử rút gọn từ khóa (ví dụ: "chuyển mục đích sử dụng rừng", "tín chỉ cacbon", "định mức trồng rừng") hoặc chọn thêm nguồn tài liệu ở cột bên trái.`;
+    }
+
+    const lines: string[] = [
+      `Dựa trên **${citations.length} trích đoạn liên quan nhất** từ bộ tài liệu hiệu lực đang chọn, dưới đây là tổng hợp nội dung trả lời:`
+    ];
+
+    citations.forEach((c) => {
+      const headingText = c.heading ? ` — *${c.heading}*` : '';
+      const snippet = c.text.length > 360 ? `${c.text.slice(0, 360).trim()}...` : c.text;
+      lines.push(`\n**[${c.index}] ${c.docName}** (Trang ${c.page}${headingText})\n> ${snippet.replace(/\n+/g, ' ')}`);
+    });
+
+    lines.push(
+      `\nBấm vào thẻ trích dẫn **[1]..[${citations.length}]** bên dưới để mở đúng trang và đoạn văn bản gốc ở cột bên phải.`
+    );
+    return lines.join('\n');
+  };
+
+  const callGeminiWithGroundedChunks = async (
+    question: string,
+    citations: Citation[],
+    apiKey: string
+  ): Promise<string> => {
+    const contextText = citations
+      .map(
+        (c) =>
+          `[Nguồn ${c.index}] Tài liệu: ${c.docName} (Thư mục: ${c.category}, Trang ${c.page}, Mục: ${c.heading || 'Không rõ'})\nNội dung:\n${c.text}`
+      )
+      .join('\n\n---\n\n');
+
+    const prompt = `Bạn là trợ lý pháp lý Lâm nghiệp Việt Nam (giống NotebookLM). Chỉ trả lời dựa trên CÁC NGUỒN TÀI LIỆU ĐƯỢC CUNG CẤP dưới đây. Không tự bịa đặt số hiệu văn bản hoặc điều khoản không có trong nguồn. Khi trích dẫn thông tin từ nguồn nào, hãy gắn ký hiệu [1], [2]... tương ứng. Trình bày rõ ràng, súc tích bằng tiếng Việt.\n\nCÂU HỎI: ${question}\n\nCÁC NGUỒN TÀI LIỆU:\n${contextText}`;
+
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: { temperature: 0.2 }
+        })
+      }
+    );
+
+    if (!res.ok) {
+      const errData = await res.json().catch(() => ({}));
+      throw new Error(errData?.error?.message || `HTTP ${res.status}`);
+    }
+    const data = await res.json();
+    const answer = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+    if (!answer) throw new Error('Không nhận được phản hồi từ Gemini API.');
+    return answer;
+  };
+
+  const handleAsk = async (customPrompt?: string) => {
+    const q = (customPrompt ?? queryInput).trim();
+    if (!q || isAnswering) return;
+    if (selectedDocIds.size === 0) {
+      onTriggerToast?.('Vui lòng chọn ít nhất 1 văn bản ở cột Nguồn tài liệu bên trái.');
+      return;
+    }
+
+    if (!customPrompt) setQueryInput('');
+    const userMsg: ChatMessage = {
+      id: `u-${Date.now()}`,
+      role: 'user',
+      content: q,
+      timestamp: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
+    };
+    setMessages((prev) => [...prev, userMsg]);
+    setIsAnswering(true);
+
+    const { citations, tokens } = retrieveTopChunks(q, 6);
+    setLastTokens(tokens);
+
+    if (citations.length > 0) {
+      setInspectDocId(citations[0].docId);
+      setInspectChunkIdx(citations[0].chunkIdx);
+      setRightTab('source');
+    }
+
+    let answerText = '';
+    let usedMode: 'offline' | 'gemini' = 'offline';
+
+    if (geminiKey.trim() && citations.length > 0) {
+      try {
+        answerText = await callGeminiWithGroundedChunks(q, citations, geminiKey.trim());
+        usedMode = 'gemini';
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : 'Lỗi kết nối Gemini';
+        onTriggerToast?.(`Gemini API lỗi (${msg}), đã tự động chuyển sang chế độ tra cứu cục bộ.`);
+        answerText = buildOfflineAnswer(q, citations);
+        usedMode = 'offline';
+      }
+    } else {
+      answerText = buildOfflineAnswer(q, citations);
+      usedMode = 'offline';
+    }
+
+    const botMsg: ChatMessage = {
+      id: `a-${Date.now()}`,
+      role: 'assistant',
+      content: answerText,
+      citations,
+      mode: usedMode,
+      timestamp: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
+    };
+
+    setMessages((prev) => [...prev, botMsg]);
+    setIsAnswering(false);
+  };
+
+  const handleSaveNote = (msg: ChatMessage) => {
+    const note: SavedNote = {
+      id: `note-${Date.now()}`,
+      title: msg.citations?.[0]?.docName || 'Ghi chú tra cứu văn bản',
+      content: msg.content,
+      sources: msg.citations?.map((c) => `[${c.index}] ${c.docName} (Tr.${c.page})`) || [],
+      createdAt: new Date().toLocaleString('vi-VN')
+    };
+    setSavedNotes((prev) => [note, ...prev]);
+    setRightTab('notes');
+    onTriggerToast?.('Đã lưu câu trả lời vào mục Ghi chú (Notebook Notes).');
+  };
+
+  const exportNotesMarkdown = () => {
+    if (savedNotes.length === 0) return;
+    const md = savedNotes
+      .map(
+        (n, i) =>
+          `## ${i + 1}. ${n.title}\n*Thời gian: ${n.createdAt}*\n\n${n.content}\n\n**Nguồn:** ${n.sources.join('; ')}\n\n---`
+      )
+      .join('\n\n');
+    const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `ghi-chu-lam-nghiep-${new Date().toISOString().slice(0, 10)}.md`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const saveGeminiKey = () => {
+    const trimmed = tempKey.trim();
+    setGeminiKey(trimmed);
+    try {
+      if (trimmed) localStorage.setItem('bvr_gemini_api_key', trimmed);
+      else localStorage.removeItem('bvr_gemini_api_key');
+    } catch {
+      // ignore
+    }
+    setShowKeyModal(false);
+    onTriggerToast?.(
+      trimmed
+        ? 'Đã lưu Gemini API Key. Notebook AI sẽ tổng hợp câu trả lời tự nhiên bằng Gemini.'
+        : 'Đã xóa API Key. Notebook AI chuyển về chế độ tra cứu trích dẫn cục bộ.'
+    );
+  };
+
+  if (loading) {
+    return (
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 text-center">
+        <Loader2 className="w-10 h-10 text-emerald-700 animate-spin mx-auto mb-3" />
+        <h3 className="text-lg font-bold text-slate-900">Đang nạp kho văn bản hiệu lực vào Notebook AI...</h3>
+        <p className="text-sm text-slate-500 mt-1">Đang khởi tạo chỉ mục tìm kiếm từ bộ tài liệu Lâm nghiệp.</p>
+      </div>
+    );
+  }
+
+  if (loadError || !kb) {
+    return (
+      <div className="max-w-3xl mx-auto px-4 py-14">
+        <div className="bg-rose-50 border border-rose-200 rounded-2xl p-6 text-rose-900 flex items-start gap-3">
+          <AlertCircle className="w-6 h-6 text-rose-600 shrink-0 mt-0.5" />
+          <div>
+            <h3 className="font-bold text-base">Không thể nạp dữ liệu Notebook AI</h3>
+            <p className="text-sm mt-1">{loadError}</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      {/* Header Notebook AI */}
+      <div className="bg-gradient-to-r from-[#112A20] via-[#1B4332] to-emerald-800 text-white rounded-3xl p-5 sm:p-6 mb-5 shadow-lg border border-emerald-700/50 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div>
+          <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider bg-amber-400/20 text-amber-300 border border-amber-400/30 px-3 py-1 rounded-full mb-2">
+            <Sparkles className="w-3.5 h-3.5" />
+            Notebook AI Văn bản Hiệu lực Lâm nghiệp
+          </div>
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight">
+            Trợ lý Tra cứu &amp; Đối chiếu Tài liệu Lâm nghiệp (Kiểu NotebookLM)
+          </h1>
+          <p className="text-xs sm:text-sm text-emerald-100/90 mt-1">
+            Đã lập chỉ mục <strong>{kb.stats.withText}</strong> văn bản có lớp chữ ({kb.stats.totalChunks.toLocaleString('vi-VN')} đoạn trích) từ{' '}
+            <code className="bg-emerald-950/60 px-1.5 py-0.5 rounded text-amber-200">D:\Văn bản hieu luc</code> •{' '}
+            {kb.stats.skippedScan} file scan ảnh được liệt kê tham khảo.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <button
+            onClick={() => {
+              setTempKey(geminiKey);
+              setShowKeyModal(true);
+            }}
+            className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold border transition ${
+              geminiKey
+                ? 'bg-amber-400 text-slate-950 border-amber-300 hover:bg-amber-300'
+                : 'bg-emerald-900/70 text-emerald-100 border-emerald-600 hover:bg-emerald-800'
+            }`}
+          >
+            <Key className="w-3.5 h-3.5" />
+            {geminiKey ? 'Gemini AI: Đang bật' : 'Gắn Gemini API Key (Tùy chọn)'}
+          </button>
+          <span className="text-xs bg-white/10 px-3 py-2 rounded-xl font-medium">
+            Đang chọn: <strong>{selectedDocIds.size}</strong>/{kb.stats.withText} nguồn
+          </span>
+        </div>
+      </div>
+
+      {/* 3-Column NotebookLM Workspace */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        {/* CỘT TRÁI: NGUỒN TÀI LIỆU (SOURCES) */}
+        <aside className="lg:col-span-3 bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col h-[540px] lg:h-[720px] overflow-hidden">
+          <div className="p-4 border-b border-slate-100 space-y-3 bg-slate-50/70">
+            <div className="flex items-center justify-between">
+              <h2 className="font-bold text-slate-900 text-sm flex items-center gap-2">
+                <FolderOpen className="w-4 h-4 text-emerald-700" />
+                Nguồn tài liệu ({filteredDocs.length})
+              </h2>
+              <div className="flex items-center gap-1.5 text-[11px]">
+                <button
+                  onClick={selectAllVisible}
+                  className="text-emerald-700 hover:underline font-semibold"
+                >
+                  Chọn hết
+                </button>
+                <span className="text-slate-300">|</span>
+                <button
+                  onClick={deselectAllVisible}
+                  className="text-slate-500 hover:underline font-medium"
+                >
+                  Bỏ chọn
+                </button>
+              </div>
+            </div>
+
+            <div className="relative">
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={sourceSearch}
+                onChange={(e) => setSourceSearch(e.target.value)}
+                placeholder="Tìm tên văn bản..."
+                className="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600"
+              />
+            </div>
+
+            <select
+              value={selectedCategory}
+              onChange={(e) => setSelectedCategory(e.target.value)}
+              className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600"
+            >
+              {categories.map((cat) => (
+                <option key={cat} value={cat}>
+                  {cat === 'Tất cả' ? 'Tất cả thư mục văn bản' : cat}
+                </option>
+              ))}
+            </select>
+
+            <label className="flex items-center gap-2 text-[11px] text-slate-600 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={showOnlyWithText}
+                onChange={(e) => setShowOnlyWithText(e.target.checked)}
+                className="rounded text-emerald-700 focus:ring-emerald-600"
+              />
+              Chỉ hiện file trích xuất được chữ ({kb.stats.withText})
+            </label>
+          </div>
+
+          <div className="flex-1 overflow-y-auto p-2 space-y-1">
+            {filteredDocs.map((doc) => {
+              const checked = selectedDocIds.has(doc.id);
+              const isInspecting = inspectDocId === doc.id;
+              return (
+                <div
+                  key={doc.id}
+                  className={`group flex items-start gap-2 p-2.5 rounded-xl border text-xs transition cursor-pointer ${
+                    isInspecting
+                      ? 'bg-emerald-50 border-emerald-300'
+                      : 'bg-white border-transparent hover:bg-slate-50 hover:border-slate-200'
+                  }`}
+                >
+                  <button
+                    type="button"
+                    disabled={!doc.hasText}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      toggleDoc(doc.id);
+                    }}
+                    className={`mt-0.5 shrink-0 ${
+                      doc.hasText ? 'text-emerald-700 hover:text-emerald-900' : 'text-slate-300 cursor-not-allowed'
+                    }`}
+                    title={doc.hasText ? 'Bật/tắt nguồn này khi hỏi AI' : 'Bản scan không có text'}
+                  >
+                    {checked ? <CheckSquare className="w-4 h-4" /> : <Square className="w-4 h-4" />}
+                  </button>
+
+                  <div
+                    className="flex-1 min-w-0"
+                    onClick={() => {
+                      setInspectDocId(doc.id);
+                      setInspectChunkIdx(0);
+                      setRightTab('source');
+                    }}
+                  >
+                    <div className="font-semibold text-slate-800 line-clamp-2 leading-snug group-hover:text-emerald-800">
+                      {doc.name}
+                    </div>
+                    <div className="flex items-center gap-1.5 mt-1 text-[10px] text-slate-500">
+                      <span
+                        className={`px-1.5 py-0.5 rounded font-bold ${
+                          doc.ext === 'PDF'
+                            ? 'bg-rose-50 text-rose-700'
+                            : 'bg-sky-50 text-sky-700'
+                        }`}
+                      >
+                        {doc.ext}
+                      </span>
+                      <span className="truncate">{doc.category}</span>
+                      {doc.hasText ? (
+                        <span className="ml-auto shrink-0 text-emerald-700 font-medium">
+                          {doc.totalChunks} đoạn
+                        </span>
+                      ) : (
+                        <span className="ml-auto shrink-0 text-amber-600 font-medium">Scan</span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </aside>
+
+        {/* CỘT GIỮA: HỘI THOẠI NOTEBOOK AI (CHAT & CITATIONS) */}
+        <section className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col h-[620px] lg:h-[720px] overflow-hidden">
+          <div className="px-4 py-3 border-b border-slate-100 bg-slate-50/70 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Bot className="w-4 h-4 text-emerald-700" />
+              <span className="font-bold text-sm text-slate-900">Hỏi đáp &amp; Tổng hợp Văn bản</span>
+            </div>
+            {messages.length > 0 && (
+              <button
+                onClick={() => setMessages([])}
+                className="text-xs text-slate-500 hover:text-rose-600 flex items-center gap-1"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                Làm mới
+              </button>
+            )}
+          </div>
+
+          <div className="flex-1 overflow-y-auto p-4 space-y-4">
+            {messages.length === 0 ? (
+              <div className="py-6 space-y-5">
+                <div className="text-center max-w-md mx-auto">
+                  <div className="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto mb-3">
+                    <BookOpen className="w-6 h-6" />
+                  </div>
+                  <h3 className="font-bold text-slate-900 text-base">
+                    Bắt đầu tra cứu bộ {kb.stats.withText} văn bản Lâm nghiệp
+                  </h3>
+                  <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                    Đặt câu hỏi bằng tiếng Việt tự nhiên. Hệ thống sẽ trích xuất chính xác điều khoản, số trang và đối chiếu trực tiếp văn bản gốc bên phải.
+                  </p>
+                </div>
+
+                <div className="space-y-2">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 px-1">
+                    Câu hỏi gợi ý
+                  </div>
+                  {QUICK_PROMPTS.map((qp) => (
+                    <button
+                      key={qp}
+                      onClick={() => handleAsk(qp)}
+                      className="w-full text-left px-3.5 py-2.5 rounded-xl bg-stone-50 hover:bg-emerald-50 border border-slate-200 hover:border-emerald-300 text-xs font-medium text-slate-700 hover:text-emerald-900 transition flex items-center justify-between gap-2"
+                    >
+                      <span>{qp}</span>
+                      <ChevronRight className="w-4 h-4 shrink-0 text-emerald-600" />
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              messages.map((m) => (
+                <div
+                  key={m.id}
+                  className={`flex flex-col ${m.role === 'user' ? 'items-end' : 'items-start'}`}
+                >
+                  <div
+                    className={`max-w-[95%] rounded-2xl px-4 py-3 text-xs sm:text-sm leading-relaxed ${
+                      m.role === 'user'
+                        ? 'bg-emerald-800 text-white rounded-br-sm'
+                        : 'bg-stone-50 border border-slate-200 text-slate-800 rounded-bl-sm'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-3 mb-1.5 text-[10px] opacity-75">
+                      <span className="font-bold flex items-center gap-1">
+                        {m.role === 'user' ? (
+                          <>
+                            <User className="w-3 h-3" /> Bạn
+                          </>
+                        ) : (
+                          <>
+                            <Sparkles className="w-3 h-3 text-emerald-700" />
+                            Notebook AI ({m.mode === 'gemini' ? 'Gemini tổng hợp' : 'Trích xuất cục bộ'})
+                          </>
+                        )}
+                      </span>
+                      <span>{m.timestamp}</span>
+                    </div>
+
+                    <div className="whitespace-pre-line">{m.content}</div>
+
+                    {/* Thẻ trích dẫn bấm để nhảy tới đúng trang bên phải */}
+                    {m.citations && m.citations.length > 0 && (
+                      <div className="mt-3 pt-2.5 border-t border-slate-200/80 space-y-1.5">
+                        <div className="text-[11px] font-bold text-slate-500 flex items-center gap-1">
+                          <Quote className="w-3 h-3" />
+                          Nguồn trích dẫn (bấm để xem chi tiết):
+                        </div>
+                        <div className="flex flex-wrap gap-1.5">
+                          {m.citations.map((c) => (
+                            <button
+                              key={`${m.id}-cit-${c.index}`}
+                              onClick={() => {
+                                setInspectDocId(c.docId);
+                                setInspectChunkIdx(c.chunkIdx);
+                                setRightTab('source');
+                              }}
+                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white hover:bg-emerald-100 border border-emerald-200 text-[11px] font-semibold text-emerald-900 transition text-left"
+                            >
+                              <span className="w-4 h-4 rounded-full bg-emerald-700 text-white text-[10px] flex items-center justify-center shrink-0">
+                                {c.index}
+                              </span>
+                              <span className="truncate max-w-[180px]">{c.docName}</span>
+                              <span className="text-slate-400 shrink-0">Tr.{c.page}</span>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {m.role === 'assistant' && (
+                      <div className="mt-2.5 flex justify-end">
+                        <button
+                          onClick={() => handleSaveNote(m)}
+                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 hover:text-emerald-900"
+                        >
+                          <Bookmark className="w-3.5 h-3.5" />
+                          Lưu vào Ghi chú
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ))
+            )}
+
+            {isAnswering && (
+              <div className="flex items-center gap-2 text-xs text-slate-500 bg-stone-50 border border-slate-200 rounded-xl px-3.5 py-2.5 w-fit">
+                <Loader2 className="w-4 h-4 animate-spin text-emerald-700" />
+                Đang đối chiếu {selectedDocIds.size} văn bản và tổng hợp trích dẫn...
+              </div>
+            )}
+            <div ref={chatEndRef} />
+          </div>
+
+          {/* Thanh nhập câu hỏi */}
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              handleAsk();
+            }}
+            className="p-3 border-t border-slate-100 bg-white"
+          >
+            <div className="flex items-center gap-2">
+              <input
+                type="text"
+                value={queryInput}
+                onChange={(e) => setQueryInput(e.target.value)}
+                placeholder="Hỏi về quy định, điều khoản, định mức lâm nghiệp..."
+                className="flex-1 px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600"
+              />
+              <button
+                type="submit"
+                disabled={isAnswering || !queryInput.trim()}
+                className="px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:bg-slate-300 text-white font-semibold text-xs sm:text-sm flex items-center gap-1.5 transition shrink-0"
+              >
+                <Send className="w-4 h-4" />
+                Hỏi AI
+              </button>
+            </div>
+          </form>
+        </section>
+
+        {/* CỘT PHẢI: TRÌNH XEM VĂN BẢN GỐC & GHI CHÚ (STUDIO / SOURCE VIEWER) */}
+        <aside className="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col h-[540px] lg:h-[720px] overflow-hidden">
+          <div className="px-3 pt-3 border-b border-slate-100 bg-slate-50/70 flex items-center gap-2">
+            <button
+              onClick={() => setRightTab('source')}
+              className={`px-3 py-2 text-xs font-bold rounded-t-xl border-b-2 transition flex items-center gap-1.5 ${
+                rightTab === 'source'
+                  ? 'border-emerald-700 text-emerald-900 bg-white'
+                  : 'border-transparent text-slate-500 hover:text-slate-800'
+              }`}
+            >
+              <FileText className="w-3.5 h-3.5" />
+              Xem văn bản gốc
+            </button>
+            <button
+              onClick={() => setRightTab('notes')}
+              className={`px-3 py-2 text-xs font-bold rounded-t-xl border-b-2 transition flex items-center gap-1.5 ${
+                rightTab === 'notes'
+                  ? 'border-emerald-700 text-emerald-900 bg-white'
+                  : 'border-transparent text-slate-500 hover:text-slate-800'
+              }`}
+            >
+              <Bookmark className="w-3.5 h-3.5" />
+              Ghi chú ({savedNotes.length})
+            </button>
+          </div>
+
+          {rightTab === 'source' ? (
+            inspectedDoc ? (
+              <div className="flex-1 flex flex-col overflow-hidden">
+                <div className="p-3.5 border-b border-slate-100 bg-emerald-50/40">
+                  <div className="text-[11px] font-semibold text-emerald-700 flex items-center gap-1">
+                    <Layers className="w-3.5 h-3.5" />
+                    {inspectedDoc.category}
+                  </div>
+                  <h3 className="font-bold text-slate-900 text-sm mt-0.5 leading-snug">
+                    {inspectedDoc.name}
+                  </h3>
+                  {inspectedDoc.hasText && (
+                    <div className="flex items-center justify-between mt-2 text-[11px] text-slate-500">
+                      <span>
+                        Đoạn {inspectChunkIdx + 1} / {inspectedDoc.chunks.length} (Trang{' '}
+                        {inspectedDoc.chunks[inspectChunkIdx]?.page || 1})
+                      </span>
+                      <div className="flex items-center gap-1">
+                        <button
+                          disabled={inspectChunkIdx <= 0}
+                          onClick={() => setInspectChunkIdx((i) => Math.max(0, i - 1))}
+                          className="px-2 py-0.5 rounded bg-white border border-slate-200 disabled:opacity-40 hover:bg-slate-50"
+                        >
+                          Trước
+                        </button>
+                        <button
+                          disabled={inspectChunkIdx >= inspectedDoc.chunks.length - 1}
+                          onClick={() =>
+                            setInspectChunkIdx((i) =>
+                              Math.min(inspectedDoc.chunks.length - 1, i + 1)
+                            )
+                          }
+                          className="px-2 py-0.5 rounded bg-white border border-slate-200 disabled:opacity-40 hover:bg-slate-50"
+                        >
+                          Sau
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex-1 overflow-y-auto p-4 space-y-3">
+                  {!inspectedDoc.hasText ? (
+                    <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 text-xs text-amber-900">
+                      <strong>Thông báo:</strong> {inspectedDoc.note}
+                    </div>
+                  ) : (
+                    inspectedDoc.chunks.map((ch, idx) => {
+                      const isCurrent = idx === inspectChunkIdx;
+                      return (
+                        <div
+                          key={idx}
+                          onClick={() => setInspectChunkIdx(idx)}
+                          className={`p-3 rounded-xl border text-xs leading-relaxed transition cursor-pointer ${
+                            isCurrent
+                              ? 'bg-amber-50/70 border-amber-300 shadow-sm'
+                              : 'bg-white border-slate-100 hover:border-slate-200'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between text-[10px] font-bold text-slate-400 mb-1">
+                            <span>
+                              Trang {ch.page}
+                              {ch.heading ? ` • ${ch.heading}` : ''}
+                            </span>
+                            <span>#{idx + 1}</span>
+                          </div>
+                          <div className="whitespace-pre-line text-slate-700">
+                            {isCurrent ? highlightKeywords(ch.text, lastTokens) : ch.text}
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+              </div>
+            ) : (
+              <div className="flex-1 flex items-center justify-center p-6 text-xs text-slate-400 text-center">
+                Chọn một tài liệu bên trái hoặc bấm vào trích dẫn [1], [2]... để xem nội dung gốc.
+              </div>
+            )
+          ) : (
+            <div className="flex-1 flex flex-col overflow-hidden">
+              <div className="p-3 border-b border-slate-100 flex items-center justify-between">
+                <span className="text-xs text-slate-600 font-medium">
+                  Các đoạn tổng hợp đã lưu ({savedNotes.length})
+                </span>
+                {savedNotes.length > 0 && (
+                  <button
+                    onClick={exportNotesMarkdown}
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:text-emerald-900"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    Xuất .MD
+                  </button>
+                )}
+              </div>
+              <div className="flex-1 overflow-y-auto p-3 space-y-2.5">
+                {savedNotes.length === 0 ? (
+                  <div className="text-center py-12 text-xs text-slate-400">
+                    Chưa có ghi chú nào. Bấm <strong>"Lưu vào Ghi chú"</strong> ở câu trả lời AI để lưu lại.
+                  </div>
+                ) : (
+                  savedNotes.map((n) => (
+                    <div
+                      key={n.id}
+                      className="p-3 rounded-xl bg-stone-50 border border-slate-200 text-xs space-y-1.5"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="font-bold text-slate-900">{n.title}</div>
+                        <button
+                          onClick={() =>
+                            setSavedNotes((prev) => prev.filter((item) => item.id !== n.id))
+                          }
+                          className="text-slate-400 hover:text-rose-600"
+                          title="Xóa ghi chú"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                      <div className="text-[10px] text-slate-400">{n.createdAt}</div>
+                      <div className="text-slate-700 whitespace-pre-line line-clamp-6">
+                        {n.content}
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          )}
+        </aside>
+      </div>
+
+      {/* Modal cấu hình Gemini API Key (tùy chọn) */}
+      {showKeyModal && (
+        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl border border-slate-200 space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="font-bold text-slate-900 text-base flex items-center gap-2">
+                <Key className="w-4 h-4 text-emerald-700" />
+                Cấu hình Gemini API Key (Tùy chọn)
+              </h3>
+              <button
+                onClick={() => setShowKeyModal(false)}
+                className="p-1 rounded-lg hover:bg-slate-100 text-slate-500"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <p className="text-xs text-slate-600 leading-relaxed">
+              Không cần API Key, Notebook AI vẫn tự động tra cứu và trích dẫn đúng điều khoản trong{' '}
+              <strong>{kb.stats.withText}</strong> văn bản. Nếu muốn AI tổng hợp câu trả lời mạch lạc hơn bằng{' '}
+              <strong>Gemini 2.5 Flash</strong>, bạn có thể nhập API Key (chỉ lưu trong trình duyệt của bạn).
+            </p>
+            <input
+              type="password"
+              value={tempKey}
+              onChange={(e) => setTempKey(e.target.value)}
+              placeholder="AIzaSy..."
+              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600"
+            />
+            <div className="flex items-center justify-end gap-2">
+              <button
+                onClick={() => {
+                  setTempKey('');
+                }}
+                className="px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl"
+              >
+                Xóa Key
+              </button>
+              <button
+                onClick={saveGeminiKey}
+                className="px-4 py-2 text-xs font-semibold bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl"
+              >
+                Lưu cấu hình
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
