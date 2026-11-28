@@ -483,23 +483,6 @@ export default function App() {
             </div>
           </div>
 
-          <div className="hidden md:flex items-center gap-2">
-            <button
-              onClick={() => navigateTo('notebook')}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#24a77e]/10 hover:bg-[#24a77e] text-[#16654c] hover:text-white text-xs font-bold border border-[#24a77e]/30 transition"
-            >
-              <FileSpreadsheet className="w-4 h-4" />
-              Tra cứu &amp; Lập báo cáo
-            </button>
-            <button
-              onClick={() => navigateTo('species')}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#0091ce]/10 hover:bg-[#0091ce] text-[#006a99] hover:text-white text-xs font-bold border border-[#0091ce]/30 transition"
-            >
-              <Camera className="w-4 h-4" />
-              Nhận diện cây rừng
-            </button>
-          </div>
-
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             className="lg:hidden p-2.5 rounded-xl bg-slate-100 text-slate-800 hover:bg-slate-200"
