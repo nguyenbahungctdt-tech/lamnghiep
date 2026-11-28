@@ -399,18 +399,18 @@ const ELEARNING_COURSES = [
 
 const FORESTRY_APPS = [
   {
-    id: 'app-1',
-    name: 'Hệ thống Quản lý & Bảo Vệ Rừng Toàn Diện',
-    domain: 'baoverung.vercel.app',
-    url: 'https://baoverung.vercel.app/',
-    tag: 'Nền tảng Trung tâm',
-    description: 'Ứng dụng chuyên ngành hỗ trợ lực lượng Kiểm lâm, Ban quản lý rừng và cán bộ lâm nghiệp quản lý hồ sơ tuần tra, tra cứu nhanh nghiệp vụ pháp lý và giám sát bảo vệ rừng.',
+    id: 'app-bvr-android',
+    name: 'Ứng dụng Bảo Vệ Rừng (BVR) trên Google Play',
+    domain: 'play.google.com • com.baoverung.app',
+    url: 'https://play.google.com/store/apps/details?id=com.baoverung.app',
+    tag: 'App Mobile Android',
+    description: 'Ứng dụng di động chính thức hỗ trợ lực lượng Kiểm lâm, Ban quản lý rừng và chủ rừng tuần tra thực địa, định vị tọa độ lô rừng và báo cáo bảo vệ rừng.',
     features: [
-      'Quản lý thông tin tuần tra và báo cáo hiện trường thời gian thực',
-      'Tra cứu nhanh quy định xử phạt hành chính và biểu mẫu kiểm lâm',
-      'Tích hợp đồng bộ dữ liệu đa thiết bị (Máy tính & Điện thoại di động)'
+      'Định vị GPS/VN-2000 thực địa và dẫn đường tới tiểu khu, khoảnh, lô',
+      'Ghi nhận ảnh hiện trường, điểm cháy, biến động rừng ngoại tuyến',
+      'Đồng bộ trực tiếp với bản đồ số WebGIS baoverung.vercel.app/geogis'
     ],
-    color: 'from-emerald-800 to-teal-900'
+    color: 'from-emerald-700 to-green-950'
   },
   {
     id: 'app-2',
@@ -427,32 +427,60 @@ const FORESTRY_APPS = [
     color: 'from-green-800 to-emerald-950'
   },
   {
-    id: 'app-3',
-    name: 'Cổng Giải pháp Địa không gian GIS Việt Nam',
-    domain: 'gis.vn',
-    url: 'https://gis.vn/',
-    tag: 'Hạ tầng Dữ liệu Không gian',
-    description: 'Hệ sinh thái công nghệ thông tin địa lý (GIS), viễn thám, bản đồ số và giải pháp chuyển đổi số tài nguyên nông - lâm nghiệp và môi trường hàng đầu tại Việt Nam.',
+    id: 'app-kkr2025',
+    name: 'Bộ công cụ Kiểm kê rừng KKR2025_Daithanh (.MBX)',
+    domain: 'baoverung.vercel.app/ung-dung-lam-nghiep',
+    url: 'https://baoverung.vercel.app/downloads/KKR2025_Daithanh_Release.zip',
+    tag: 'Công cụ #01 • MapBasic (.MBX)',
+    description: 'Bộ công cụ MapBasic chuyên ngành trên MapInfo Pro 12.0+ (32/64-bit) do tác giả Nguyễn Bá Hưng (Đại Thành) biên soạn chuẩn TCVN 11565 / Thông tư 69.',
     features: [
-      'Cung cấp giải pháp hạ tầng dữ liệu không gian (SDI) và dịch vụ bản đồ chuẩn OGC',
-      'Tư vấn xây dựng cơ sở dữ liệu ngành Nông nghiệp và Môi trường',
-      'Kết nối trực tiếp với hệ thống đào tạo trực tuyến elearning.gis.vn'
+      'KKR2025_Daithanh.mbx: Xử lý dữ liệu Kiểm kê rừng 48 trường tự động',
+      'Resources: Bộ nét vẽ TCVN 11565 (MapInfow.pen/fnt), ký hiệu Thông tư 69 & VN-2000 63 tỉnh/thành',
+      '4 script Python: mif2shp.py, img2mbtiles.py, download_google_sat.py, fix_attr_font.py (1.15 MB, 429 tệp)'
     ],
-    color: 'from-slate-800 to-emerald-900'
+    color: 'from-teal-800 to-slate-900'
   },
   {
-    id: 'app-4',
-    name: 'Hệ thống Đào tạo Trực tuyến GIS & Lâm nghiệp',
-    domain: 'elearning.gis.vn',
-    url: 'https://elearning.gis.vn/',
-    tag: 'E-Learning Chuyên ngành',
-    description: 'Cổng học tập trực tuyến cung cấp đầy đủ khóa học video, bài tập thực hành dữ liệu thực tế về bản đồ lâm nghiệp, viễn thám, máy định vị GPS và quản lý tài nguyên rừng.',
+    id: 'app-22duong',
+    name: 'Công cụ Tô màu 22 kiểu đường chuẩn (tomau_duong.MBX)',
+    domain: 'baoverung.vercel.app/ung-dung-lam-nghiep',
+    url: 'https://baoverung.vercel.app/ung-dung-lam-nghiep',
+    tag: 'Công cụ #02 • MapBasic (.MBX)',
+    description: 'Tiện ích MapBasic phiên bản 11.0 hỗ trợ gán nhanh định dạng nét vẽ (Pen) theo 22 kiểu đường chuẩn TCVN trên MapInfo Pro kèm file MapInfow.pen.',
     features: [
-      'Học mọi lúc mọi nơi với kho dữ liệu mẫu Shapefile/GeoTIFF chuẩn Việt Nam',
-      'Hướng dẫn cầm tay chỉ việc từ chuyên gia GIS và kỹ sư lâm nghiệp',
-      'Cập nhật liên tục công nghệ LiDAR, Drone/UAV và AI trong kiểm kê rừng'
+      'Nhóm 1 • Ranh giới (9 kiểu): Tiểu khu, khoảnh, đơn vị LN, 3 loại rừng, VQG, KBT, lô trạng thái',
+      'Nhóm 2 • Giao thông & Hạ tầng (10 kiểu): Đường nhựa, cấp phối, đường đất, đường vận xuất, cáp/máng lao gỗ, đường điện',
+      'Nhóm 3 • Thủy văn (3 kiểu): Sông suối quanh năm, theo mùa, đường mép nước hồ'
     ],
     color: 'from-amber-800 to-emerald-950'
+  },
+  {
+    id: 'app-1',
+    name: 'Hệ thống Quản lý & Bảo Vệ Rừng Toàn Diện',
+    domain: 'baoverung.vercel.app',
+    url: 'https://baoverung.vercel.app/',
+    tag: 'Nền tảng Trung tâm',
+    description: 'Ứng dụng chuyên ngành hỗ trợ lực lượng Kiểm lâm, Ban quản lý rừng và cán bộ lâm nghiệp quản lý hồ sơ tuần tra, tra cứu nhanh nghiệp vụ pháp lý và giám sát bảo vệ rừng.',
+    features: [
+      'Quản lý thông tin tuần tra và báo cáo hiện trường thời gian thực',
+      'Tra cứu nhanh quy định xử phạt hành chính và biểu mẫu kiểm lâm',
+      'Tích hợp đồng bộ dữ liệu đa thiết bị (Máy tính & Điện thoại di động)'
+    ],
+    color: 'from-emerald-800 to-teal-900'
+  },
+  {
+    id: 'app-3',
+    name: 'Cổng Giải pháp Địa không gian GIS.VN & E-Learning',
+    domain: 'gis.vn • elearning.gis.vn',
+    url: 'https://gis.vn/',
+    tag: 'Hạ tầng & Đào tạo GIS',
+    description: 'Hệ sinh thái công nghệ thông tin địa lý (GIS), viễn thám, bản đồ số, giải pháp chuyển đổi số tài nguyên nông - lâm nghiệp và đào tạo trực tuyến.',
+    features: [
+      'Cung cấp giải pháp hạ tầng dữ liệu không gian (SDI) và dịch vụ bản đồ chuẩn OGC',
+      'Kho học liệu mẫu Shapefile/GeoTIFF chuẩn Việt Nam trên elearning.gis.vn',
+      'Cập nhật liên tục công nghệ LiDAR, Drone/UAV và AI trong kiểm kê rừng'
+    ],
+    color: 'from-slate-800 to-emerald-900'
   }
 ];
 
@@ -606,11 +634,10 @@ export default function App() {
   const navItems = [
     { id: 'home', label: 'Trang chủ', icon: Trees },
     { id: 'news', label: 'Tin tức & Chuyên đề', icon: Newspaper },
-    { id: 'legal', label: 'Văn bản Pháp luật', icon: Scale },
-    { id: 'notebook', label: 'Notebook AI', icon: Sparkles },
+    { id: 'notebook', label: 'Tra cứu văn bản', icon: Search },
     { id: 'species', label: 'Tra cứu Loài Rừng', icon: Leaf },
     { id: 'elearning', label: 'Đào tạo E-Learning', icon: GraduationCap },
-    { id: 'apps', label: 'Ứng dụng GeoGIS', icon: Layers }
+    { id: 'apps', label: 'Ứng dụng Lâm nghiệp', icon: Layers }
   ];
 
   return (
@@ -844,7 +871,7 @@ export default function App() {
                           />
                         </div>
                         <button
-                          onClick={() => setActiveTab('legal')}
+                          onClick={() => setActiveTab('notebook')}
                           className="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold px-6 py-3 rounded-xl text-sm transition shrink-0 flex items-center justify-center gap-2"
                         >
                           Tra cứu ngay
@@ -858,25 +885,13 @@ export default function App() {
                           className="hover:bg-amber-400 bg-amber-400/20 text-amber-200 hover:text-slate-950 border border-amber-400/40 px-2.5 py-0.5 rounded font-semibold transition flex items-center gap-1"
                         >
                           <Sparkles className="w-3 h-3" />
-                          Hỏi đáp Notebook AI (131 văn bản)
+                          Tra cứu văn bản &amp; Xuất báo cáo (131 tài liệu)
                         </button>
                         <button
-                          onClick={() => {
-                            setLegalSearch('91/2024/NĐ-CP');
-                            setActiveTab('legal');
-                          }}
+                          onClick={() => setActiveTab('apps')}
                           className="hover:underline bg-emerald-900/60 px-2 py-0.5 rounded"
                         >
-                          Nghị định 91/2024/NĐ-CP
-                        </button>
-                        <button
-                          onClick={() => {
-                            setLegalSearch('Luật Đất đai');
-                            setActiveTab('legal');
-                          }}
-                          className="hover:underline bg-emerald-900/60 px-2 py-0.5 rounded"
-                        >
-                          Đất lâm nghiệp 2024
+                          Ứng dụng Lâm nghiệp &amp; GeoGIS
                         </button>
                         <button
                           onClick={() => {
@@ -1000,18 +1015,18 @@ export default function App() {
                 {/* THỐNG KÊ NHANH (QUICK STATS) */}
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mt-12 pt-8 border-t border-emerald-800/80">
                   <div
-                    onClick={() => setActiveTab('legal')}
+                    onClick={() => setActiveTab('notebook')}
                     className="bg-emerald-900/50 hover:bg-emerald-900/80 cursor-pointer p-4 rounded-2xl border border-emerald-700/50 transition"
                   >
                     <div className="flex items-center justify-between">
                       <span className="text-xs uppercase tracking-wider text-emerald-300 font-semibold">
-                        Hệ thống VBPL & Hợp nhất
+                        Tra cứu văn bản &amp; Báo cáo
                       </span>
                       <Scale className="w-5 h-5 text-amber-400" />
                     </div>
-                    <div className="text-2xl sm:text-3xl font-extrabold mt-1">Đối chiếu VBPL.VN</div>
+                    <div className="text-2xl sm:text-3xl font-extrabold mt-1">131+ Văn bản</div>
                     <p className="text-xs text-emerald-200/80 mt-1">
-                      Kiểm tra hiệu lực Luật Lâm nghiệp, Đất rừng & Bộ NN&MT
+                      Tra cứu AI trích dẫn điều khoản &amp; xuất báo cáo Word/PDF
                     </p>
                   </div>
 
@@ -1167,10 +1182,10 @@ export default function App() {
                     </p>
                   </div>
                   <button
-                    onClick={() => setActiveTab('legal')}
+                    onClick={() => setActiveTab('notebook')}
                     className="bg-[#1B4332] hover:bg-emerald-800 text-white font-semibold text-sm px-5 py-3 rounded-xl transition shrink-0 flex items-center gap-2 self-start lg:self-auto"
                   >
-                    Mở Kho Pháp Luật Đầy Đủ <ChevronRight className="w-4 h-4" />
+                    Mở Tra cứu văn bản &amp; Xuất báo cáo <ChevronRight className="w-4 h-4" />
                   </button>
                 </div>
 
@@ -1467,192 +1482,7 @@ export default function App() {
         )}
 
         {/* ========================================== */}
-        {/* 3. HỆ THỐNG VĂN BẢN PHÁP LUẬT (VBPL)       */}
-        {/* ========================================== */}
-        {activeTab === 'legal' && (
-          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
-            {/* Header & Hướng dẫn đối chiếu VBPL */}
-            <div className="bg-white rounded-3xl p-6 sm:p-8 border border-stone-200 shadow-sm space-y-6">
-              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-                <div className="space-y-2">
-                  <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-800 bg-emerald-100 px-3 py-1 rounded-full">
-                    <Scale className="w-3.5 h-3.5" />
-                    Cơ sở dữ liệu Pháp luật Lâm nghiệp & Đất rừng
-                  </div>
-                  <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900">
-                    Hệ Thống Văn Bản Pháp Luật Hiện Hành & Văn Bản Hợp Nhất
-                  </h1>
-                  <p className="text-sm text-slate-600 max-w-3xl">
-                    Tra cứu đầy đủ các Luật, Nghị định, Thông tư về Lâm nghiệp, Đất lâm nghiệp, Xử phạt vi phạm hành chính và Kỹ thuật lâm sinh. Từng văn bản đều được rà soát thời gian ban hành, tình trạng hiệu lực và tích hợp nút đối chiếu trực tiếp sang Cổng dữ liệu Quốc gia <code className="font-bold text-emerald-800">vbpl.vn</code> & Bộ Nông nghiệp và Môi trường.
-                  </p>
-                </div>
-
-                <div className="flex flex-wrap gap-3 shrink-0">
-                  <a
-                    href="https://vbpl.vn/bonongnghiep/Pages/Home.aspx"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="bg-emerald-800 hover:bg-emerald-900 text-white text-xs sm:text-sm font-semibold px-4 py-3 rounded-xl flex items-center gap-2 shadow-sm transition"
-                  >
-                    <Building2 className="w-4 h-4 text-amber-400" />
-                    Cổng VBPL Bộ NN&MT
-                    <ExternalLink className="w-3.5 h-3.5" />
-                  </a>
-                  <a
-                    href="https://vbpl.vn/TW/Pages/vbpq-timkiem.aspx?dvid=13&Keyword=L%C3%A2m%20nghi%E1%BB%87p"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs sm:text-sm font-bold px-4 py-3 rounded-xl flex items-center gap-2 shadow-sm transition"
-                  >
-                    <Database className="w-4 h-4" />
-                    Tra cứu CSDL Quốc gia (vbpl.vn)
-                    <ExternalLink className="w-3.5 h-3.5" />
-                  </a>
-                </div>
-              </div>
-
-              {/* Bộ công cụ lọc VBPL chuyên sâu */}
-              <div className="grid sm:grid-cols-2 lg:grid-cols-12 gap-4 pt-4 border-t border-stone-200">
-                <div className="lg:col-span-5 relative">
-                  <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="text"
-                    value={legalSearch}
-                    onChange={(e) => setLegalSearch(e.target.value)}
-                    placeholder="Nhập số hiệu (VD: 91/2024/NĐ-CP, 24/2024, Đất rừng...)"
-                    className="w-full pl-10 pr-4 py-2.5 bg-stone-100 border border-stone-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
-                  />
-                </div>
-
-                <div className="lg:col-span-3">
-                  <select
-                    value={legalStatusFilter}
-                    onChange={(e) => setLegalStatusFilter(e.target.value)}
-                    className="w-full px-3.5 py-2.5 bg-stone-100 border border-stone-200 rounded-xl text-sm font-medium text-slate-700 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
-                  >
-                    <option value="Tất cả">Tất cả tình trạng hiệu lực</option>
-                    <option value="Còn hiệu lực">Còn hiệu lực (Đang áp dụng)</option>
-                    <option value="Hết hiệu lực một phần">Hết hiệu lực một phần (Đã sửa đổi)</option>
-                    <option value="Hết hiệu lực">Hết hiệu lực (Để đối chiếu lịch sử)</option>
-                  </select>
-                </div>
-
-                <div className="lg:col-span-2">
-                  <select
-                    value={legalFieldFilter}
-                    onChange={(e) => setLegalFieldFilter(e.target.value)}
-                    className="w-full px-3.5 py-2.5 bg-stone-100 border border-stone-200 rounded-xl text-sm font-medium text-slate-700 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
-                  >
-                    <option value="Tất cả">Mọi lĩnh vực</option>
-                    <option value="Quản lý chung & Đất rừng">Quản lý chung & Đất rừng</option>
-                    <option value="Đất lâm nghiệp">Đất lâm nghiệp</option>
-                    <option value="Quản lý bảo vệ rừng">Quản lý bảo vệ rừng</option>
-                    <option value="Lâm sinh & Điều tra rừng">Lâm sinh & Điều tra rừng</option>
-                    <option value="Bảo tồn đa dạng sinh học">Bảo tồn đa dạng sinh học</option>
-                    <option value="Thanh tra & Xử phạt Kiểm lâm">Thanh tra & Xử phạt</option>
-                  </select>
-                </div>
-
-                <div className="lg:col-span-2 flex items-center">
-                  <label className="flex items-center gap-2 cursor-pointer select-none text-xs sm:text-sm font-semibold text-emerald-900 bg-emerald-50 border border-emerald-200 px-3.5 py-2.5 rounded-xl w-full justify-center">
-                    <input
-                      type="checkbox"
-                      checked={onlyConsolidated}
-                      onChange={(e) => setOnlyConsolidated(e.target.checked)}
-                      className="rounded text-emerald-700 focus:ring-emerald-600 w-4 h-4"
-                    />
-                    <span>Văn bản hợp nhất</span>
-                  </label>
-                </div>
-              </div>
-            </div>
-
-            {/* Danh sách bảng Văn bản pháp luật */}
-            <div className="space-y-4">
-              {filteredLegalDocs.map((doc) => (
-                <div
-                  key={doc.id}
-                  className="bg-white rounded-2xl p-6 border border-stone-200 shadow-sm hover:border-emerald-500/80 transition"
-                >
-                  <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-6">
-                    <div className="space-y-3 flex-grow">
-                      <div className="flex flex-wrap items-center gap-2.5">
-                        <span className="font-mono text-xs sm:text-sm font-bold bg-[#1B4332] text-white px-3 py-1 rounded-lg">
-                          {doc.code}
-                        </span>
-                        {renderLegalStatusBadge(doc.status)}
-                        {doc.isConsolidated && (
-                          <span className="inline-flex items-center gap-1 text-xs font-bold bg-teal-100 text-teal-900 border border-teal-300 px-3 py-1 rounded-full">
-                            <FileText className="w-3.5 h-3.5" />
-                            Văn bản hợp nhất Bộ NN&MT
-                          </span>
-                        )}
-                        <span className="text-xs font-medium bg-stone-100 text-slate-700 px-2.5 py-1 rounded-md">
-                          {doc.field}
-                        </span>
-                      </div>
-
-                      <h2
-                        onClick={() => setSelectedLegalDoc(doc)}
-                        className="text-lg font-bold text-slate-900 hover:text-emerald-700 cursor-pointer"
-                      >
-                        {doc.title}
-                      </h2>
-
-                      <p className="text-sm text-slate-600 leading-relaxed">{doc.summary}</p>
-
-                      {/* Khung thông tin thời gian ban hành & Kiểm chứng vbpl.vn */}
-                      <div className="bg-stone-50 rounded-xl p-3.5 border border-stone-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-                        <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-slate-600">
-                          <span>
-                            Cơ quan: <strong className="text-slate-900">{doc.issuer}</strong>
-                          </span>
-                          <span>
-                            Ngày ban hành: <strong className="text-slate-900">{doc.issueDate}</strong>
-                          </span>
-                          <span>
-                            Ngày hiệu lực:{' '}
-                            <strong className="text-emerald-800">{doc.effectiveDate}</strong>
-                          </span>
-                        </div>
-                      </div>
-
-                      <div className="flex items-start gap-2 text-xs text-emerald-900 bg-emerald-50/90 border border-emerald-200 px-3.5 py-2.5 rounded-xl">
-                        <Info className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
-                        <span>
-                          <strong>Ghi chú rà soát hiệu lực (vbpl.vn):</strong> {doc.verificationNote}
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Cột nút thao tác */}
-                    <div className="flex sm:flex-row lg:flex-col gap-2.5 shrink-0 lg:w-52">
-                      <a
-                        href={doc.vbplUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex-1 bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-xs px-4 py-3 rounded-xl flex items-center justify-center gap-2 shadow-sm transition"
-                      >
-                        Kiểm tra trên vbpl.vn
-                        <ExternalLink className="w-3.5 h-3.5" />
-                      </a>
-                      <button
-                        onClick={() => setSelectedLegalDoc(doc)}
-                        className="flex-1 bg-stone-100 hover:bg-stone-200 text-slate-800 font-semibold text-xs px-4 py-3 rounded-xl flex items-center justify-center gap-2 transition"
-                      >
-                        <BookOpen className="w-3.5 h-3.5" />
-                        Xem chi tiết hồ sơ
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
-
-        {/* ========================================== */}
-        {/* 3B. NOTEBOOK AI TRA CỨU VĂN BẢN HIỆU LỰC  */}
+        {/* 3. TRA CỨU VĂN BẢN & BÁO CÁO CHUYÊN ĐỀ    */}
         {/* ========================================== */}
         {activeTab === 'notebook' && <NotebookAI onTriggerToast={triggerToast} />}
 
@@ -1860,17 +1690,46 @@ export default function App() {
         {/* ========================================== */}
         {activeTab === 'apps' && (
           <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10">
-            <div className="bg-white rounded-3xl p-6 sm:p-8 border border-stone-200 shadow-sm space-y-3">
+            <div className="bg-white rounded-3xl p-6 sm:p-8 border border-stone-200 shadow-sm space-y-4">
               <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-800 bg-emerald-100 px-3 py-1 rounded-full">
                 <Layers className="w-3.5 h-3.5" />
-                Liên kết Hệ thống Ứng dụng Chuyên ngành
+                Kho Công cụ &amp; Ứng dụng Lâm Nghiệp • Bảo Vệ Rừng (BVR)
               </div>
               <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900">
-                Hệ Sinh Thái Ứng Dụng Bảo Vệ Rừng & Địa Không Gian GeoGIS
+                Ứng Dụng Lâm Nghiệp, Bản Đồ GeoGIS &amp; Công Cụ MapBasic
               </h1>
               <p className="text-sm text-slate-600 max-w-3xl">
-                Kết nối đồng bộ các nền tảng công nghệ phục vụ quản lý bảo vệ rừng, bản đồ WebGIS tiểu khu - khoảnh - lô, giải pháp hạ tầng dữ liệu không gian và đào tạo trực tuyến.
+                Kết nối đồng bộ ứng dụng di động Bảo Vệ Rừng (Android), bản đồ số WebGIS tiểu khu - khoảnh - lô, bộ công cụ MapBasic (.MBX) chuẩn TCVN 11565 / Thông tư 69 và hệ thống đào tạo trực tuyến.
               </p>
+              <div className="flex flex-wrap gap-2.5 pt-1">
+                <a
+                  href="https://baoverung.vercel.app/ung-dung-lam-nghiep"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-sm transition"
+                >
+                  <ExternalLink className="w-4 h-4" />
+                  Kho Ứng dụng Lâm nghiệp (BVR)
+                </a>
+                <a
+                  href="https://baoverung.vercel.app/geogis"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs sm:text-sm font-bold shadow-sm transition"
+                >
+                  <Compass className="w-4 h-4" />
+                  Mở Bản đồ GeoGIS
+                </a>
+                <a
+                  href="https://play.google.com/store/apps/details?id=com.baoverung.app"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold shadow-sm transition"
+                >
+                  <Download className="w-4 h-4 text-emerald-400" />
+                  Tải App Bảo Vệ Rừng (Google Play)
+                </a>
+              </div>
             </div>
 
             <div className="grid md:grid-cols-2 gap-6">
@@ -2303,8 +2162,13 @@ export default function App() {
                   </button>
                 </li>
                 <li>
-                  <button onClick={() => setActiveTab('legal')} className="hover:text-white">
-                    • Văn bản Pháp luật & Hợp nhất (vbpl.vn)
+                  <button onClick={() => setActiveTab('notebook')} className="hover:text-white">
+                    • Tra cứu văn bản &amp; Xuất báo cáo Word/PDF
+                  </button>
+                </li>
+                <li>
+                  <button onClick={() => setActiveTab('apps')} className="hover:text-white">
+                    • Ứng dụng Lâm nghiệp &amp; GeoGIS
                   </button>
                 </li>
                 <li>

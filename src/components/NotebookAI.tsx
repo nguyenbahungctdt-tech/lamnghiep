@@ -19,7 +19,10 @@ import {
   X,
   Quote,
   Bot,
-  User
+  User,
+  FileSpreadsheet,
+  Printer,
+  FileDown
 } from 'lucide-react';
 
 export interface KBChunk {
@@ -181,6 +184,15 @@ export default function NotebookAI({
       return [];
     }
   });
+
+  // Trình bày Báo cáo chuyên nghiệp (Word / PDF)
+  const [showReportModal, setShowReportModal] = useState(false);
+  const [reportOrg, setReportOrg] = useState('ĐƠN VỊ / HẠT KIỂM LÂM / CHỦ RỪNG');
+  const [reportTitle, setReportTitle] = useState('BÁO CÁO RÀ SOÁT QUY ĐỊNH PHÁP LUẬT LÂM NGHIỆP');
+  const [reportTopic, setReportTopic] = useState('');
+  const [reportBody, setReportBody] = useState('');
+  const [reportCitations, setReportCitations] = useState<Citation[]>([]);
+  const [isGeneratingReport, setIsGeneratingReport] = useState(false);
 
   const chatEndRef = useRef<HTMLDivElement>(null);
 
@@ -498,6 +510,195 @@ export default function NotebookAI({
     URL.revokeObjectURL(url);
   };
 
+  const buildStructuredReportText = (topic: string, cits: Citation[], baseAnswer?: string) => {
+    const uniqueDocs = Array.from(new Set(cits.map((c) => `${c.docName} (${c.category})`)));
+    const legalBasis = uniqueDocs.length
+      ? uniqueDocs.map((d, i) => `${i + 1}. ${d}`).join('\n')
+      : 'Bộ tài liệu văn bản hiệu lực chuyên ngành Lâm nghiệp.';
+
+    const analysis =
+      baseAnswer && baseAnswer.trim()
+        ? baseAnswer
+        : cits.length > 0
+        ? cits
+            .map(
+              (c) =>
+                `[${c.index}] Theo ${c.docName} (Trang ${c.page}${c.heading ? `, ${c.heading}` : ''}):\n${c.text}`
+            )
+            .join('\n\n')
+        : 'Chưa có trích đoạn đối chiếu. Vui lòng nhập vấn đề cụ thể và bấm "Tổng hợp lại từ kho văn bản".';
+
+    return `I. ĐẶT VẤN ĐỀ & PHẠM VI RÀ SOÁT\nBáo cáo tổng hợp, đối chiếu các quy định pháp luật và hướng dẫn kỹ thuật hiện hành liên quan đến vấn đề: "${topic}".\n\nII. CĂN CỨ PHÁP LÝ & TÀI LIỆU ĐỐI CHIẾU\n${legalBasis}\n\nIII. NỘI DUNG PHÂN TÍCH & QUY ĐỊNH CHI TIẾT\n${analysis}\n\nIV. KẾT LUẬN & KIẾN NGHỊ THỰC HIỆN\n1. Tuân thủ đúng trình tự, thẩm quyền và hồ sơ theo các văn bản hợp nhất, nghị định, thông tư đã trích dẫn ở Mục II và III.\n2. Rà soát đối chiếu thực địa bản đồ ranh giới 3 loại rừng và hồ sơ địa chính trước khi triển khai.`;
+  };
+
+  const openReportStudio = (topic?: string, msg?: ChatMessage) => {
+    const lastUser = [...messages].reverse().find((m) => m.role === 'user');
+    const lastBot = [...messages].reverse().find((m) => m.role === 'assistant');
+    const chosenTopic = (topic || lastUser?.content || 'Quy định pháp luật Lâm nghiệp hiện hành').trim();
+    const chosenCits = msg?.citations || lastBot?.citations || [];
+    const chosenAnswer = msg?.content || lastBot?.content || '';
+
+    setReportTopic(chosenTopic);
+    setReportTitle(`BÁO CÁO CHUYÊN ĐỀ: ${chosenTopic.toUpperCase()}`);
+    setReportCitations(chosenCits);
+    setReportBody(buildStructuredReportText(chosenTopic, chosenCits, chosenAnswer));
+    setShowReportModal(true);
+  };
+
+  const regenerateReportFromTopic = async () => {
+    const topic = reportTopic.trim();
+    if (!topic) return;
+    setIsGeneratingReport(true);
+    const { citations } = retrieveTopChunks(topic, 8);
+    setReportCitations(citations);
+    setReportTitle(`BÁO CÁO CHUYÊN ĐỀ: ${topic.toUpperCase()}`);
+
+    if (geminiKey.trim() && citations.length > 0) {
+      try {
+        const contextText = citations
+          .map(
+            (c) =>
+              `[${c.index}] ${c.docName} (Trang ${c.page}, ${c.heading || ''}):\n${c.text}`
+          )
+          .join('\n\n---\n\n');
+        const prompt = `Hãy soạn một BÁO CÁO CHUYÊN ĐỀ HÀNH CHÍNH - KỸ THUẬT LÂM NGHIỆP chuyên nghiệp bằng tiếng Việt về vấn đề: "${topic}".\nBáo cáo gồm đúng 4 mục:\nI. ĐẶT VẤN ĐỀ & PHẠM VI RÀ SOÁT\nII. CĂN CỨ PHÁP LÝ & TÀI LIỆU ĐỐI CHIẾU\nIII. NỘI DUNG PHÂN TÍCH & QUY ĐỊNH CHI TIẾT (gắn trích dẫn [1], [2]...)\nIV. KẾT LUẬN & KIẾN NGHỊ THỰC HIỆN\n\nChỉ sử dụng thông tin có trong các nguồn sau:\n${contextText}`;
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiKey.trim())}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: prompt }] }],
+              generationConfig: { temperature: 0.2 }
+            })
+          }
+        );
+        const data = await res.json();
+        const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (text) {
+          setReportBody(text);
+          setIsGeneratingReport(false);
+          return;
+        }
+      } catch {
+        // fallback below
+      }
+    }
+
+    setReportBody(buildStructuredReportText(topic, citations));
+    setIsGeneratingReport(false);
+  };
+
+  const buildReportHtml = () => {
+    const today = new Date();
+    const dateLine = `Ngày ${today.getDate()} tháng ${today.getMonth() + 1} năm ${today.getFullYear()}`;
+    const escapeHtml = (s: string) =>
+      s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+    const bodyHtml = escapeHtml(reportBody)
+      .split('\n')
+      .map((line) => {
+        const t = line.trim();
+        if (!t) return '<p style="margin:4pt 0;"></p>';
+        if (/^(I|II|III|IV|V)\.\s+/.test(t)) {
+          return `<h3 style="font-size:13pt;font-weight:bold;margin:12pt 0 6pt 0;color:#112A20;">${t}</h3>`;
+        }
+        return `<p style="margin:4pt 0;text-align:justify;line-height:1.5;">${t}</p>`;
+      })
+      .join('');
+
+    const citRows = reportCitations
+      .map(
+        (c) =>
+          `<tr>
+            <td style="border:1px solid #cbd5e1;padding:6pt;text-align:center;font-weight:bold;">[${c.index}]</td>
+            <td style="border:1px solid #cbd5e1;padding:6pt;">${escapeHtml(c.docName)}</td>
+            <td style="border:1px solid #cbd5e1;padding:6pt;">${escapeHtml(c.category)}</td>
+            <td style="border:1px solid #cbd5e1;padding:6pt;text-align:center;">Trang ${c.page}</td>
+          </tr>`
+      )
+      .join('');
+
+    return `<!DOCTYPE html>
+<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" lang="vi">
+<head>
+<meta charset="utf-8" />
+<title>${escapeHtml(reportTitle)}</title>
+<style>
+  @page { size: A4; margin: 20mm 20mm 20mm 25mm; }
+  body { font-family: "Times New Roman", Times, serif; font-size: 13pt; color: #0f172a; margin: 0; padding: 16px; }
+  table { border-collapse: collapse; width: 100%; font-size: 11.5pt; }
+</style>
+</head>
+<body>
+  <table style="width:100%;border:none;margin-bottom:14pt;">
+    <tr>
+      <td style="width:45%;text-align:center;vertical-align:top;">
+        <div style="font-weight:bold;font-size:11.5pt;text-transform:uppercase;">${escapeHtml(reportOrg)}</div>
+        <div style="width:80px;border-bottom:1px solid #000;margin:4pt auto;"></div>
+      </td>
+      <td style="width:55%;text-align:center;vertical-align:top;">
+        <div style="font-weight:bold;font-size:11.5pt;">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</div>
+        <div style="font-weight:bold;font-size:12pt;margin-top:2pt;">Độc lập - Tự do - Hạnh phúc</div>
+        <div style="width:130px;border-bottom:1px solid #000;margin:4pt auto;"></div>
+        <div style="font-style:italic;font-size:11.5pt;margin-top:4pt;">${dateLine}</div>
+      </td>
+    </tr>
+  </table>
+
+  <h1 style="text-align:center;font-size:15pt;font-weight:bold;margin:14pt 0 6pt 0;text-transform:uppercase;">${escapeHtml(reportTitle)}</h1>
+  <p style="text-align:center;font-style:italic;font-size:12pt;margin:0 0 14pt 0;">(Tổng hợp từ Hệ thống Tra cứu Văn bản Hiệu lực Lâm nghiệp)</p>
+
+  ${bodyHtml}
+
+  ${
+    citRows
+      ? `<h3 style="font-size:13pt;font-weight:bold;margin:14pt 0 6pt 0;color:#112A20;">PHỤ LỤC: DANH MỤC TÀI LIỆU ĐỐI CHIẾU</h3>
+         <table>
+           <thead>
+             <tr style="background:#f1f5f9;">
+               <th style="border:1px solid #cbd5e1;padding:6pt;width:50px;">Ký hiệu</th>
+               <th style="border:1px solid #cbd5e1;padding:6pt;">Tên văn bản / Tài liệu</th>
+               <th style="border:1px solid #cbd5e1;padding:6pt;">Thư mục</th>
+               <th style="border:1px solid #cbd5e1;padding:6pt;width:80px;">Vị trí</th>
+             </tr>
+           </thead>
+           <tbody>${citRows}</tbody>
+         </table>`
+      : ''
+  }
+</body>
+</html>`;
+  };
+
+  const exportReportWord = () => {
+    const html = buildReportHtml();
+    const blob = new Blob(['\ufeff', html], { type: 'application/msword;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `bao-cao-lam-nghiep-${new Date().toISOString().slice(0, 10)}.doc`;
+    a.click();
+    URL.revokeObjectURL(url);
+    onTriggerToast?.('Đã xuất file Word (.doc) thành công!');
+  };
+
+  const exportReportPDF = () => {
+    const html = buildReportHtml();
+    const win = window.open('', '_blank', 'width=900,height=750');
+    if (!win) {
+      onTriggerToast?.('Trình duyệt đang chặn cửa sổ bật lên (Popup). Vui lòng cho phép popup để xuất PDF.');
+      return;
+    }
+    win.document.open();
+    win.document.write(html);
+    win.document.close();
+    win.focus();
+    setTimeout(() => {
+      win.print();
+    }, 350);
+  };
+
   const saveGeminiKey = () => {
     const trimmed = tempKey.trim();
     setGeminiKey(trimmed);
@@ -546,10 +747,10 @@ export default function NotebookAI({
         <div>
           <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider bg-amber-400/20 text-amber-300 border border-amber-400/30 px-3 py-1 rounded-full mb-2">
             <Sparkles className="w-3.5 h-3.5" />
-            Notebook AI Văn bản Hiệu lực Lâm nghiệp
+            Tra cứu Văn bản Hiệu lực Lâm nghiệp
           </div>
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight">
-            Trợ lý Tra cứu &amp; Đối chiếu Tài liệu Lâm nghiệp (Kiểu NotebookLM)
+            Hệ thống Tra cứu Văn bản &amp; Lập Báo cáo Chuyên đề Lâm nghiệp
           </h1>
           <p className="text-xs sm:text-sm text-emerald-100/90 mt-1">
             Đã lập chỉ mục <strong>{kb.stats.withText}</strong> văn bản có lớp chữ ({kb.stats.totalChunks.toLocaleString('vi-VN')} đoạn trích) từ{' '}
@@ -559,6 +760,13 @@ export default function NotebookAI({
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <button
+            onClick={() => openReportStudio()}
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold bg-white text-emerald-950 hover:bg-amber-300 shadow-md transition"
+          >
+            <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-700" />
+            Trình bày Báo cáo (Word / PDF)
+          </button>
           <button
             onClick={() => {
               setTempKey(geminiKey);
@@ -815,7 +1023,14 @@ export default function NotebookAI({
                     )}
 
                     {m.role === 'assistant' && (
-                      <div className="mt-2.5 flex justify-end">
+                      <div className="mt-2.5 flex flex-wrap items-center justify-end gap-3">
+                        <button
+                          onClick={() => openReportStudio(undefined, m)}
+                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-700 hover:text-amber-900"
+                        >
+                          <FileDown className="w-3.5 h-3.5" />
+                          Xuất báo cáo Word / PDF
+                        </button>
                         <button
                           onClick={() => handleSaveNote(m)}
                           className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 hover:text-emerald-900"
@@ -1025,6 +1240,128 @@ export default function NotebookAI({
           )}
         </aside>
       </div>
+
+      {/* Modal Trình bày Báo cáo Chuyên nghiệp (Xuất Word / PDF) */}
+      {showReportModal && (
+        <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-4xl w-full max-h-[92vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+            <div className="px-6 py-4 bg-gradient-to-r from-[#112A20] to-emerald-800 text-white flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <FileSpreadsheet className="w-5 h-5 text-amber-300" />
+                <div>
+                  <h3 className="font-bold text-base">Trình bày Báo cáo Chuyên đề Lâm nghiệp</h3>
+                  <p className="text-[11px] text-emerald-100">
+                    Chuẩn thể thức văn bản hành chính • Xuất trực tiếp ra file Word (.doc) hoặc PDF (A4)
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => setShowReportModal(false)}
+                className="p-1.5 rounded-xl hover:bg-white/10 text-white"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-6 space-y-4">
+              <div className="grid sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Tên cơ quan / Đơn vị ban hành
+                  </label>
+                  <input
+                    type="text"
+                    value={reportOrg}
+                    onChange={(e) => setReportOrg(e.target.value)}
+                    className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Vấn đề cần tổng hợp báo cáo
+                  </label>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={reportTopic}
+                      onChange={(e) => setReportTopic(e.target.value)}
+                      placeholder="VD: Chuyển mục đích sử dụng rừng sang mục đích khác"
+                      className="flex-1 px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                    />
+                    <button
+                      type="button"
+                      onClick={regenerateReportFromTopic}
+                      disabled={isGeneratingReport || !reportTopic.trim()}
+                      className="px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:bg-slate-300 text-white text-xs font-semibold shrink-0 flex items-center gap-1"
+                    >
+                      {isGeneratingReport ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <Sparkles className="w-3.5 h-3.5" />
+                      )}
+                      Tổng hợp lại
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Tiêu đề báo cáo
+                </label>
+                <input
+                  type="text"
+                  value={reportTitle}
+                  onChange={(e) => setReportTitle(e.target.value)}
+                  className="w-full px-3 py-2 text-xs sm:text-sm font-bold border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                />
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="text-xs font-bold text-slate-700">
+                    Nội dung báo cáo (có thể chỉnh sửa trực tiếp trước khi xuất)
+                  </label>
+                  <span className="text-[11px] text-slate-500">
+                    Đính kèm bảng {reportCitations.length} văn bản đối chiếu
+                  </span>
+                </div>
+                <textarea
+                  rows={12}
+                  value={reportBody}
+                  onChange={(e) => setReportBody(e.target.value)}
+                  className="w-full px-4 py-3 text-xs sm:text-sm leading-relaxed font-serif border border-slate-300 rounded-2xl bg-stone-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                />
+              </div>
+            </div>
+
+            <div className="px-6 py-4 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
+              <button
+                onClick={() => setShowReportModal(false)}
+                className="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-200 rounded-xl"
+              >
+                Đóng
+              </button>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <button
+                  onClick={exportReportWord}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-xs sm:text-sm font-bold shadow-sm transition"
+                >
+                  <FileDown className="w-4 h-4" />
+                  Xuất file Word (.doc)
+                </button>
+                <button
+                  onClick={exportReportPDF}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs sm:text-sm font-bold shadow-sm transition"
+                >
+                  <Printer className="w-4 h-4" />
+                  Xuất file PDF (In A4)
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Modal cấu hình Gemini API Key (tùy chọn) */}
       {showKeyModal && (
