@@ -14,7 +14,8 @@ import {
   SlidersHorizontal,
   Compass,
   Info,
-  AlertTriangle
+  AlertTriangle,
+  PawPrint
 } from 'lucide-react';
 
 export interface ForestTreeSpecies {
@@ -31,11 +32,25 @@ export interface ForestTreeSpecies {
   visualTraits: string[];
 }
 
+export interface ForestAnimalSpecies {
+  id: string;
+  vietnameseName: string;
+  group: string;
+  sourceBook: string;
+  page: number;
+}
+
 interface TreeKBPayload {
   generatedAt: string;
-  sourceFolder: string;
   totalSpecies: number;
   species: ForestTreeSpecies[];
+}
+
+interface AnimalKBPayload {
+  generatedAt: string;
+  sourceBook: string;
+  totalSpecies: number;
+  species: ForestAnimalSpecies[];
 }
 
 interface ImageAnalysis {
@@ -55,6 +70,15 @@ interface TopMatch {
   aiNote?: string;
 }
 
+interface AnimalTopMatch {
+  rank: number;
+  confidence: number;
+  animal: ForestAnimalSpecies;
+  scientificName?: string;
+  reason: string;
+  aiNote?: string;
+}
+
 const TRAIT_FILTERS = [
   'lá kép',
   'lá đơn',
@@ -70,6 +94,16 @@ const TRAIT_FILTERS = [
   'quả đậu / giáp',
   'gỗ lớn',
   'cây bụi / dược liệu'
+];
+
+const ANIMAL_CLASS_HINTS = [
+  'I. THÚ',
+  'II. CHIM',
+  'III.1 BÒ SÁT',
+  'III.2 LƯỠNG CƯ',
+  'IV.1 CÁ NƯỚC NGỌT',
+  'IV.2 CÁ BIỂN',
+  'V.3 CÔN TRÙNG'
 ];
 
 function normalizeVi(str: string): string {
@@ -98,8 +132,8 @@ async function analyzeImageOnCanvas(dataUrl: string): Promise<ImageAnalysis> {
           brownGrayRatio: 0.3,
           warmFlowerRatio: 0.1,
           brightRatio: 0.2,
-          summary: 'Ảnh thực vật rừng',
-          inferredPart: 'Lá / Tán cây'
+          summary: 'Ảnh mẫu sinh vật',
+          inferredPart: 'Mẫu vật tự nhiên'
         });
         return;
       }
@@ -127,13 +161,13 @@ async function analyzeImageOnCanvas(dataUrl: string): Promise<ImageAnalysis> {
       const brightRatio = bright / total;
 
       let inferredPart = 'Lá cây / Cành lá';
-      if (brownGrayRatio > 0.45 && greenRatio < 0.25) inferredPart = 'Thân cây / Vỏ gỗ';
-      else if (warmFlowerRatio > 0.18) inferredPart = 'Hoa / Quả chín';
+      if (brownGrayRatio > 0.45 && greenRatio < 0.25) inferredPart = 'Thân cây / Vỏ gỗ / Lông da';
+      else if (warmFlowerRatio > 0.18) inferredPart = 'Hoa / Quả chín / Sắc tố ấm';
       else if (brightRatio > 0.35 && greenRatio < 0.25) inferredPart = 'Hoa trắng / Tiêu bản';
 
-      const summary = `Sắc xanh diệp lục ${Math.round(greenRatio * 100)}% • Tông vỏ/nâu xám ${Math.round(
+      const summary = `Sắc xanh ${Math.round(greenRatio * 100)}% • Tông nâu/xám ${Math.round(
         brownGrayRatio * 100
-      )}% • Sắc hoa/quả ấm ${Math.round(warmFlowerRatio * 100)}%`;
+      )}% • Sắc ấm ${Math.round(warmFlowerRatio * 100)}%`;
 
       resolve({ greenRatio, brownGrayRatio, warmFlowerRatio, brightRatio, summary, inferredPart });
     };
@@ -146,23 +180,34 @@ export default function ForestTreeLookup({
 }: {
   onTriggerToast?: (msg: string) => void;
 }) {
-  const [kb, setKb] = useState<TreeKBPayload | null>(null);
+  // Chuyển đổi giữa Thực vật (864 loài) & Động vật (408 loài)
+  const [kingdomMode, setKingdomMode] = useState<'plant' | 'animal'>('plant');
+
+  const [plantKb, setPlantKb] = useState<TreeKBPayload | null>(null);
+  const [animalKb, setAnimalKb] = useState<AnimalKBPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
-  // Tìm kiếm văn bản
+  // Tìm kiếm danh mục Thực vật
   const [searchQuery, setSearchQuery] = useState('');
   const [groupFilter, setGroupFilter] = useState('Tất cả');
   const [selectedSpecies, setSelectedSpecies] = useState<ForestTreeSpecies | null>(null);
 
-  // Nhận diện ảnh kiểu Google Lens
+  // Tìm kiếm danh mục Động vật
+  const [animalSearch, setAnimalSearch] = useState('');
+  const [animalGroupFilter, setAnimalGroupFilter] = useState('Tất cả');
+  const [selectedAnimal, setSelectedAnimal] = useState<ForestAnimalSpecies | null>(null);
+
+  // Nhận diện ảnh
   const [uploadedImage, setUploadedImage] = useState<string | null>(null);
   const [uploadedFileName, setUploadedFileName] = useState('');
   const [imageAnalysis, setImageAnalysis] = useState<ImageAnalysis | null>(null);
   const [selectedTraits, setSelectedTraits] = useState<string[]>([]);
+  const [selectedAnimalClass, setSelectedAnimalClass] = useState('');
   const [extraHint, setExtraHint] = useState('');
   const [isIdentifying, setIsIdentifying] = useState(false);
   const [top3Matches, setTop3Matches] = useState<TopMatch[]>([]);
+  const [top3Animals, setTop3Animals] = useState<AnimalTopMatch[]>([]);
   const [identifyError, setIdentifyError] = useState<string | null>(null);
   const [identificationMode, setIdentificationMode] = useState<'local' | 'gemini'>('local');
 
@@ -170,19 +215,25 @@ export default function ForestTreeLookup({
 
   useEffect(() => {
     let cancelled = false;
-    fetch('./forest-trees-kb.json')
-      .then((r) => {
+    Promise.all([
+      fetch('./forest-trees-kb.json').then((r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return r.json();
+      }),
+      fetch('./forest-animals-kb.json').then((r) => {
         if (!r.ok) throw new Error(`HTTP ${r.status}`);
         return r.json();
       })
-      .then((data: TreeKBPayload) => {
+    ])
+      .then(([pData, aData]: [TreeKBPayload, AnimalKBPayload]) => {
         if (cancelled) return;
-        setKb(data);
+        setPlantKb(pData);
+        setAnimalKb(aData);
         setLoading(false);
       })
       .catch((err) => {
         if (cancelled) return;
-        setLoadError(`Không thể nạp dữ liệu cây rừng (${err.message}).`);
+        setLoadError(`Không thể nạp dữ liệu sinh vật rừng (${err.message}).`);
         setLoading(false);
       });
     return () => {
@@ -190,15 +241,15 @@ export default function ForestTreeLookup({
     };
   }, []);
 
-  const groups = useMemo(() => {
-    if (!kb) return ['Tất cả'];
-    return ['Tất cả', ...Array.from(new Set(kb.species.map((s) => s.group)))];
-  }, [kb]);
+  const plantGroups = useMemo(() => {
+    if (!plantKb) return ['Tất cả'];
+    return ['Tất cả', ...Array.from(new Set(plantKb.species.map((s) => s.group)))];
+  }, [plantKb]);
 
-  const filteredSpecies = useMemo(() => {
-    if (!kb) return [];
+  const filteredPlants = useMemo(() => {
+    if (!plantKb) return [];
     const q = normalizeVi(searchQuery);
-    return kb.species.filter((sp) => {
+    return plantKb.species.filter((sp) => {
       if (groupFilter !== 'Tất cả' && sp.group !== groupFilter) return false;
       if (!q) return true;
       return (
@@ -208,7 +259,25 @@ export default function ForestTreeLookup({
         normalizeVi(sp.morphology).includes(q)
       );
     });
-  }, [kb, searchQuery, groupFilter]);
+  }, [plantKb, searchQuery, groupFilter]);
+
+  const animalGroups = useMemo(() => {
+    if (!animalKb) return ['Tất cả'];
+    return ['Tất cả', ...Array.from(new Set(animalKb.species.map((a) => a.group)))];
+  }, [animalKb]);
+
+  const filteredAnimals = useMemo(() => {
+    if (!animalKb) return [];
+    const q = normalizeVi(animalSearch);
+    return animalKb.species.filter((an) => {
+      if (animalGroupFilter !== 'Tất cả' && an.group !== animalGroupFilter) return false;
+      if (!q) return true;
+      return (
+        normalizeVi(an.vietnameseName).includes(q) ||
+        normalizeVi(an.group).includes(q)
+      );
+    });
+  }, [animalKb, animalSearch, animalGroupFilter]);
 
   const toggleTrait = (trait: string) => {
     setSelectedTraits((prev) =>
@@ -216,19 +285,17 @@ export default function ForestTreeLookup({
     );
   };
 
-  const scoreLocallyTop3 = (
+  const scorePlantsLocallyTop3 = (
     speciesList: ForestTreeSpecies[],
     analysis: ImageAnalysis,
     fileName: string,
     traits: string[],
     hint: string
   ): { matches: TopMatch[]; error: string | null } => {
-    // Kiểm tra sơ bộ xem ảnh có sắc thái thực vật / vỏ gỗ / hoa quả hay không
     const plantSignal = analysis.greenRatio + analysis.brownGrayRatio + analysis.warmFlowerRatio;
     const cleanFileHint = normalizeVi(
       fileName.replace(/\.(jpg|jpeg|png|webp)$/i, '').replace(/[_-]+/g, ' ')
     );
-    // Loại bỏ tên file mặc định của điện thoại/máy ảnh (IMG_1234, Zalo, Screenshot, DSC...)
     const meaningfulFileTokens = cleanFileHint
       .split(' ')
       .filter((w) => w.length >= 2 && !/^(img|dsc|zalo|screenshot|image|photo|pic|cam|\d+)$/.test(w));
@@ -245,7 +312,7 @@ export default function ForestTreeLookup({
       return {
         matches: [],
         error:
-          'Không xác định được loài: Ảnh tải lên không mang đặc trưng thực vật rõ ràng (lá, vỏ thân, hoa hoặc quả). Vui lòng tải ảnh chụp cận cảnh bộ phận cây rừng hoặc chọn thêm đặc điểm nhận dạng.'
+          'Không xác định được loài thực vật: Ảnh tải lên không mang đặc trưng thực vật rõ ràng. Vui lòng chụp rõ lá, vỏ thân, hoa hoặc quả.'
       };
     }
 
@@ -256,7 +323,6 @@ export default function ForestTreeLookup({
       const normSci = normalizeVi(sp.scientificName);
       const normMorph = normalizeVi(sp.morphology);
 
-      // 1. Khớp tên file có nghĩa hoặc gợi ý mô tả người dùng nhập
       for (const t of hintTokens) {
         if (normName.includes(t)) {
           score += 28;
@@ -270,17 +336,13 @@ export default function ForestTreeLookup({
         }
       }
 
-      // 2. Khớp các đặc điểm hình thái người dùng chọn
-      let matchedTraitCount = 0;
       for (const tr of traits) {
         if (sp.visualTraits.includes(tr) || normMorph.includes(normalizeVi(tr))) {
           score += 20;
-          matchedTraitCount++;
           reasons.push(`Đúng đặc điểm: ${tr}`);
         }
       }
 
-      // 3. Đối chiếu sắc thái ảnh phân tích trên Canvas (chỉ cộng điểm phụ khi đã có tín hiệu)
       if (analysis.inferredPart.includes('Thân cây') && (sp.visualTraits.includes('vỏ xám') || sp.visualTraits.includes('vỏ nâu') || sp.visualTraits.includes('nứt dọc / bong mảng'))) {
         score += 8;
         reasons.push('Phù hợp đặc điểm vỏ/thân cây trên ảnh');
@@ -293,19 +355,17 @@ export default function ForestTreeLookup({
         reasons.push('Phù hợp sắc hoa/quả ấm');
       }
 
-      return { sp, score, reasons, matchedTraitCount };
+      return { sp, score, reasons };
     });
 
     scored.sort((a, b) => b.score - a.score);
     const best = scored[0];
 
-    // Ngưỡng chặt: nếu không có gợi ý chữ và không chọn đặc điểm hình thái (hoặc điểm khớp quá thấp < 20)
-    // thì báo lỗi Không xác định được loài thay vì đoán bừa
     if (!best || best.score < 20) {
       return {
         matches: [],
         error:
-          'Không xác định được loài: Chưa đủ dữ liệu hình thái để kết luận chính xác loài cây này ở chế độ cục bộ. Vui lòng chọn thêm đặc điểm (lá đơn/kép, vỏ xám/nâu, có nhựa, có gai...), nhập gợi ý mô tả hoặc gắn Gemini API Key để nhận diện trực tiếp từ ảnh.'
+          'Không xác định được loài thực vật: Chưa đủ dữ liệu để kết luận chính xác ở chế độ cục bộ. Vui lòng chọn thêm đặc điểm (lá đơn/kép, vỏ xám/nâu, có gai...), nhập gợi ý hoặc gắn Gemini API Key.'
       };
     }
 
@@ -320,17 +380,88 @@ export default function ForestTreeLookup({
     return { matches, error: null };
   };
 
+  const scoreAnimalsLocallyTop3 = (
+    animalList: ForestAnimalSpecies[],
+    fileName: string,
+    animalClass: string,
+    hint: string
+  ): { matches: AnimalTopMatch[]; error: string | null } => {
+    const cleanFileHint = normalizeVi(
+      fileName.replace(/\.(jpg|jpeg|png|webp)$/i, '').replace(/[_-]+/g, ' ')
+    );
+    const meaningfulFileTokens = cleanFileHint
+      .split(' ')
+      .filter((w) => w.length >= 2 && !/^(img|dsc|zalo|screenshot|image|photo|pic|cam|\d+)$/.test(w));
+    const hintTokens = Array.from(
+      new Set([
+        ...meaningfulFileTokens,
+        ...normalizeVi(hint)
+          .split(' ')
+          .filter((w) => w.length >= 2)
+      ])
+    );
+
+    if (hintTokens.length === 0 && !animalClass) {
+      return {
+        matches: [],
+        error:
+          'Không xác định được loài động vật: Ở chế độ cục bộ cần có gợi ý tên/đặc điểm hoặc chọn Lớp động vật (Thú, Chim, Bò sát...), hoặc gắn Gemini API Key để AI Thị giác nhận diện trực tiếp từ ảnh.'
+      };
+    }
+
+    const scored = animalList.map((an) => {
+      let score = 0;
+      const reasons: string[] = [];
+      const normName = normalizeVi(an.vietnameseName);
+
+      if (animalClass && an.group === animalClass) {
+        score += 18;
+        reasons.push(`Thuộc lớp ${an.group}`);
+      }
+      for (const t of hintTokens) {
+        if (normName.includes(t)) {
+          score += 28;
+          reasons.push(`Khớp tên loài "${t}"`);
+        }
+      }
+      return { an, score, reasons };
+    });
+
+    scored.sort((a, b) => b.score - a.score);
+    const best = scored[0];
+    if (!best || best.score < 20) {
+      return {
+        matches: [],
+        error:
+          'Không xác định được loài động vật: Chưa tìm thấy loài khớp chính xác trong 408 loài Sách Đỏ Việt Nam. Vui lòng mô tả rõ hơn hoặc dùng Gemini API Key.'
+      };
+    }
+
+    const matches = scored
+      .filter((i) => i.score >= 18)
+      .slice(0, 3)
+      .map((item, idx) => ({
+        rank: idx + 1,
+        confidence: Math.min(95, Math.max(45, Math.round((item.score / Math.max(best.score, 40)) * 90 - idx * 5))),
+        animal: item.an,
+        reason: item.reasons.join(' • ')
+      }));
+
+    return { matches, error: null };
+  };
+
   const runIdentification = async (
     imgDataUrl: string,
     fileName: string,
     analysis: ImageAnalysis,
     traits: string[],
+    animalClass: string,
     hint: string
   ) => {
-    if (!kb) return;
     setIsIdentifying(true);
     setIdentifyError(null);
     setTop3Matches([]);
+    setTop3Animals([]);
 
     let apiKey = '';
     try {
@@ -345,17 +476,18 @@ export default function ForestTreeLookup({
         const mimeMatch = imgDataUrl.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,/);
         const mimeType = mimeMatch ? mimeMatch[1] : 'image/jpeg';
 
-        const prompt = `Bạn là chuyên gia Thực vật học Lâm nghiệp Việt Nam. Hãy quan sát thật kỹ ảnh tải lên (gợi ý người dùng: "${hint}", đặc điểm chọn: "${traits.join(', ')}").
-1. Trước tiên xác định ảnh có phải là cây cối / thực vật / bộ phận cây (lá, thân, vỏ, hoa, quả) hay không. Nếu KHÔNG phải thực vật hoặc ảnh quá mờ không thể nhận diện, trả về "isPlant": false.
-2. Nếu là thực vật, hãy nhận định tối đa 3 loài cây rừng / thực vật gần chính xác nhất theo thứ tự từ cao xuống thấp. Không bịa đặt nếu độ tin cậy dưới 45%.
-Trả về JSON thuần (không markdown) theo mẫu:
-{
-  "isPlant": true,
-  "errorReason": "",
-  "candidates": [
-    {"vietnameseName": "Tên tiếng Việt", "scientificName": "Tên khoa học", "family": "Họ thực vật", "confidence": 88, "visualReason": "Lý do nhận dạng từ lá/vỏ/hoa/quả trên ảnh"}
-  ]
-}`;
+        const prompt =
+          kingdomMode === 'plant'
+            ? `Bạn là chuyên gia Thực vật học Lâm nghiệp Việt Nam. Quan sát ảnh tải lên (gợi ý: "${hint}", đặc điểm: "${traits.join(', ')}").
+1. Xác định ảnh có phải thực vật/cây rừng hay không. Nếu KHÔNG phải thực vật hoặc quá mờ, trả về "isValid": false.
+2. Nếu đúng, nhận định tối đa 3 loài thực vật gần chính xác nhất (độ tin cậy >= 45%).
+Trả về JSON thuần:
+{"isValid": true, "errorReason": "", "candidates": [{"vietnameseName": "...", "scientificName": "...", "family": "...", "confidence": 88, "visualReason": "..."}]}`
+            : `Bạn là chuyên gia Động vật học Rừng & Bảo tồn Việt Nam. Quan sát ảnh tải lên (gợi ý: "${hint}", lớp chọn: "${animalClass}").
+1. Xác định ảnh có phải động vật hoang dã / thú / chim / bò sát / lưỡng cư / cá / côn trùng hay không. Nếu KHÔNG phải động vật hoặc quá mờ, trả về "isValid": false.
+2. Nếu đúng, nhận định tối đa 3 loài động vật gần chính xác nhất (độ tin cậy >= 45%).
+Trả về JSON thuần:
+{"isValid": true, "errorReason": "", "candidates": [{"vietnameseName": "...", "scientificName": "...", "group": "...", "confidence": 88, "visualReason": "..."}]}`;
 
         const res = await fetch(
           `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(
@@ -365,14 +497,7 @@ Trả về JSON thuần (không markdown) theo mẫu:
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-              contents: [
-                {
-                  parts: [
-                    { text: prompt },
-                    { inlineData: { mimeType, data: base64 } }
-                  ]
-                }
-              ],
+              contents: [{ parts: [{ text: prompt }, { inlineData: { mimeType, data: base64 } }] }],
               generationConfig: { temperature: 0.1 }
             })
           }
@@ -384,43 +509,36 @@ Trả về JSON thuần (không markdown) theo mẫu:
           const jsonMatch = rawText.match(/\{[\s\S]*\}/);
           if (jsonMatch) {
             const parsed = JSON.parse(jsonMatch[0]);
-            if (parsed.isPlant === false || !Array.isArray(parsed.candidates) || parsed.candidates.length === 0) {
+            if (parsed.isValid === false || !Array.isArray(parsed.candidates) || parsed.candidates.length === 0) {
               setIdentifyError(
                 parsed.errorReason ||
-                  'Không xác định được loài: Ảnh tải lên không phải thực vật rừng hoặc chưa đủ rõ đặc điểm nhận dạng.'
+                  'Không xác định được loài: Ảnh tải lên không khớp đối tượng sinh vật hoặc chưa đủ rõ đặc điểm.'
               );
               setIdentificationMode('gemini');
               setIsIdentifying(false);
               return;
             }
 
-            const validCands = parsed.candidates.filter(
-              (c: { confidence?: number }) => (c.confidence ?? 0) >= 45
-            );
+            const validCands = parsed.candidates.filter((c: { confidence?: number }) => (c.confidence ?? 0) >= 45);
             if (validCands.length === 0) {
-              setIdentifyError(
-                'Không xác định được loài: Độ tin cậy nhận diện quá thấp (< 45%). Vui lòng chụp rõ hơn phần lá, vỏ thân, hoa hoặc quả.'
-              );
+              setIdentifyError('Không xác định được loài: Độ tin cậy nhận diện quá thấp (< 45%).');
               setIdentificationMode('gemini');
               setIsIdentifying(false);
               return;
             }
 
-            const matched: TopMatch[] = validCands.slice(0, 3).map(
-              (
-                cand: {
-                  vietnameseName?: string;
-                  scientificName?: string;
-                  family?: string;
-                  confidence?: number;
-                  visualReason?: string;
-                },
-                idx: number
-              ) => {
+            if (kingdomMode === 'plant' && plantKb) {
+              const matched: TopMatch[] = validCands.slice(0, 3).map((cand: {
+                vietnameseName?: string;
+                scientificName?: string;
+                family?: string;
+                confidence?: number;
+                visualReason?: string;
+              }, idx: number) => {
                 const nVn = normalizeVi(cand.vietnameseName || '');
                 const nSci = normalizeVi(cand.scientificName || '');
                 const sciWords = nSci.split(' ').filter(Boolean);
-                const found = kb.species.find((s) => {
+                const found = plantKb.species.find((s) => {
                   const sSci = normalizeVi(s.scientificName);
                   const sVn = normalizeVi(s.vietnameseName);
                   if (sciWords.length >= 2 && sSci.includes(`${sciWords[0]} ${sciWords[1]}`)) return true;
@@ -429,15 +547,15 @@ Trả về JSON thuần (không markdown) theo mẫu:
                 });
 
                 const speciesObj: ForestTreeSpecies = found || {
-                  id: `ai-${idx + 1}`,
+                  id: `ai-p-${idx + 1}`,
                   vietnameseName: cand.vietnameseName || 'Chưa rõ tên Việt Nam',
                   scientificName: cand.scientificName || '',
                   family: cand.family || '',
                   group: 'Nhận định AI Thị giác',
-                  morphology: cand.visualReason || 'Nhận định trực tiếp từ hình ảnh tải lên.',
+                  morphology: cand.visualReason || 'Nhận định trực tiếp từ hình ảnh.',
                   ecology: '',
                   uses: '',
-                  sourceBook: 'Phân tích AI Thị giác (chưa có trong 411 loài trích xuất)',
+                  sourceBook: 'Phân tích AI Thị giác',
                   page: 0,
                   visualTraits: []
                 };
@@ -446,27 +564,59 @@ Trả về JSON thuần (không markdown) theo mẫu:
                   rank: idx + 1,
                   confidence: cand.confidence || 85 - idx * 8,
                   species: speciesObj,
-                  reason: `AI Thị giác nhận định: ${speciesObj.vietnameseName}${
-                    speciesObj.scientificName ? ` (${speciesObj.scientificName})` : ''
-                  }`,
+                  reason: `AI Thị giác nhận định: ${speciesObj.vietnameseName}${speciesObj.scientificName ? ` (${speciesObj.scientificName})` : ''}`,
                   aiNote: cand.visualReason
                 };
-              }
-            );
-            setTop3Matches(matched);
+              });
+              setTop3Matches(matched);
+            } else if (kingdomMode === 'animal' && animalKb) {
+              const matched: AnimalTopMatch[] = validCands.slice(0, 3).map((cand: {
+                vietnameseName?: string;
+                scientificName?: string;
+                group?: string;
+                confidence?: number;
+                visualReason?: string;
+              }, idx: number) => {
+                const nVn = normalizeVi(cand.vietnameseName || '');
+                const found = animalKb.species.find((a) => normalizeVi(a.vietnameseName) === nVn || (nVn && normalizeVi(a.vietnameseName).includes(nVn)));
+                const animalObj: ForestAnimalSpecies = found || {
+                  id: `ai-a-${idx + 1}`,
+                  vietnameseName: cand.vietnameseName || 'Chưa rõ tên Việt Nam',
+                  group: cand.group || 'Động vật rừng',
+                  sourceBook: found ? 'Sách Đỏ Việt Nam - Phần I. Động Vật (vietlib.vn)' : 'Phân tích AI Thị giác',
+                  page: 0
+                };
+                return {
+                  rank: idx + 1,
+                  confidence: cand.confidence || 85 - idx * 8,
+                  animal: animalObj,
+                  scientificName: cand.scientificName,
+                  reason: `AI Thị giác nhận định: ${animalObj.vietnameseName}${cand.scientificName ? ` (${cand.scientificName})` : ''}`,
+                  aiNote: cand.visualReason
+                };
+              });
+              setTop3Animals(matched);
+            }
+
             setIdentificationMode('gemini');
             setIsIdentifying(false);
             return;
           }
         }
       } catch {
-        // Fallback to local engine
+        // Fallback local
       }
     }
 
-    const { matches, error } = scoreLocallyTop3(kb.species, analysis, fileName, traits, hint);
-    setTop3Matches(matches);
-    setIdentifyError(error);
+    if (kingdomMode === 'plant' && plantKb) {
+      const { matches, error } = scorePlantsLocallyTop3(plantKb.species, analysis, fileName, traits, hint);
+      setTop3Matches(matches);
+      setIdentifyError(error);
+    } else if (kingdomMode === 'animal' && animalKb) {
+      const { matches, error } = scoreAnimalsLocallyTop3(animalKb.species, fileName, animalClass, hint);
+      setTop3Animals(matches);
+      setIdentifyError(error);
+    }
     setIdentificationMode('local');
     setIsIdentifying(false);
   };
@@ -483,7 +633,7 @@ Trả về JSON thuần (không markdown) theo mẫu:
       setUploadedImage(dataUrl);
       const analysis = await analyzeImageOnCanvas(dataUrl);
       setImageAnalysis(analysis);
-      await runIdentification(dataUrl, file.name, analysis, selectedTraits, extraHint);
+      await runIdentification(dataUrl, file.name, analysis, selectedTraits, selectedAnimalClass, extraHint);
     };
     reader.readAsDataURL(file);
   };
@@ -491,13 +641,13 @@ Trả về JSON thuần (không markdown) theo mẫu:
   if (loading) {
     return (
       <div className="max-w-7xl mx-auto px-4 py-16 text-center">
-        <Loader2 className="w-10 h-10 text-emerald-700 animate-spin mx-auto mb-3" />
-        <h3 className="font-bold text-slate-900">Đang nạp cơ sở dữ liệu Thực vật rừng...</h3>
+        <Loader2 className="w-10 h-10 text-[#24a77e] animate-spin mx-auto mb-3" />
+        <h3 className="font-bold text-slate-900">Đang nạp cơ sở dữ liệu Thực vật &amp; Động vật rừng...</h3>
       </div>
     );
   }
 
-  if (loadError || !kb) {
+  if (loadError || !plantKb || !animalKb) {
     return (
       <div className="max-w-3xl mx-auto px-4 py-14">
         <div className="bg-rose-50 border border-rose-200 rounded-2xl p-6 text-rose-900 text-sm">
@@ -509,49 +659,80 @@ Trả về JSON thuần (không markdown) theo mẫu:
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
-      {/* HEADER KHOA HỌC */}
-      <div className="bg-gradient-to-r from-[#0F291E] via-[#1B4332] to-emerald-800 text-white rounded-3xl p-6 sm:p-8 shadow-lg border border-emerald-700/50">
+      {/* HEADER CHUYÊN NGHIỆP + CHỌN PHÂN HỆ THỰC VẬT / ĐỘNG VẬT */}
+      <div className="bg-gradient-to-r from-[#16654c] via-[#1b7a5c] to-[#24a77e] text-white rounded-3xl p-6 sm:p-8 shadow-lg">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="space-y-2 max-w-3xl">
-            <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider bg-amber-400/20 text-amber-300 border border-amber-400/30 px-3 py-1 rounded-full">
-              <Leaf className="w-3.5 h-3.5" />
-              Cơ sở dữ liệu Thực vật Rừng • D:\tai lieu\Thucvat
+            <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider bg-white/15 text-amber-200 px-3 py-1 rounded-full">
+              {kingdomMode === 'plant' ? <Leaf className="w-3.5 h-3.5" /> : <PawPrint className="w-3.5 h-3.5" />}
+              Đa dạng Sinh học Lâm nghiệp • Sách Đỏ Việt Nam
             </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-              Tra Cứu Cây Rừng &amp; Nhận Diện Hình Ảnh (Top 3 Gợi Ý)
+              Tra Cứu Thực Vật ({plantKb.totalSpecies} loài) &amp; Động Vật Rừng ({animalKb.totalSpecies} loài)
             </h1>
-            <p className="text-sm text-emerald-100/90 leading-relaxed">
-              Tổng hợp <strong>{kb.totalSpecies} loài cây rừng và dược liệu</strong> trích xuất từ bộ Sổ tay nhận biết cây gỗ thường xanh Tây Nguyên, Rừng khộp Tây Nguyên, Tài nguyên Cây rừng &amp; Dược liệu Đại Thành. Tải ảnh mẫu lá, vỏ, hoa, quả để đối chiếu và đề xuất <strong>3 loài gần chính xác nhất</strong>.
+            <p className="text-sm text-emerald-50/90 leading-relaxed">
+              {kingdomMode === 'plant'
+                ? 'Phân hệ Thực vật rừng tổng hợp từ Sổ tay cây gỗ thường xanh, Rừng khộp Tây Nguyên, Tài nguyên cây rừng & Dược liệu và Sách Đỏ Thực vật Phần II.'
+                : 'Phân hệ Động vật rừng tổng hợp đầy đủ 408 loài thuộc 14 lớp phân loại từ Sách Đỏ Việt Nam — Phần I. Động Vật.'}
             </p>
           </div>
-          <div className="bg-white/10 backdrop-blur-sm border border-white/15 rounded-2xl p-4 text-xs space-y-1.5 shrink-0">
-            <div className="font-bold text-amber-300 uppercase tracking-wider">Nguồn tài liệu đối chiếu</div>
-            <div>• Sổ tay Cây gỗ thường xanh Tây Nguyên</div>
-            <div>• Sổ tay Loài cây Rừng khộp Tây Nguyên</div>
-            <div>• Tài nguyên Cây rừng (Tập 1 &amp; Tập 2)</div>
-            <div>• Tài nguyên Dược liệu Việt Nam</div>
+
+          {/* 2 NÚT CHUYỂN PHÂN HỆ RÕ RÀNG */}
+          <div className="bg-black/20 p-1.5 rounded-2xl flex items-center gap-1.5 shrink-0">
+            <button
+              onClick={() => {
+                setKingdomMode('plant');
+                setIdentifyError(null);
+                setTop3Animals([]);
+              }}
+              className={`px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition ${
+                kingdomMode === 'plant'
+                  ? 'bg-white text-[#16654c] shadow'
+                  : 'text-white/90 hover:bg-white/10'
+              }`}
+            >
+              <Leaf className="w-4 h-4" />
+              Thực vật ({plantKb.totalSpecies})
+            </button>
+            <button
+              onClick={() => {
+                setKingdomMode('animal');
+                setIdentifyError(null);
+                setTop3Matches([]);
+              }}
+              className={`px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition ${
+                kingdomMode === 'animal'
+                  ? 'bg-white text-[#16654c] shadow'
+                  : 'text-white/90 hover:bg-white/10'
+              }`}
+            >
+              <PawPrint className="w-4 h-4" />
+              Động vật ({animalKb.totalSpecies})
+            </button>
           </div>
         </div>
       </div>
 
-      {/* KHỐI NHẬN DIỆN HÌNH ẢNH KIỂU GOOGLE ẢNH */}
+      {/* KHỐI NHẬN DIỆN HÌNH ẢNH (THỰC VẬT HOẶC ĐỘNG VẬT) */}
       <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
         <div className="px-6 py-4 border-b border-slate-100 bg-slate-50/70 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center">
+            <div className="w-9 h-9 rounded-xl bg-[#24a77e]/15 text-[#16654c] flex items-center justify-center">
               <Camera className="w-5 h-5" />
             </div>
             <div>
               <h2 className="font-bold text-slate-900 text-base">
-                Nhận diện Cây rừng qua Hình ảnh (Google Lens Lâm nghiệp)
+                {kingdomMode === 'plant'
+                  ? 'Nhận diện Thực vật rừng qua Hình ảnh (Top 3 gần nhất)'
+                  : 'Nhận diện Động vật rừng qua Hình ảnh (Top 3 gần nhất)'}
               </h2>
               <p className="text-xs text-slate-500">
-                Tải ảnh lá, vỏ thân, hoa hoặc quả để đối chiếu dữ liệu tài liệu và trả về Top 3 loài giống nhất
+                Kiểm định chặt chẽ: nếu ảnh không rõ hoặc không đủ căn cứ sẽ báo lỗi Không xác định được loài
               </p>
             </div>
           </div>
-          <span className="text-xs font-semibold px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
-            {identificationMode === 'gemini' ? 'Gemini Vision + Kho Thucvat' : 'Phân tích Ảnh & Hình thái Cục bộ'}
+          <span className="text-xs font-semibold px-3 py-1 rounded-full bg-emerald-50 text-[#16654c] border border-emerald-200">
+            {identificationMode === 'gemini' ? 'Gemini Vision AI + Sách Đỏ' : 'Phân tích Cục bộ'}
           </span>
         </div>
 
@@ -577,74 +758,101 @@ Trả về JSON thuần (không markdown) theo mẫu:
                 const file = e.dataTransfer.files?.[0];
                 if (file) handleImageUpload(file);
               }}
-              className="border-2 border-dashed border-emerald-300 hover:border-emerald-600 bg-emerald-50/40 hover:bg-emerald-50 rounded-2xl p-5 text-center cursor-pointer transition"
+              className="border-2 border-dashed border-emerald-300 hover:border-[#24a77e] bg-emerald-50/30 hover:bg-emerald-50 rounded-2xl p-5 text-center cursor-pointer transition"
             >
               {uploadedImage ? (
                 <div className="space-y-3">
                   <img
                     src={uploadedImage}
-                    alt="Ảnh cây rừng tải lên"
+                    alt="Ảnh mẫu sinh vật"
                     className="max-h-56 mx-auto rounded-xl object-contain shadow-sm"
                   />
                   <div className="text-xs text-slate-600 font-medium">
-                    {uploadedFileName} • <span className="text-emerald-700 underline">Chọn ảnh khác</span>
+                    {uploadedFileName} • <span className="text-[#24a77e] underline">Chọn ảnh khác</span>
                   </div>
                 </div>
               ) : (
                 <div className="py-6 space-y-2">
-                  <Upload className="w-10 h-10 text-emerald-700 mx-auto" />
+                  <Upload className="w-10 h-10 text-[#24a77e] mx-auto" />
                   <div className="font-bold text-sm text-slate-800">
-                    Bấm để tải ảnh lên hoặc kéo thả ảnh vào đây
+                    Tải ảnh {kingdomMode === 'plant' ? 'cây rừng (lá, vỏ, hoa, quả)' : 'động vật rừng'} lên hoặc kéo thả
                   </div>
-                  <p className="text-xs text-slate-500">
-                    Hỗ trợ JPG, PNG, WEBP (ảnh chụp lá, thân vỏ, hoa, quả cây rừng)
-                  </p>
+                  <p className="text-xs text-slate-500">Hỗ trợ JPG, PNG, WEBP</p>
                 </div>
               )}
             </div>
 
             {imageAnalysis && (
-              <div className="bg-stone-50 border border-slate-200 rounded-xl p-3 text-xs space-y-1">
+              <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs space-y-1">
                 <div className="font-bold text-slate-800 flex items-center gap-1.5">
-                  <ImageIcon className="w-3.5 h-3.5 text-emerald-700" />
-                  Phân tích thị giác ảnh: {imageAnalysis.inferredPart}
+                  <ImageIcon className="w-3.5 h-3.5 text-[#24a77e]" />
+                  Phân tích sắc thái ảnh: {imageAnalysis.inferredPart}
                 </div>
                 <div className="text-slate-600">{imageAnalysis.summary}</div>
               </div>
             )}
 
-            {/* Bổ sung đặc điểm nhận dạng ngoài thực địa */}
             <div className="space-y-2">
               <div className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                <SlidersHorizontal className="w-3.5 h-3.5 text-emerald-700" />
-                Bổ sung đặc điểm quan sát được (tùy chọn để tăng độ chính xác):
+                <SlidersHorizontal className="w-3.5 h-3.5 text-[#24a77e]" />
+                {kingdomMode === 'plant'
+                  ? 'Chọn đặc điểm hình thái quan sát được:'
+                  : 'Chọn Lớp động vật quan sát được:'}
               </div>
-              <div className="flex flex-wrap gap-1.5">
-                {TRAIT_FILTERS.map((tr) => {
-                  const active = selectedTraits.includes(tr);
-                  return (
-                    <button
-                      key={tr}
-                      type="button"
-                      onClick={() => toggleTrait(tr)}
-                      className={`px-2.5 py-1 rounded-lg text-[11px] font-medium border transition ${
-                        active
-                          ? 'bg-emerald-700 text-white border-emerald-700'
-                          : 'bg-white text-slate-600 border-slate-200 hover:border-emerald-400'
-                      }`}
-                    >
-                      {tr}
-                    </button>
-                  );
-                })}
-              </div>
+
+              {kingdomMode === 'plant' ? (
+                <div className="flex flex-wrap gap-1.5">
+                  {TRAIT_FILTERS.map((tr) => {
+                    const active = selectedTraits.includes(tr);
+                    return (
+                      <button
+                        key={tr}
+                        type="button"
+                        onClick={() => toggleTrait(tr)}
+                        className={`px-2.5 py-1 rounded-lg text-[11px] font-medium border transition ${
+                          active
+                            ? 'bg-[#24a77e] text-white border-[#24a77e]'
+                            : 'bg-white text-slate-600 border-slate-200 hover:border-[#24a77e]'
+                        }`}
+                      >
+                        {tr}
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="flex flex-wrap gap-1.5">
+                  {ANIMAL_CLASS_HINTS.map((cls) => {
+                    const active = selectedAnimalClass === cls;
+                    return (
+                      <button
+                        key={cls}
+                        type="button"
+                        onClick={() => setSelectedAnimalClass(active ? '' : cls)}
+                        className={`px-2.5 py-1 rounded-lg text-[11px] font-medium border transition ${
+                          active
+                            ? 'bg-[#24a77e] text-white border-[#24a77e]'
+                            : 'bg-white text-slate-600 border-slate-200 hover:border-[#24a77e]'
+                        }`}
+                      >
+                        {cls}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
               <div className="flex gap-2 pt-1">
                 <input
                   type="text"
                   value={extraHint}
                   onChange={(e) => setExtraHint(e.target.value)}
-                  placeholder="Gợi ý thêm (VD: nhựa thơm, vỏ bong mảng, rừng khộp...)"
-                  className="flex-1 px-3 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                  placeholder={
+                    kingdomMode === 'plant'
+                      ? 'Gợi ý (VD: nhựa thơm, vỏ bong mảng, rừng khộp...)'
+                      : 'Gợi ý tên hoặc đặc điểm (VD: tê tê, sao la, hồng hoàng...)'
+                  }
+                  className="flex-1 px-3 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#24a77e]"
                 />
                 {uploadedImage && imageAnalysis && (
                   <button
@@ -656,10 +864,11 @@ Trả về JSON thuần (không markdown) theo mẫu:
                         uploadedFileName,
                         imageAnalysis,
                         selectedTraits,
+                        selectedAnimalClass,
                         extraHint
                       )
                     }
-                    className="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold flex items-center gap-1.5 shrink-0"
+                    className="px-4 py-2 rounded-xl bg-[#24a77e] hover:bg-[#16654c] text-white text-xs font-bold flex items-center gap-1.5 shrink-0"
                   >
                     <Sparkles className="w-3.5 h-3.5" />
                     Đối chiếu lại
@@ -669,280 +878,348 @@ Trả về JSON thuần (không markdown) theo mẫu:
             </div>
           </div>
 
-          {/* Cột Kết quả Top 3 loài gần chính xác nhất */}
+          {/* Cột Kết quả Top 3 hoặc Lỗi Không xác định */}
           <div className="lg:col-span-7 flex flex-col">
             <h3 className="font-bold text-slate-900 text-sm mb-3 flex items-center gap-2">
-              <Compass className="w-4 h-4 text-emerald-700" />
-              Kết quả nhận định: 3 loài gần chính xác nhất
+              <Compass className="w-4 h-4 text-[#24a77e]" />
+              Kết quả nhận định (tối đa 3 loài gần chính xác nhất)
             </h3>
 
             {isIdentifying ? (
-              <div className="flex-1 flex flex-col items-center justify-center py-12 bg-stone-50 rounded-2xl border border-slate-200">
-                <Loader2 className="w-8 h-8 text-emerald-700 animate-spin mb-2" />
+              <div className="flex-1 flex flex-col items-center justify-center py-12 bg-slate-50 rounded-2xl border border-slate-200">
+                <Loader2 className="w-8 h-8 text-[#24a77e] animate-spin mb-2" />
                 <p className="text-xs font-medium text-slate-600">
-                  Đang đối chiếu hình ảnh với {kb.totalSpecies} loài trong bộ tài liệu Thực vật rừng...
+                  Đang phân tích và đối chiếu dữ liệu sinh vật rừng...
                 </p>
               </div>
             ) : identifyError ? (
               <div className="flex-1 flex flex-col items-center justify-center py-10 px-6 bg-rose-50 rounded-2xl border border-rose-200 text-center space-y-2.5">
                 <AlertTriangle className="w-9 h-9 text-rose-600" />
-                <p className="text-sm font-extrabold text-rose-900">
-                  Lỗi: Không xác định được loài
-                </p>
-                <p className="text-xs text-rose-800 max-w-md leading-relaxed">
-                  {identifyError}
-                </p>
+                <p className="text-sm font-extrabold text-rose-900">Lỗi: Không xác định được loài</p>
+                <p className="text-xs text-rose-800 max-w-md leading-relaxed">{identifyError}</p>
               </div>
-            ) : top3Matches.length === 0 ? (
-              <div className="flex-1 flex flex-col items-center justify-center py-12 px-6 bg-stone-50 rounded-2xl border border-slate-200 text-center space-y-2">
-                <Info className="w-8 h-8 text-slate-400" />
-                <p className="text-sm font-semibold text-slate-700">
-                  Chưa có ảnh được tải lên
-                </p>
-                <p className="text-xs text-slate-500 max-w-md">
-                  Hãy tải một bức ảnh cây rừng ở bên trái. Hệ thống sẽ phân tích đặc điểm thị giác, đối chiếu với tài liệu trong <code className="text-emerald-800">D:\tai lieu\Thucvat</code> và đề xuất 3 loài khớp nhất kèm link đối chiếu Google Ảnh / GBIF.
-                </p>
-              </div>
-            ) : (
+            ) : kingdomMode === 'plant' && top3Matches.length > 0 ? (
               <div className="space-y-3">
                 {top3Matches.map((m) => (
                   <div
                     key={m.species.id}
                     className={`p-4 rounded-2xl border transition ${
-                      m.rank === 1
-                        ? 'bg-emerald-50/70 border-emerald-300 shadow-sm'
-                        : 'bg-white border-slate-200 hover:border-emerald-200'
+                      m.rank === 1 ? 'bg-emerald-50/70 border-emerald-300 shadow-sm' : 'bg-white border-slate-200'
                     }`}
                   >
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div className="flex items-center gap-2.5">
                         <span
                           className={`w-7 h-7 rounded-full text-xs font-extrabold flex items-center justify-center shrink-0 ${
-                            m.rank === 1
-                              ? 'bg-emerald-700 text-white'
-                              : 'bg-slate-200 text-slate-800'
+                            m.rank === 1 ? 'bg-[#24a77e] text-white' : 'bg-slate-200 text-slate-800'
                           }`}
                         >
                           #{m.rank}
                         </span>
                         <div>
-                          <h4 className="font-bold text-slate-900 text-sm sm:text-base">
-                            {m.species.vietnameseName}
-                          </h4>
-                          <div className="text-xs italic text-emerald-800 font-medium">
-                            {m.species.scientificName || 'Đang cập nhật tên khoa học'}
+                          <h4 className="font-bold text-slate-900 text-sm sm:text-base">{m.species.vietnameseName}</h4>
+                          <div className="text-xs italic text-[#16654c] font-medium">
+                            {m.species.scientificName || 'Chưa cập nhật tên khoa học'}
                             {m.species.family ? ` • Họ: ${m.species.family}` : ''}
                           </div>
                         </div>
                       </div>
                       <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300">
-                        Độ tương đồng: {m.confidence}%
+                        Độ tin cậy: {m.confidence}%
                       </span>
                     </div>
-
                     <p className="text-xs text-emerald-900 font-medium mt-2 flex items-start gap-1.5">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700 shrink-0 mt-0.5" />
+                      <CheckCircle2 className="w-3.5 h-3.5 text-[#24a77e] shrink-0 mt-0.5" />
                       <span>{m.reason}</span>
                     </p>
-                    {m.aiNote && (
-                      <p className="text-xs text-slate-600 mt-1 italic">{m.aiNote}</p>
-                    )}
-
-                    <p className="text-xs text-slate-600 mt-2 line-clamp-3 leading-relaxed">
-                      {m.species.morphology}
-                    </p>
-
+                    {m.aiNote && <p className="text-xs text-slate-600 mt-1 italic">{m.aiNote}</p>}
+                    <p className="text-xs text-slate-600 mt-2 line-clamp-3 leading-relaxed">{m.species.morphology}</p>
                     <div className="mt-3 pt-2.5 border-t border-slate-200/70 flex flex-wrap items-center justify-between gap-2 text-[11px]">
                       <span className="text-slate-500 flex items-center gap-1">
-                        <BookOpen className="w-3.5 h-3.5 text-emerald-700" />
-                        {m.species.sourceBook} (Trang {m.species.page})
+                        <BookOpen className="w-3.5 h-3.5 text-[#24a77e]" />
+                        {m.species.sourceBook} {m.species.page > 0 ? `(Trang ${m.species.page})` : ''}
                       </span>
                       <div className="flex flex-wrap items-center gap-2">
                         <a
                           href={`https://www.google.com/search?tbm=isch&q=${encodeURIComponent(
-                            `${m.species.scientificName || m.species.vietnameseName} tree`
+                            m.species.scientificName || m.species.vietnameseName
                           )}`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:border-emerald-400 text-slate-700 font-semibold"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 font-semibold"
                         >
-                          Đối chiếu Google Ảnh <ExternalLink className="w-3 h-3" />
+                          Google Ảnh <ExternalLink className="w-3 h-3" />
                         </a>
                         <button
                           onClick={() => setSelectedSpecies(m.species)}
-                          className="px-2.5 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-semibold"
+                          className="px-2.5 py-1 rounded-lg bg-[#24a77e] hover:bg-[#16654c] text-white font-semibold"
                         >
-                          Xem hồ sơ đầy đủ
+                          Xem chi tiết
                         </button>
                       </div>
                     </div>
                   </div>
                 ))}
               </div>
+            ) : kingdomMode === 'animal' && top3Animals.length > 0 ? (
+              <div className="space-y-3">
+                {top3Animals.map((m) => (
+                  <div
+                    key={m.animal.id}
+                    className={`p-4 rounded-2xl border transition ${
+                      m.rank === 1 ? 'bg-emerald-50/70 border-emerald-300 shadow-sm' : 'bg-white border-slate-200'
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div className="flex items-center gap-2.5">
+                        <span
+                          className={`w-7 h-7 rounded-full text-xs font-extrabold flex items-center justify-center shrink-0 ${
+                            m.rank === 1 ? 'bg-[#24a77e] text-white' : 'bg-slate-200 text-slate-800'
+                          }`}
+                        >
+                          #{m.rank}
+                        </span>
+                        <div>
+                          <h4 className="font-bold text-slate-900 text-sm sm:text-base">{m.animal.vietnameseName}</h4>
+                          <div className="text-xs text-[#16654c] font-medium">
+                            {m.animal.group}
+                            {m.scientificName ? ` • ${m.scientificName}` : ''}
+                          </div>
+                        </div>
+                      </div>
+                      <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300">
+                        Độ tin cậy: {m.confidence}%
+                      </span>
+                    </div>
+                    <p className="text-xs text-emerald-900 font-medium mt-2 flex items-start gap-1.5">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-[#24a77e] shrink-0 mt-0.5" />
+                      <span>{m.reason}</span>
+                    </p>
+                    {m.aiNote && <p className="text-xs text-slate-600 mt-1 italic">{m.aiNote}</p>}
+                    <div className="mt-3 pt-2.5 border-t border-slate-200/70 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                      <span className="text-slate-500 flex items-center gap-1">
+                        <BookOpen className="w-3.5 h-3.5 text-[#24a77e]" />
+                        {m.animal.sourceBook} {m.animal.page > 0 ? `(Trang ${m.animal.page})` : ''}
+                      </span>
+                      <a
+                        href={`https://www.google.com/search?tbm=isch&q=${encodeURIComponent(
+                          `${m.scientificName || m.animal.vietnameseName} vietnam`
+                        )}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#24a77e] text-white font-semibold"
+                      >
+                        Đối chiếu Google Ảnh <ExternalLink className="w-3 h-3" />
+                      </a>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="flex-1 flex flex-col items-center justify-center py-12 px-6 bg-slate-50 rounded-2xl border border-slate-200 text-center space-y-2">
+                <Info className="w-8 h-8 text-slate-400" />
+                <p className="text-sm font-semibold text-slate-700">Chưa có ảnh được tải lên</p>
+                <p className="text-xs text-slate-500 max-w-md">
+                  Tải ảnh ở bên trái để đối chiếu với kho dữ liệu{' '}
+                  {kingdomMode === 'plant' ? `${plantKb.totalSpecies} loài thực vật` : `${animalKb.totalSpecies} loài động vật Sách Đỏ`}.
+                </p>
+              </div>
             )}
           </div>
         </div>
       </div>
 
-      {/* KHO TRA CỨU 411 LOÀI CÂY RỪNG THEO TÀI LIỆU */}
-      <div className="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 space-y-5">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <h2 className="text-lg sm:text-xl font-bold text-slate-900">
-              Danh mục {kb.totalSpecies} Loài Cây Rừng &amp; Dược Liệu từ Tài liệu Chuyên ngành
-            </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Tìm theo tên phổ thông, tên khoa học, họ thực vật hoặc đặc điểm hình thái (hiển thị {filteredSpecies.length} kết quả)
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <div className="relative">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Tìm tên cây, Dipterocarpus, vỏ xám..."
-                className="pl-9 pr-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-xl w-64 focus:outline-none focus:ring-2 focus:ring-emerald-600"
-              />
+      {/* DANH MỤC TRA CỨU ĐẦY ĐỦ */}
+      {kingdomMode === 'plant' ? (
+        <div className="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 space-y-5">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <h2 className="text-lg sm:text-xl font-bold text-slate-900">
+                Danh mục {plantKb.totalSpecies} Loài Thực Vật Rừng &amp; Sách Đỏ Thực Vật
+              </h2>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Hiển thị {filteredPlants.length} kết quả phù hợp
+              </p>
             </div>
-            <select
-              value={groupFilter}
-              onChange={(e) => setGroupFilter(e.target.value)}
-              className="px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
-            >
-              {groups.map((g) => (
-                <option key={g} value={g}>
-                  {g}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {filteredSpecies.slice(0, 36).map((sp) => (
-            <div
-              key={sp.id}
-              onClick={() => setSelectedSpecies(sp)}
-              className="p-4 rounded-2xl border border-slate-200 hover:border-emerald-400 hover:shadow-md bg-stone-50/50 hover:bg-white transition cursor-pointer flex flex-col justify-between space-y-3"
-            >
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
-                    {sp.group}
-                  </span>
-                  <span className="text-[10px] text-slate-400">Tr.{sp.page}</span>
-                </div>
-                <h3 className="font-bold text-slate-900 text-sm leading-snug">
-                  {sp.vietnameseName}
-                </h3>
-                <div className="text-xs italic text-emerald-800">
-                  {sp.scientificName || '—'}
-                </div>
-                {sp.family && (
-                  <div className="text-[11px] text-slate-500">Họ: {sp.family}</div>
-                )}
-                <p className="text-xs text-slate-600 line-clamp-3 leading-relaxed pt-1">
-                  {sp.morphology}
-                </p>
+            <div className="flex flex-wrap gap-2">
+              <div className="relative">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Tìm tên cây, tên khoa học, họ..."
+                  className="pl-9 pr-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-xl w-64 focus:outline-none focus:ring-2 focus:ring-[#24a77e]"
+                />
               </div>
-              <div className="text-[11px] font-semibold text-emerald-700 flex items-center justify-between pt-2 border-t border-slate-200/70">
-                <span className="truncate max-w-[200px]">{sp.sourceBook}</span>
-                <span>Chi tiết →</span>
-              </div>
+              <select
+                value={groupFilter}
+                onChange={(e) => setGroupFilter(e.target.value)}
+                className="px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-[#24a77e]"
+              >
+                {plantGroups.map((g) => (
+                  <option key={g} value={g}>
+                    {g}
+                  </option>
+                ))}
+              </select>
             </div>
-          ))}
-        </div>
-
-        {filteredSpecies.length > 36 && (
-          <div className="text-center text-xs text-slate-500 pt-2">
-            Đang hiển thị 36 / {filteredSpecies.length} loài phù hợp. Hãy nhập từ khóa cụ thể hơn để thu hẹp kết quả.
           </div>
-        )}
-      </div>
 
-      {/* MODAL CHI TIẾT LOÀI CÂY RỪNG */}
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {filteredPlants.slice(0, 36).map((sp) => (
+              <div
+                key={sp.id}
+                onClick={() => setSelectedSpecies(sp)}
+                className="p-4 rounded-2xl border border-slate-200 hover:border-[#24a77e] hover:shadow-md bg-slate-50/50 hover:bg-white transition cursor-pointer flex flex-col justify-between space-y-3"
+              >
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-100 text-[#16654c] truncate max-w-[200px]">
+                      {sp.group}
+                    </span>
+                    <span className="text-[10px] text-slate-400 shrink-0">Tr.{sp.page}</span>
+                  </div>
+                  <h3 className="font-bold text-slate-900 text-sm leading-snug">{sp.vietnameseName}</h3>
+                  <div className="text-xs italic text-[#16654c]">{sp.scientificName || '—'}</div>
+                  <p className="text-xs text-slate-600 line-clamp-3 leading-relaxed pt-1">{sp.morphology}</p>
+                </div>
+                <div className="text-[11px] font-semibold text-[#24a77e] flex items-center justify-between pt-2 border-t border-slate-200/70">
+                  <span className="truncate max-w-[200px]">{sp.sourceBook}</span>
+                  <span>Chi tiết →</span>
+                </div>
+              </div>
+            ))}
+          </div>
+          {filteredPlants.length > 36 && (
+            <div className="text-center text-xs text-slate-500">
+              Đang hiển thị 36 / {filteredPlants.length} loài. Nhập từ khóa để lọc chính xác hơn.
+            </div>
+          )}
+        </div>
+      ) : (
+        <div className="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 space-y-5">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <h2 className="text-lg sm:text-xl font-bold text-slate-900">
+                Danh mục {animalKb.totalSpecies} Loài Động Vật — Sách Đỏ Việt Nam (Phần I)
+              </h2>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Hiển thị {filteredAnimals.length} loài thuộc 14 lớp/nhóm phân loại
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <div className="relative">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={animalSearch}
+                  onChange={(e) => setAnimalSearch(e.target.value)}
+                  placeholder="Tìm tên động vật (Sao la, Tê tê, Hồng hoàng...)"
+                  className="pl-9 pr-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-xl w-72 focus:outline-none focus:ring-2 focus:ring-[#24a77e]"
+                />
+              </div>
+              <select
+                value={animalGroupFilter}
+                onChange={(e) => setAnimalGroupFilter(e.target.value)}
+                className="px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-[#24a77e]"
+              >
+                {animalGroups.map((g) => (
+                  <option key={g} value={g}>
+                    {g}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {filteredAnimals.slice(0, 48).map((an) => (
+              <div
+                key={an.id}
+                onClick={() => setSelectedAnimal(an)}
+                className="p-4 rounded-2xl border border-slate-200 hover:border-[#24a77e] hover:shadow-md bg-slate-50/50 hover:bg-white transition cursor-pointer flex flex-col justify-between space-y-2.5"
+              >
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-100 text-amber-900">
+                      {an.group}
+                    </span>
+                    <span className="text-[10px] text-slate-400">Trang {an.page}</span>
+                  </div>
+                  <h3 className="font-bold text-slate-900 text-sm sm:text-base">{an.vietnameseName}</h3>
+                </div>
+                <div className="text-[11px] font-semibold text-[#24a77e] flex items-center justify-between pt-2 border-t border-slate-200/70">
+                  <span>Sách Đỏ VN • Phần I. Động Vật</span>
+                  <span>Tra cứu →</span>
+                </div>
+              </div>
+            ))}
+          </div>
+          {filteredAnimals.length > 48 && (
+            <div className="text-center text-xs text-slate-500">
+              Đang hiển thị 48 / {filteredAnimals.length} loài. Nhập tên loài hoặc chọn lớp phân loại để lọc.
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* MODAL CHI TIẾT THỰC VẬT */}
       {selectedSpecies && (
         <div className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl max-w-2xl w-full max-h-[88vh] overflow-y-auto shadow-2xl border border-slate-200 p-6 space-y-4">
             <div className="flex items-start justify-between gap-4 border-b border-slate-100 pb-4">
               <div>
-                <span className="text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">
+                <span className="text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-emerald-100 text-[#16654c]">
                   {selectedSpecies.group}
                 </span>
-                <h3 className="text-xl font-extrabold text-slate-900 mt-2">
-                  {selectedSpecies.vietnameseName}
-                </h3>
-                <div className="text-sm italic text-emerald-800 font-medium">
+                <h3 className="text-xl font-extrabold text-slate-900 mt-2">{selectedSpecies.vietnameseName}</h3>
+                <div className="text-sm italic text-[#16654c] font-medium">
                   {selectedSpecies.scientificName}
                   {selectedSpecies.family ? ` • Họ: ${selectedSpecies.family}` : ''}
                 </div>
               </div>
-              <button
-                onClick={() => setSelectedSpecies(null)}
-                className="p-1.5 rounded-xl hover:bg-slate-100 text-slate-500"
-              >
+              <button onClick={() => setSelectedSpecies(null)} className="p-1.5 rounded-xl hover:bg-slate-100">
                 <X className="w-5 h-5" />
               </button>
             </div>
-
-            {selectedSpecies.visualTraits.length > 0 && (
-              <div className="flex flex-wrap gap-1.5">
-                {selectedSpecies.visualTraits.map((tr) => (
-                  <span
-                    key={tr}
-                    className="px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-xs font-medium"
-                  >
-                    {tr}
-                  </span>
-                ))}
-              </div>
-            )}
 
             <div className="space-y-3 text-sm text-slate-700 leading-relaxed">
               <div>
                 <div className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
                   Đặc điểm hình thái &amp; nhận dạng
                 </div>
-                <p className="whitespace-pre-line bg-stone-50 p-3.5 rounded-2xl border border-slate-200 text-xs sm:text-sm">
+                <p className="whitespace-pre-line bg-slate-50 p-3.5 rounded-2xl border border-slate-200 text-xs sm:text-sm">
                   {selectedSpecies.morphology}
                 </p>
               </div>
-
               {selectedSpecies.ecology && (
                 <div>
-                  <div className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
-                    Sinh học &amp; Sinh thái
-                  </div>
+                  <div className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Sinh học &amp; Sinh thái</div>
                   <p className="text-xs sm:text-sm">{selectedSpecies.ecology}</p>
                 </div>
               )}
-
               {selectedSpecies.uses && (
                 <div>
-                  <div className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
-                    Công dụng / Bộ phận dùng
-                  </div>
+                  <div className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Công dụng</div>
                   <p className="text-xs sm:text-sm">{selectedSpecies.uses}</p>
                 </div>
               )}
-
               <div className="text-xs text-slate-500 pt-2 border-t border-slate-100">
-                <strong>Nguồn tài liệu:</strong> {selectedSpecies.sourceBook} — Trang {selectedSpecies.page}
+                <strong>Nguồn tài liệu:</strong> {selectedSpecies.sourceBook} {selectedSpecies.page > 0 ? `— Trang ${selectedSpecies.page}` : ''}
               </div>
             </div>
 
             <div className="flex flex-wrap gap-2 pt-2">
               <a
                 href={`https://www.google.com/search?tbm=isch&q=${encodeURIComponent(
-                  `${selectedSpecies.scientificName || selectedSpecies.vietnameseName}`
+                  selectedSpecies.scientificName || selectedSpecies.vietnameseName
                 )}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#24a77e] hover:bg-[#16654c] text-white text-xs font-bold"
               >
-                Tìm ảnh trên Google Images <ExternalLink className="w-3.5 h-3.5" />
+                Tìm ảnh Google Images <ExternalLink className="w-3.5 h-3.5" />
               </a>
               <a
                 href={`https://www.gbif.org/species/search?q=${encodeURIComponent(
@@ -953,6 +1230,56 @@ Trả về JSON thuần (không markdown) theo mẫu:
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold"
               >
                 Tra cứu phân bố GBIF <ExternalLink className="w-3.5 h-3.5" />
+              </a>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL CHI TIẾT ĐỘNG VẬT SÁCH ĐỎ */}
+      {selectedAnimal && (
+        <div className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-xl w-full shadow-2xl border border-slate-200 p-6 space-y-4">
+            <div className="flex items-start justify-between gap-4 border-b border-slate-100 pb-4">
+              <div>
+                <span className="text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-amber-100 text-amber-900">
+                  {selectedAnimal.group}
+                </span>
+                <h3 className="text-xl font-extrabold text-slate-900 mt-2">{selectedAnimal.vietnameseName}</h3>
+              </div>
+              <button onClick={() => setSelectedAnimal(null)} className="p-1.5 rounded-xl hover:bg-slate-100">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <p className="text-sm text-slate-700 leading-relaxed">
+              Loài động vật nằm trong danh mục bảo tồn của <strong>{selectedAnimal.sourceBook}</strong> tại <strong>Trang {selectedAnimal.page}</strong>.
+            </p>
+            <div className="flex flex-wrap gap-2 pt-2">
+              <a
+                href={`https://www.google.com/search?tbm=isch&q=${encodeURIComponent(
+                  `${selectedAnimal.vietnameseName} sách đỏ việt nam`
+                )}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#24a77e] hover:bg-[#16654c] text-white text-xs font-bold"
+              >
+                Tìm ảnh Google Images <ExternalLink className="w-3.5 h-3.5" />
+              </a>
+              <a
+                href={`https://vi.wikipedia.org/w/index.php?search=${encodeURIComponent(selectedAnimal.vietnameseName)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold"
+              >
+                Tra cứu Wikipedia Tiếng Việt <ExternalLink className="w-3.5 h-3.5" />
+              </a>
+              <a
+                href={`https://www.iucnredlist.org/search?query=${encodeURIComponent(selectedAnimal.vietnameseName)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-800 text-xs font-bold"
+              >
+                IUCN Red List <ExternalLink className="w-3.5 h-3.5" />
               </a>
             </div>
           </div>

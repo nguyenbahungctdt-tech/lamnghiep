@@ -439,7 +439,7 @@ export default function App() {
     { id: 'home', label: 'Trang chủ', icon: Trees },
     { id: 'news', label: 'Tin tức & Chuyên đề', icon: Newspaper },
     { id: 'notebook', label: 'Tra cứu văn bản', icon: Search },
-    { id: 'species', label: 'Tra cứu cây rừng', icon: Leaf },
+    { id: 'species', label: 'Thực vật & Động vật', icon: Leaf },
     { id: 'elearning', label: 'Đào tạo E-Learning', icon: GraduationCap },
     { id: 'apps', label: 'Ứng dụng Lâm nghiệp', icon: Layers }
   ];
@@ -716,15 +716,15 @@ export default function App() {
                       <div className="absolute inset-0 bg-gradient-to-t from-[#005f87]/90 to-transparent" />
                       <span className="absolute bottom-2.5 left-3 inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-white">
                         <Camera className="w-3.5 h-3.5 text-amber-300" />
-                        /cayrung • Thực vật Rừng
+                        /cayrung • Thực vật &amp; Động vật Rừng
                       </span>
                     </div>
                     <div className="p-4 space-y-1.5">
                       <h3 className="font-bold text-slate-900 text-base group-hover:text-[#0091ce] transition">
-                        Tra cứu 411+ Cây rừng &amp; Nhận diện qua Ảnh (Top 3)
+                        Tra cứu 864 Thực vật &amp; 408 Động vật Sách Đỏ
                       </h3>
                       <p className="text-xs text-slate-600 leading-relaxed">
-                        Tải ảnh lá, vỏ thân, hoa, quả để đối chiếu Sổ tay cây gỗ thường xanh, Rừng khộp Tây Nguyên &amp; Dược liệu.
+                        Tải ảnh nhận diện Top 3 loài gần nhất, tra cứu cây gỗ Tây Nguyên, dược liệu và Sách Đỏ Động - Thực vật Việt Nam.
                       </p>
                     </div>
                   </div>
