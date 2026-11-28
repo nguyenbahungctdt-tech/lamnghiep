@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Đang chuyển hướng...</title>
+    <script>
+      (function () {
+        var path = window.location.pathname;
+        var base = path.indexOf('/lamnghiep') === 0 ? '/lamnghiep' : '';
+        var route = path.slice(base.length) || '/';
+        window.location.replace(base + '/?p=' + encodeURIComponent(route));
+      })();
+    </script>
+  </head>
+  <body></body>
+</html>

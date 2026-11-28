@@ -1,8 +1,6 @@
-import React, { useState, useMemo } from 'react';
-import NotebookAI from './components/NotebookAI';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   Trees,
-  Scale,
   Newspaper,
   Leaf,
   GraduationCap,
@@ -10,387 +8,145 @@ import {
   Search,
   ExternalLink,
   CheckCircle2,
-  AlertTriangle,
-  XCircle,
   BookOpen,
-  MapPin,
-  FileText,
   PlusCircle,
-  Filter,
   Calendar,
-  Building2,
-  UserCheck,
   Sparkles,
   Compass,
   ShieldAlert,
   Download,
-  Globe,
   ChevronRight,
-  Eye,
   X,
-  ArrowUpRight,
-  Database,
-  Satellite,
-  Sprout,
-  Award,
-  Check,
   Menu,
   Phone,
   Mail,
-  Info
+  Flame,
+  FileSpreadsheet,
+  Camera
 } from 'lucide-react';
+import NotebookAI from './components/NotebookAI';
+import ForestTreeLookup from './components/ForestTreeLookup';
 
-// ==========================================
-// DỮ LIỆU MẪU CHUẨN CHUYÊN NGÀNH LÂM NGHIỆP
-// ==========================================
+type TabId = 'home' | 'news' | 'notebook' | 'species' | 'elearning' | 'apps';
+
+const ROUTE_MAP: Record<TabId, string> = {
+  home: '/',
+  news: '/tintuc',
+  notebook: '/tracuu',
+  species: '/cayrung',
+  elearning: '/daotao',
+  apps: '/ungdung'
+};
+
+function getBasePath(): string {
+  if (typeof window === 'undefined') return '';
+  return window.location.pathname.startsWith('/lamnghiep') ? '/lamnghiep' : '';
+}
+
+function resolveTabFromLocation(): TabId {
+  if (typeof window === 'undefined') return 'home';
+  const params = new URLSearchParams(window.location.search);
+  const redirected = params.get('p');
+  const rawPath = redirected || window.location.hash.replace(/^#/, '') || window.location.pathname;
+  const base = getBasePath();
+  const clean = (rawPath.startsWith(base) ? rawPath.slice(base.length) : rawPath).replace(/\/+$/, '') || '/';
+
+  const entry = (Object.entries(ROUTE_MAP) as [TabId, string][]).find(([, slug]) => slug === clean);
+  return entry ? entry[0] : 'home';
+}
 
 const INITIAL_NEWS = [
   {
     id: 'news-1',
-    title: 'Bộ Nông nghiệp và Môi trường đẩy mạnh chuyển đổi số và chuẩn hóa cơ sở dữ liệu rừng quốc gia trên nền tảng WebGIS',
-    category: 'Bộ NN&MT',
-    author: 'Cổng TTĐT Bộ Nông nghiệp & Môi trường',
-    date: '15/11/2026',
+    title: 'Gặp mặt các thế hệ cán bộ nhân Ngày Lâm nghiệp Việt Nam (28/11) & Định hướng chuyển đổi số ngành',
+    category: 'Cục Lâm nghiệp - Kiểm lâm',
+    author: 'Cục Lâm nghiệp và Kiểm lâm',
+    day: '28',
+    month: 'Th11',
+    date: '28/11/2026',
     readTime: '5 phút đọc',
     image: 'https://images.unsplash.com/photo-1511497584788-876760111969?auto=format&fit=crop&w=900&q=80',
-    summary: 'Chỉ đạo mới nhất từ Bộ Nông nghiệp và Môi trường về việc tích hợp ảnh viễn thám độ phân giải cao và hệ thống thông tin địa lý (GeoGIS) phục vụ giám sát diễn biến rừng tự nhiên và kiểm kê tín chỉ carbon rừng.',
-    content: `Bộ Nông nghiệp và Môi trường vừa ban hành kế hoạch hành động đẩy mạnh ứng dụng công nghệ số trong quản lý, bảo vệ và phát triển rừng bền vững giai đoạn 2026 - 2030. Trọng tâm của kế hoạch là đồng bộ hóa dữ liệu bản đồ giải thửa đất lâm nghiệp với hệ thống theo dõi diễn biến rừng toàn quốc.
+    summary: 'Kỷ niệm 67 năm Ngày Lâm nghiệp Việt Nam (28/11/1959 - 28/11/2026), đẩy mạnh chuẩn hóa cơ sở dữ liệu văn bản hiệu lực, bản đồ rừng và công cụ số phục vụ bảo vệ rừng bền vững.',
+    content: `Nhân dịp kỷ niệm Ngày Lâm nghiệp Việt Nam 28/11, ngành Lâm nghiệp tiếp tục đẩy mạnh ứng dụng công nghệ số trong quản lý, bảo vệ và phát triển rừng bền vững giai đoạn 2026 - 2030.
 
-Các hạt kiểm lâm và ban quản lý rừng phòng hộ, rừng đặc dụng trên toàn quốc sẽ chuyển sang sử dụng đồng bộ các công cụ bản đồ địa không gian trực tuyến (WebGIS), thiết bị di động thông minh kết hợp trạm định vị vệ tinh để cập nhật ranh giới tiểu khu, khoảnh, lô theo thời gian thực.
-
-Bên cạnh đó, việc số hóa hồ sơ lâm sản và liên thông dữ liệu văn bản quy phạm pháp luật hợp nhất giúp lực lượng kiểm lâm tra cứu nhanh các quy định xử phạt hành chính ngay tại hiện trường.`,
-    tags: ['Chuyển đổi số', 'Bộ NN&MT', 'Kiểm kê rừng', 'Tín chỉ Carbon'],
+Trọng tâm là đồng bộ hóa dữ liệu bản đồ giải thửa đất lâm nghiệp với hệ thống theo dõi diễn biến rừng toàn quốc, ứng dụng công cụ MapBasic/WebGIS trong kiểm kê rừng và số hóa tra cứu hệ thống văn bản quy phạm pháp luật hợp nhất phục vụ lực lượng kiểm lâm và chủ rừng.`,
+    tags: ['Ngày Lâm nghiệp 28/11', 'Chuyển đổi số', 'Kiểm kê rừng'],
     isFeatured: true
   },
   {
     id: 'news-2',
-    title: 'Cục Lâm nghiệp & Kiểm lâm cảnh báo nguy cơ cháy rừng cấp cực kỳ nguy hiểm và hướng dẫn tuần tra bằng công nghệ số',
-    category: 'Cục Lâm nghiệp - Kiểm lâm',
-    author: 'Phòng Quản lý Bảo vệ rừng & PCCCR',
-    date: '12/11/2026',
-    readTime: '4 phút đọc',
-    image: 'https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?auto=format&fit=crop&w=900&q=80',
-    summary: 'Cập nhật danh sách các vùng trọng điểm có nguy cơ cháy rừng cao và quy trình sử dụng hệ thống cảnh báo điểm cháy vệ tinh kết hợp ứng dụng Bảo vệ rừng tại hiện trường.',
-    content: `Theo thông báo từ Cục Lâm nghiệp và Cục Kiểm lâm, tình hình thời tiết hanh khô kéo dài tại nhiều khu vực dẫn đến nguy cơ cháy rừng ở mức cấp IV, cấp V (cấp cực kỳ nguy hiểm).
-
-Cục yêu cầu lực lượng Kiểm lâm địa phương phối hợp chặt chẽ với chủ rừng tăng cường tuần tra, sử dụng hệ thống bản đồ số GeoGIS để xác định nhanh tọa độ điểm phát nhiệt từ vệ tinh MODIS/VIIRS, đồng thời thiết lập đường băng cản lửa đúng quy phạm kỹ thuật.`,
-    tags: ['Kiểm lâm', 'PCCC Rừng', 'Cảnh báo sớm', 'Viễn thám'],
+    title: 'Bộ Nông nghiệp và Môi trường đẩy mạnh chuẩn hóa cơ sở dữ liệu rừng quốc gia và tín chỉ Cacbon rừng',
+    category: 'Bộ NN&MT',
+    author: 'Cổng TTĐT Bộ Nông nghiệp & Môi trường',
+    day: '24',
+    month: 'Th11',
+    date: '24/11/2026',
+    readTime: '5 phút đọc',
+    image: 'https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=900&q=80',
+    summary: 'Cập nhật quy định mới về đo đạc, báo cáo, thẩm định (MRV) trữ lượng cacbon rừng, dịch vụ môi trường rừng và đáp ứng quy định chống mất rừng EUDR.',
+    content: `Việt Nam sở hữu hơn 14,7 triệu ha rừng với tiềm năng lớn về hấp thụ và lưu giữ carbon. Bộ Nông nghiệp và Môi trường đang hoàn thiện hành lang pháp lý về chi trả dịch vụ môi trường rừng, định mức kinh tế kỹ thuật và tiêu chuẩn cacbon rừng quốc gia.`,
+    tags: ['Bộ NN&MT', 'Tín chỉ Carbon', 'EUDR'],
     isFeatured: false
   },
   {
     id: 'news-3',
-    title: '[Bài viết định kỳ] Kỹ thuật nhân giống và trồng cây dược liệu Sâm cau, Cây An xoa dưới tán rừng tự nhiên bền vững',
-    category: 'Góc Chuyên Gia (Định kỳ)',
-    author: 'Nhóm Nghiên cứu Lâm sinh & Lâm sản ngoài gỗ - Ban Biên tập',
-    date: '10/11/2026',
-    readTime: '8 phút đọc',
-    image: 'https://images.unsplash.com/photo-1518531933037-91b2f5f229cc?auto=format&fit=crop&w=900&q=80',
-    summary: 'Báo cáo chuyên đề định kỳ của đội ngũ chuyên gia trang: Quy trình tuyển chọn cây trội, xử lý hom giống và mô hình canh tác dược liệu dưới tán rừng phù hợp với Nghị định 91/2024/NĐ-CP.',
-    content: `Phát triển lâm sản ngoài gỗ và cây dược liệu dưới tán rừng đang là hướng đi chiến lược giúp nâng cao sinh kế cho người làm nghề rừng mà không làm thay đổi cấu trúc tán rừng tự nhiên.
-
-1. Đối với cây Sâm cau (Curculigo orchioides Gaertn):
-- Điều kiện lập địa: Ưa bóng nhẹ (độ tàn che từ 0.4 - 0.6), đất thịt nhẹ giàu mùn dưới tán rừng thứ sinh hoặc rừng trồng cây bản địa lâu năm.
-- Kỹ thuật nhân giống: Nhân giống từ đoạn thân ngầm hoặc nuôi cấy mô tế bào giúp hệ số nhân cao và giữ nguyên hàm lượng hoạt chất saponin.
-
-2. Đối với Cây An xoa (Helicteres hirsuta Lour.):
-- Đặc tính sinh thái: Cây bụi gỗ nhỏ, sinh trưởng mạnh ở vùng đất đồi thoát nước tốt.
-- Quy định pháp lý: Căn cứ Nghị định 91/2024/NĐ-CP sửa đổi Nghị định 156/2018/NĐ-CP, chủ rừng cần lập phương án nuôi trồng dược liệu dưới tán rừng trình cơ quan có thẩm quyền phê duyệt, đảm bảo không chặt phá cây rừng tự nhiên.`,
-    tags: ['Dược liệu dưới tán rừng', 'Sâm cau', 'Cây An xoa', 'Lâm sinh'],
-    isFeatured: true
+    title: 'Cảnh báo nguy cơ cháy rừng cấp cực kỳ nguy hiểm và tăng cường tuần tra bằng ứng dụng Bảo Vệ Rừng',
+    category: 'Cục Lâm nghiệp - Kiểm lâm',
+    author: 'Phòng Quản lý Bảo vệ rừng & PCCCR',
+    day: '20',
+    month: 'Th11',
+    date: '20/11/2026',
+    readTime: '4 phút đọc',
+    image: 'https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?auto=format&fit=crop&w=900&q=80',
+    summary: 'Hướng dẫn lực lượng Kiểm lâm địa phương và chủ rừng sử dụng ảnh vệ tinh cảnh báo điểm cháy kết hợp ứng dụng di động Bảo Vệ Rừng ngoài thực địa.',
+    content: `Tình hình thời tiết hanh khô kéo dài dẫn đến nguy cơ cháy rừng ở mức cấp IV, cấp V tại nhiều khu vực trọng điểm. Lực lượng Kiểm lâm phối hợp chủ rừng tăng cường tuần tra, xác định nhanh tọa độ điểm phát nhiệt và thiết lập đường băng cản lửa đúng quy phạm kỹ thuật.`,
+    tags: ['PCCCR', 'Kiểm lâm', 'App Bảo Vệ Rừng'],
+    isFeatured: false
   },
   {
     id: 'news-4',
-    title: '[Bài viết định kỳ] Hướng dẫn chuẩn hóa lớp bản đồ lô rừng (Shapefile/GeoJSON) lên hệ thống WebGIS Bảo Vệ Rừng',
+    title: '[Góc Chuyên Gia] Kỹ thuật nhận biết cây gỗ thường xanh, cây rừng khộp Tây Nguyên và dược liệu dưới tán rừng',
     category: 'Góc Chuyên Gia (Định kỳ)',
-    author: 'KS. Địa không gian & Lâm nghiệp - Ban Quản trị GIS.VN',
-    date: '06/11/2026',
+    author: 'Nhóm Nghiên cứu Lâm sinh & Thực vật Rừng',
+    day: '15',
+    month: 'Th11',
+    date: '15/11/2026',
     readTime: '7 phút đọc',
-    image: 'https://images.unsplash.com/photo-1526778548025-fa2f459cd5c1?auto=format&fit=crop&w=900&q=80',
-    summary: 'Quy trình chuyển đổi hệ tọa độ VN-2000 sang WGS84 và đồng bộ thuộc tính Tiểu khu - Khoảnh - Lô - Trạng thái rừng theo Thông tư 33/2018/TT-BNNPTNT và Thông tư 24/2024/TT-BNNPTNT.',
-    content: `Trong công tác điều tra, quy hoạch và theo dõi diễn biến rừng, việc chuyển đổi dữ liệu từ phần mềm MapInfo, QGIS hoặc ArcGIS lên nền tảng WebGIS trực tuyến đòi hỏi sự chuẩn hóa nghiêm ngặt về hệ quy chiếu và bảng thuộc tính (Attribute Table).
-
-Bài viết hướng dẫn chi tiết các bước:
-- Kiểm tra lỗi hình học (Topology) của các polygon lô rừng.
-- Thiết lập tham số lưới chiếu VN-2000 múi 3 độ theo từng tỉnh thành trước khi xuất sang chuẩn GeoJSON hiển thị trên https://baoverung.vercel.app/geogis.
-- Đối chiếu mã loại đất, loại rừng theo bảng mã quy định mới nhất của Bộ Nông nghiệp và Môi trường.`,
-    tags: ['WebGIS', 'VN-2000', 'Bản đồ lâm nghiệp', 'QGIS'],
+    image: 'https://images.unsplash.com/photo-1518531933037-91b2f5f229cc?auto=format&fit=crop&w=900&q=80',
+    summary: 'Phương pháp nhận diện nhanh ngoài thực địa dựa trên hình thái lá, vỏ thân, nhựa mủ, hoa quả và đối chiếu bộ Sổ tay thực vật rừng Tây Nguyên.',
+    content: `Việc nhận biết chính xác loài cây rừng ngoài thực địa giúp nâng cao chất lượng điều tra, kiểm kê rừng và bảo tồn nguồn gen quý hiếm. Người dùng có thể tải ảnh mẫu trực tiếp tại phân hệ Tra cứu cây rừng để đối chiếu 411+ loài từ bộ tài liệu chuyên ngành.`,
+    tags: ['Thực vật rừng', 'Tây Nguyên', 'Dược liệu'],
     isFeatured: false
-  },
-  {
-    id: 'news-5',
-    title: 'Thị trường tín chỉ Carbon rừng Việt Nam: Cơ hội tài chính xanh mới cho các Ban quản lý rừng và cộng đồng địa phương',
-    category: 'Báo chí Lâm nghiệp',
-    author: 'Tổng hợp từ Báo Nông nghiệp & Môi trường',
-    date: '02/11/2026',
-    readTime: '6 phút đọc',
-    image: 'https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=900&q=80',
-    summary: 'Sau thành công bước đầu từ chuyển nhượng kết quả giảm phát thải vùng Bắc Trung Bộ, nhiều địa phương đang hoàn thiện hồ sơ đo đạc, báo cáo và thẩm định (MRV) trữ lượng carbon rừng.',
-    content: `Việt Nam sở hữu tiềm năng lớn về hấp thụ và lưu giữ carbon rừng với hơn 14,7 triệu ha rừng. Việc vận hành sàn giao dịch tín chỉ carbon trong nước và tham gia thị trường quốc tế đòi hỏi hệ thống đo đếm sinh khối rừng chính xác thông qua kết hợp ô tiêu chuẩn định vị ngoài thực địa và giải đoán ảnh vệ tinh đa phổ.`,
-    tags: ['Tín chỉ Carbon', 'Tài chính lâm nghiệp', 'MRV', 'Báo chí'],
-    isFeatured: false
-  }
-];
-
-const LEGAL_DOCUMENTS = [
-  {
-    id: 'vb-1',
-    code: '16/2017/QH14 (Đã sửa đổi, bổ sung bởi Luật Đất đai 2024)',
-    title: 'Luật Lâm nghiệp năm 2017 (Kèm Văn bản hợp nhất quy định sửa đổi tại Điều 248 Luật Đất đai số 31/2024/QH15)',
-    type: 'Luật / Văn bản hợp nhất',
-    issuer: 'Quốc hội / Bộ Nông nghiệp và Môi trường tổng hợp',
-    issueDate: '15/11/2017',
-    effectiveDate: '01/01/2019 (Các điều khoản sửa đổi có hiệu lực từ 01/08/2024)',
-    status: 'Còn hiệu lực',
-    field: 'Quản lý chung & Đất rừng',
-    isConsolidated: true,
-    vbplUrl: 'https://vbpl.vn/TW/Pages/vbpq-timkiem.aspx?dvid=13&Keyword=16/2017/QH14',
-    summary: 'Quy định toàn diện về quản lý, bảo vệ, phát triển, sử dụng rừng; chế biến và thương mại lâm sản. Đã được hợp nhất các nội dung sửa đổi về giao rừng, cho thuê rừng và chuyển mục đích sử dụng rừng sang mục đích khác đồng bộ với Luật Đất đai 2024.',
-    verificationNote: 'Đã đối chiếu trên Cổng thông tin VBPL Quốc gia (vbpl.vn): Đang còn hiệu lực thi hành; lưu ý áp dụng các điều khoản chuyển mục đích sử dụng rừng đã được sửa đổi bởi Luật Đất đai 2024.'
-  },
-  {
-    id: 'vb-2',
-    code: '31/2024/QH15',
-    title: 'Luật Đất đai năm 2024 (Các quy định về Đất lâm nghiệp: Đất rừng sản xuất, Đất rừng phòng hộ, Đất rừng đặc dụng)',
-    type: 'Luật',
-    issuer: 'Quốc hội',
-    issueDate: '18/01/2024',
-    effectiveDate: '01/08/2024',
-    status: 'Còn hiệu lực',
-    field: 'Đất lâm nghiệp',
-    isConsolidated: false,
-    vbplUrl: 'https://vbpl.vn/TW/Pages/vbpq-timkiem.aspx?dvid=13&Keyword=31/2024/QH15',
-    summary: 'Quy định chế độ quản lý, sử dụng nhóm đất nông nghiệp trong đó có đất rừng sản xuất, đất rừng phòng hộ, đất rừng đặc dụng; điều kiện cấp Giấy chứng nhận quyền sử dụng đất lâm nghiệp và kết hợp đa mục đích.',
-    verificationNote: 'Đã đối chiếu vbpl.vn: Còn hiệu lực toàn bộ (hiệu lực sớm từ 01/08/2024 theo Luật số 43/2024/QH15).'
-  },
-  {
-    id: 'vb-3',
-    code: '91/2024/NĐ-CP',
-    title: 'Nghị định sửa đổi, bổ sung một số điều của Nghị định số 156/2018/NĐ-CP quy định chi tiết thi hành một số điều của Luật Lâm nghiệp',
-    type: 'Nghị định',
-    issuer: 'Chính phủ (Bộ NN&MT chủ trì soạn thảo)',
-    issueDate: '18/07/2024',
-    effectiveDate: '18/07/2024',
-    status: 'Còn hiệu lực',
-    field: 'Quản lý bảo vệ rừng',
-    isConsolidated: false,
-    vbplUrl: 'https://vbpl.vn/TW/Pages/vbpq-timkiem.aspx?dvid=13&Keyword=91/2024/N%C4%90-CP',
-    summary: 'Cập nhật quy định mới về tiêu chí xác định rừng tự nhiên, rừng trồng; quy chế quản lý rừng; nuôi trồng, phát triển, thu hoạch cây dược liệu dưới tán rừng và thủ tục chuyển mục đích sử dụng rừng, tạm sử dụng rừng.',
-    verificationNote: 'Đã đối chiếu vbpl.vn: Còn hiệu lực đầy đủ. Đây là văn bản pháp lý cốt lõi hiện hành khi thẩm định hồ sơ lâm nghiệp.'
-  },
-  {
-    id: 'vb-4',
-    code: 'VBHN-BNNMT (Hợp nhất NĐ 156/2018 & NĐ 91/2024)',
-    title: 'Văn bản hợp nhất Nghị định quy định chi tiết thi hành một số điều của Luật Lâm nghiệp (Hợp nhất 156/2018/NĐ-CP, 27/2024/NĐ-CP và 91/2024/NĐ-CP)',
-    type: 'Văn bản hợp nhất',
-    issuer: 'Bộ Nông nghiệp và Môi trường',
-    issueDate: '25/08/2024',
-    effectiveDate: 'Áp dụng hiện hành',
-    status: 'Còn hiệu lực',
-    field: 'Quản lý chung & Đất rừng',
-    isConsolidated: true,
-    vbplUrl: 'https://vbpl.vn/bonongnghiep/Pages/vbpq-timkiem.aspx?Keyword=156/2018/N%C4%90-CP',
-    summary: 'Văn bản hợp nhất chính thức giúp cán bộ lâm nghiệp, kiểm lâm và chủ rừng tra cứu liền mạch toàn bộ quy định hướng dẫn Luật Lâm nghiệp mà không bị chồng chéo giữa các lần sửa đổi năm 2018 và 2024.',
-    verificationNote: 'Văn bản hợp nhất của Bộ Nông nghiệp & Môi trường: Còn hiệu lực áp dụng thực tiễn.'
-  },
-  {
-    id: 'vb-5',
-    code: '24/2024/TT-BNNPTNT',
-    title: 'Thông tư sửa đổi, bổ sung một số điều của các Thông tư trong lĩnh vực Lâm nghiệp (Sửa đổi quy định trồng rừng thay thế, điều tra rừng, lâm sinh)',
-    type: 'Thông tư',
-    issuer: 'Bộ Nông nghiệp và Môi trường',
-    issueDate: '12/12/2024',
-    effectiveDate: '01/02/2025',
-    status: 'Còn hiệu lực',
-    field: 'Lâm sinh & Điều tra rừng',
-    isConsolidated: true,
-    vbplUrl: 'https://vbpl.vn/bonongnghiep/Pages/vbpq-timkiem.aspx?Keyword=24/2024/TT-BNNPTNT',
-    summary: 'Sửa đổi, đồng bộ hóa hàng loạt thông tư kỹ thuật lâm nghiệp về trồng rừng thay thế (TT 22/2023), các biện pháp kỹ thuật lâm sinh (TT 29/2018) và điều tra, kiểm kê, theo dõi diễn biến rừng (TT 33/2018).',
-    verificationNote: 'Đã đối chiếu vbpl.vn: Còn hiệu lực hiện hành.'
-  },
-  {
-    id: 'vb-6',
-    code: '84/2021/NĐ-CP (Hợp nhất NĐ 06/2019/NĐ-CP)',
-    title: 'Văn bản hợp nhất Nghị định về quản lý thực vật rừng, động vật rừng nguy cấp, quý, hiếm và thực thi Công ước CITES',
-    type: 'Văn bản hợp nhất',
-    issuer: 'Chính phủ / Bộ Nông nghiệp và Môi trường',
-    issueDate: '22/09/2021',
-    effectiveDate: '30/11/2021',
-    status: 'Còn hiệu lực',
-    field: 'Bảo tồn đa dạng sinh học',
-    isConsolidated: true,
-    vbplUrl: 'https://vbpl.vn/TW/Pages/vbpq-timkiem.aspx?dvid=13&Keyword=84/2021/N%C4%90-CP',
-    summary: 'Ban hành Danh mục thực vật rừng, động vật rừng nguy cấp, quý, hiếm (Nhóm IA, IB, IIA, IIB) và quy trình khai thác, nuôi trồng, chế biến, kinh doanh, cất giữ mẫu vật loài hoang dã.',
-    verificationNote: 'Đã đối chiếu vbpl.vn: Còn hiệu lực toàn bộ.'
-  },
-  {
-    id: 'vb-7',
-    code: '35/2019/NĐ-CP (Sửa đổi bởi 07/2022/NĐ-CP)',
-    title: 'Văn bản hợp nhất Nghị định quy định xử phạt vi phạm hành chính trong lĩnh vực Lâm nghiệp',
-    type: 'Văn bản hợp nhất',
-    issuer: 'Chính phủ / Bộ Nông nghiệp và Môi trường',
-    issueDate: '10/01/2022',
-    effectiveDate: '28/02/2022',
-    status: 'Còn hiệu lực',
-    field: 'Thanh tra & Xử phạt Kiểm lâm',
-    isConsolidated: true,
-    vbplUrl: 'https://vbpl.vn/TW/Pages/vbpq-timkiem.aspx?dvid=13&Keyword=07/2022/N%C4%90-CP',
-    summary: 'Quy định khung hình phạt, thẩm quyền lập biên bản và xử phạt của Kiểm lâm đối với các hành vi phá rừng trái pháp luật, lấn chiếm đất rừng, vi phạm quy định PCCC rừng và vận chuyển lâm sản trái phép.',
-    verificationNote: 'Đã đối chiếu vbpl.vn: Còn hiệu lực (Áp dụng bản hợp nhất giữa NĐ 35/2019/NĐ-CP và NĐ 07/2022/NĐ-CP).'
-  },
-  {
-    id: 'vb-8',
-    code: '26/2022/TT-BNNPTNT (Sửa đổi bởi TT 22/2023)',
-    title: 'Thông tư quy định về quản lý, truy xuất nguồn gốc lâm sản',
-    type: 'Thông tư',
-    issuer: 'Bộ Nông nghiệp và Môi trường',
-    issueDate: '30/12/2022',
-    effectiveDate: '15/02/2023',
-    status: 'Hết hiệu lực một phần',
-    field: 'Quản lý bảo vệ rừng',
-    isConsolidated: true,
-    vbplUrl: 'https://vbpl.vn/bonongnghiep/Pages/vbpq-timkiem.aspx?Keyword=26/2022/TT-BNNPTNT',
-    summary: 'Quy định về bảng kê lâm sản, xác nhận nguồn gốc gỗ, lâm sản ngoài gỗ khai thác từ rừng tự nhiên, rừng trồng và nhập khẩu.',
-    verificationNote: 'Đã đối chiếu vbpl.vn: Hết hiệu lực một phần (Một số điều khoản đã được sửa đổi, bổ sung bởi Thông tư 22/2023/TT-BNNPTNT và Thông tư 24/2024/TT-BNNPTNT).'
-  },
-  {
-    id: 'vb-9',
-    code: '23/2017/TT-BNNPTNT',
-    title: 'Thông tư quy định về trồng rừng thay thế khi chuyển mục đích sử dụng rừng sang mục đích khác (Văn bản cũ)',
-    type: 'Thông tư',
-    issuer: 'Bộ NN&PTNT (Nay là Bộ NN&MT)',
-    issueDate: '15/11/2017',
-    effectiveDate: '01/01/2019',
-    status: 'Hết hiệu lực',
-    field: 'Lâm sinh & Điều tra rừng',
-    isConsolidated: false,
-    vbplUrl: 'https://vbpl.vn/bonongnghiep/Pages/vbpq-timkiem.aspx?Keyword=23/2017/TT-BNNPTNT',
-    summary: 'Văn bản cũ quy định về trồng rừng thay thế, hiện đã được thay thế hoàn toàn bởi Thông tư 25/2022/TT-BNNPTNT và các văn bản sửa đổi năm 2023, 2024.',
-    verificationNote: 'Cảnh báo pháp lý: Đã hết hiệu lực toàn bộ trên vbpl.vn. Chuyển sang áp dụng Thông tư 25/2022/TT-BNNPTNT (hợp nhất với TT 22/2023 và TT 24/2024).'
-  }
-];
-
-const SPECIES_DATABASE = [
-  {
-    id: 'sp-1',
-    vietnameseName: 'Lim xanh (Lim Hòa Bình)',
-    scientificName: 'Erythrophleum fordii Oliv.',
-    family: 'Fabaceae (Họ Đậu)',
-    kingdom: 'Thực vật rừng',
-    conservationGroup: 'Nhóm IIA (NĐ 84/2021/NĐ-CP)',
-    redBookStatus: 'VU (Sẽ nguy cấp - Sách Đỏ VN)',
-    woodGroup: 'Gỗ Nhóm II (Gỗ nặng, thiết mộc)',
-    habitat: 'Phân bố tại các rừng nhiệt đới thường xanh từ Bắc Bộ đến Bắc Trung Bộ (Lạng Sơn, Quảng Ninh, Thanh Hóa, Nghệ An, Hà Tĩnh, Quảng Bình).',
-    morphology: 'Cây gỗ lớn cao 25 - 30m, đường kính ngang ngực có thể đạt trên 1m. Vỏ màu nâu xám có nhiều nốt sần; lá kép lông chim 2 lần mọc cách; gỗ giác màu xám trắng, gỗ lõi màu nâu sẫm rất cứng và bền.',
-    image: 'https://images.unsplash.com/photo-1542273917363-3b1817f69a2d?auto=format&fit=crop&w=800&q=80'
-  },
-  {
-    id: 'sp-2',
-    vietnameseName: 'Sưa đỏ (Trắc thối / Huê mộc vàng)',
-    scientificName: 'Dalbergia tonkinensis Prain',
-    family: 'Fabaceae (Họ Đậu)',
-    kingdom: 'Thực vật rừng',
-    conservationGroup: 'Nhóm IA (Nghiêm cấm khai thác thương mại)',
-    redBookStatus: 'EN (Nguy cấp - Sách Đỏ VN & IUCN)',
-    woodGroup: 'Gỗ Nhóm I (Đặc biệt quý hiếm)',
-    habitat: 'Phân bố rải rác ở rừng mưa nhiệt đới núi thấp và trung bình từ miền Bắc vào đến Tây Nguyên, mọc trên đất feralit giàu mùn.',
-    morphology: 'Cây gỗ nhỡ, cao 10 - 20m, thân có vỏ màu vàng nâu hay xám nứt dọc. Lá kép lông chim lẻ 1 lần, gồm 9 - 17 lá chét. Gỗ có lõi màu đỏ bầm vân tứ diện rất đẹp và có mùi thơm nhẹ của trầm.',
-    image: 'https://images.unsplash.com/photo-1502082553048-f009c37129b9?auto=format&fit=crop&w=800&q=80'
-  },
-  {
-    id: 'sp-3',
-    vietnameseName: 'Sâm Ngọc Linh (Sâm Việt Nam)',
-    scientificName: 'Panax vietnamensis Ha et Grushv.',
-    family: 'Araliaceae (Họ Nhân sâm)',
-    kingdom: 'Dược liệu dưới tán rừng',
-    conservationGroup: 'Nhóm IIA (NĐ 84/2021/NĐ-CP)',
-    redBookStatus: 'CR (Cực kỳ nguy cấp)',
-    woodGroup: 'Lâm sản ngoài gỗ / Dược liệu Quốc bảo',
-    habitat: 'Mọc tự nhiên và được bảo tồn, gây trồng dưới tán rừng nguyên sinh có độ tàn che > 0.7 tại khối núi Ngọc Linh (Kon Tum, Quảng Nam) ở độ cao 1.500 - 2.100m.',
-    morphology: 'Cây thân thảo sống nhiều năm, cao 40 - 80cm. Thân rễ có nhiều đốt cong ngoằn ngoèo mang các vết sẹo do thân khí sinh rụng hàng năm. Lá kép chân vịt mọc vòng từ 3 - 5 lá trên đỉnh thân.',
-    image: 'https://images.unsplash.com/photo-1509316975850-ff9c5deb0cd9?auto=format&fit=crop&w=800&q=80'
-  },
-  {
-    id: 'sp-4',
-    vietnameseName: 'Sâm cau (Ngải cau / Tiên mao)',
-    scientificName: 'Curculigo orchioides Gaertn.',
-    family: 'Hypoxidaceae (Họ Hạ trâm)',
-    kingdom: 'Dược liệu dưới tán rừng',
-    conservationGroup: 'Phổ biến / Khuyến khích trồng dưới tán rừng',
-    redBookStatus: 'VU (Trong tự nhiên bị khai thác mạnh)',
-    woodGroup: 'Cây dược liệu lâm sinh',
-    habitat: 'Mọc dưới tán rừng thưa, trảng cỏ ẩm hoặc rừng trồng ở vùng trung du và miền núi phía Bắc, Tây Nguyên.',
-    morphology: 'Cây thảo sống lâu năm, cao 20 - 35cm. Lá mọc tụ họp thành túm từ thân rễ, phiến lá hình mũi mác hẹp xếp nếp tựa lá cau non. Củ (thân rễ) hình trụ dài, vỏ nâu sẫm, thịt màu vàng ngà.',
-    image: 'https://images.unsplash.com/photo-1466692476868-aef1dfb1e735?auto=format&fit=crop&w=800&q=80'
-  },
-  {
-    id: 'sp-5',
-    vietnameseName: 'Sao la (Kỳ lân châu Á)',
-    scientificName: 'Pseudoryx nghetinhensis',
-    family: 'Bovidae (Họ Trâu bò)',
-    kingdom: 'Động vật rừng',
-    conservationGroup: 'Nhóm IB (Nghiêm cấm săn bắt, xâm hại)',
-    redBookStatus: 'CR (Cực kỳ nguy cấp - IUCN & Sách Đỏ VN)',
-    woodGroup: 'Động vật đặc hữu quý hiếm bậc nhất',
-    habitat: 'Rừng kín thường xanh mưa ẩm nhiệt đới nguyên sinh dọc dãy Trường Sơn (Nghệ An, Hà Tĩnh, Quảng Bình, Quảng Trị, Thừa Thiên Huế, Quảng Nam).',
-    morphology: 'Cặp sừng dài từ 35 - 50cm, thon nhọn và hơi cong về phía sau ở cả con đực và con cái. Bộ lông màu nâu sẫm mượt, có các vệt trắng nổi bật trên mặt và tuyến hàm trước mắt rất lớn.',
-    image: 'https://images.unsplash.com/photo-1484406566174-9da000fda645?auto=format&fit=crop&w=800&q=80'
-  },
-  {
-    id: 'sp-6',
-    vietnameseName: 'Voọc chà vá chân nâu (Nữ hoàng linh trưởng)',
-    scientificName: 'Pygathrix nemaeus (Linnaeus, 1771)',
-    family: 'Cercopithecidae (Họ Khỉ)',
-    kingdom: 'Động vật rừng',
-    conservationGroup: 'Nhóm IB (NĐ 84/2021/NĐ-CP)',
-    redBookStatus: 'CR (Cực kỳ nguy cấp)',
-    woodGroup: 'Động vật rừng nguy cấp ưu tiên bảo tồn',
-    habitat: 'Các khu rừng nguyên sinh và rừng thứ sinh giàu cây gỗ lớn tại miền Trung và Tây Nguyên (Sơn Trà - Đà Nẵng, Phong Nha - Kẻ Bàng, Kon Ka Kinh).',
-    morphology: 'Loài linh trưởng có bộ lông 5 màu rực rỡ: khuôn mặt màu vàng cam, râu quai nón trắng dài, cẳng chân từ gối xuống mắt cá có màu đỏ nâu đặc trưng, đuôi dài màu trắng.',
-    image: 'https://images.unsplash.com/photo-1540573133985-87b6da6d54a9?auto=format&fit=crop&w=800&q=80'
   }
 ];
 
 const ELEARNING_COURSES = [
   {
-    id: 'course-1',
-    title: 'Làm chủ QGIS & WebGIS trong Quản lý, Theo dõi diễn biến rừng',
-    instructor: 'Trung tâm Đào tạo Địa không gian - Elearning.gis.vn',
+    id: 'el-1',
+    title: 'Ứng dụng QGIS, MapInfo & GeoGIS trong Điều tra, Kiểm kê và Theo dõi Diễn biến Rừng',
     level: 'Cơ bản đến Nâng cao',
-    duration: '24 bài giảng (12 giờ)',
-    students: '1,420 học viên',
+    duration: '18 bài giảng video + Thực hành dữ liệu thật',
+    platform: 'elearning.gis.vn',
     url: 'https://elearning.gis.vn/',
-    badge: 'Khóa học trọng điểm',
-    topics: ['Chuyển đổi hệ tọa độ VN-2000', 'Biên tập bản đồ Tiểu khu - Khoảnh - Lô', 'Đồng bộ dữ liệu lên GeoGIS']
+    badge: 'Khóa học trọng tâm',
+    topics: ['Chuyển hệ tọa độ VN-2000 ↔ WGS84', 'Biên tập bản đồ lô rừng chuẩn TCVN 11565 & TT 24/2024', 'Xử lý dữ liệu KKR 48 trường bằng MapBasic']
   },
   {
-    id: 'course-2',
-    title: 'Giải đoán ảnh vệ tinh Sentinel-2 & Landsat 9 phát hiện sớm mất rừng',
-    instructor: 'Chuyên gia Viễn thám & Lâm nghiệp số',
-    level: 'Chuyên sâu',
-    duration: '18 bài giảng (9 giờ)',
-    students: '890 học viên',
+    id: 'el-2',
+    title: 'Giải đoán Ảnh vệ tinh Sentinel-2, Landsat & Cảnh báo Mất rừng sớm',
+    level: 'Chuyên sâu Viễn thám',
+    duration: '14 bài giảng + Bộ công cụ Google Earth Engine',
+    platform: 'elearning.gis.vn',
     url: 'https://elearning.gis.vn/',
-    badge: 'Công nghệ Viễn thám',
-    topics: ['Tính toán chỉ số thực vật NDVI, NBR', 'Google Earth Engine cho Kiểm lâm', 'Xác minh điểm biến động ngoài thực địa']
+    badge: 'Xu hướng 4.0',
+    topics: ['Tính toán chỉ số NDVI, NBR đánh giá cháy rừng', 'Phân loại trạng thái rừng tự nhiên & rừng trồng', 'Xuất báo cáo biến động diện tích tự động']
   },
   {
-    id: 'course-3',
-    title: 'Sử dụng Thiết bị GPS, Máy tính bảng & App Bảo Vệ Rừng tuần tra hiện trường',
-    instructor: 'Đội ngũ Kỹ thuật Bảo Vệ Rừng & GIS.VN',
-    level: 'Thực hành hiện trường',
-    duration: '15 bài giảng (7.5 giờ)',
-    students: '2,150 học viên',
-    url: 'https://elearning.gis.vn/',
-    badge: 'Thực chiến Kiểm lâm',
-    topics: ['Thiết lập bản đồ Offline MBTiles', 'Ghi nhận tuyến tuần tra (Tracklog)', 'Lập biên bản kèm tọa độ & ảnh hiện trường']
-  },
-  {
-    id: 'course-4',
-    title: 'Kỹ thuật điều tra trữ lượng rừng, lập ô tiêu chuẩn và tính toán Tín chỉ Carbon',
-    instructor: 'Viện Điều tra Quy hoạch Rừng & Chuyên gia Lâm sinh',
-    level: 'Chuyên ngành Lâm sinh',
-    duration: '20 bài giảng (10 giờ)',
-    students: '1,105 học viên',
+    id: 'el-3',
+    title: 'Thiết lập Ô tiêu chuẩn, Đo đếm Trữ lượng Gỗ & Kiểm kê Carbon Rừng',
+    level: 'Nghiệp vụ Lâm sinh',
+    duration: '12 chuyên đề thực địa + Bảng tính mẫu',
+    platform: 'elearning.gis.vn',
     url: 'https://elearning.gis.vn/',
     badge: 'Chứng chỉ chuyên môn',
     topics: ['Thiết kế ô tiêu chuẩn điển hình', 'Đo đếm sinh khối cây rừng (D1.3, Hvn)', 'Áp dụng Thông tư 33 & Thông tư 24/2024']
@@ -410,7 +166,7 @@ const FORESTRY_APPS = [
       'Ghi nhận ảnh hiện trường, điểm cháy, biến động rừng ngoại tuyến',
       'Đồng bộ trực tiếp với bản đồ số WebGIS baoverung.vercel.app/geogis'
     ],
-    color: 'from-emerald-700 to-green-950'
+    color: 'from-[#16654c] to-[#0f4c3a]'
   },
   {
     id: 'app-2',
@@ -424,7 +180,7 @@ const FORESTRY_APPS = [
       'Chồng xếp nhiều lớp bản đồ chuyên đề lâm nghiệp và theo dõi biến động rừng',
       'Truy vấn thông tin thuộc tính chi tiết của từng lô rừng trên bản đồ số'
     ],
-    color: 'from-green-800 to-emerald-950'
+    color: 'from-[#1e7e60] to-[#114937]'
   },
   {
     id: 'app-kkr2025',
@@ -438,7 +194,7 @@ const FORESTRY_APPS = [
       'Resources: Bộ nét vẽ TCVN 11565 (MapInfow.pen/fnt), ký hiệu Thông tư 69 & VN-2000 63 tỉnh/thành',
       '4 script Python: mif2shp.py, img2mbtiles.py, download_google_sat.py, fix_attr_font.py (1.15 MB, 429 tệp)'
     ],
-    color: 'from-teal-800 to-slate-900'
+    color: 'from-[#006f9e] to-[#004c6d]'
   },
   {
     id: 'app-22duong',
@@ -452,7 +208,7 @@ const FORESTRY_APPS = [
       'Nhóm 2 • Giao thông & Hạ tầng (10 kiểu): Đường nhựa, cấp phối, đường đất, đường vận xuất, cáp/máng lao gỗ, đường điện',
       'Nhóm 3 • Thủy văn (3 kiểu): Sông suối quanh năm, theo mùa, đường mép nước hồ'
     ],
-    color: 'from-amber-800 to-emerald-950'
+    color: 'from-[#24a77e] to-[#146048]'
   },
   {
     id: 'app-1',
@@ -466,7 +222,7 @@ const FORESTRY_APPS = [
       'Tra cứu nhanh quy định xử phạt hành chính và biểu mẫu kiểm lâm',
       'Tích hợp đồng bộ dữ liệu đa thiết bị (Máy tính & Điện thoại di động)'
     ],
-    color: 'from-emerald-800 to-teal-900'
+    color: 'from-emerald-700 to-teal-900'
   },
   {
     id: 'app-3',
@@ -480,22 +236,17 @@ const FORESTRY_APPS = [
       'Kho học liệu mẫu Shapefile/GeoTIFF chuẩn Việt Nam trên elearning.gis.vn',
       'Cập nhật liên tục công nghệ LiDAR, Drone/UAV và AI trong kiểm kê rừng'
     ],
-    color: 'from-slate-800 to-emerald-900'
+    color: 'from-slate-700 to-slate-900'
   }
 ];
 
 export default function App() {
-  // Điều hướng các phân hệ chính
-  const [activeTab, setActiveTab] = useState('home');
+  const [activeTab, setActiveTab] = useState<TabId>(resolveTabFromLocation);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  // Tìm kiếm thông minh toàn cổng
-  const [globalSearch, setGlobalSearch] = useState('');
-
-  // Quản lý Tin tức & Bài báo định kỳ
   const [newsList, setNewsList] = useState(INITIAL_NEWS);
   const [selectedNewsCategory, setSelectedNewsCategory] = useState('Tất cả');
-  const [selectedArticle, setSelectedArticle] = useState(null);
+  const [selectedArticle, setSelectedArticle] = useState<(typeof INITIAL_NEWS)[0] | null>(null);
   const [showPublishModal, setShowPublishModal] = useState(false);
   const [newPost, setNewPost] = useState({
     title: '',
@@ -507,90 +258,72 @@ export default function App() {
     image: 'https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=900&q=80'
   });
 
-  // Quản lý Hệ thống Văn bản pháp luật (VBPL)
-  const [legalSearch, setLegalSearch] = useState('');
-  const [legalStatusFilter, setLegalStatusFilter] = useState('Tất cả');
-  const [legalFieldFilter, setLegalFieldFilter] = useState('Tất cả');
-  const [onlyConsolidated, setOnlyConsolidated] = useState(false);
-  const [selectedLegalDoc, setSelectedLegalDoc] = useState(null);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
 
-  // Quản lý Tra cứu Động - Thực vật rừng
-  const [speciesSearch, setSpeciesSearch] = useState('');
-  const [speciesKingdomFilter, setSpeciesKingdomFilter] = useState('Tất cả');
-  const [selectedSpecies, setSelectedSpecies] = useState(null);
-
-  // Thông báo trạng thái
-  const [toastMessage, setToastMessage] = useState(null);
-
-  const triggerToast = (msg) => {
+  const triggerToast = (msg: string) => {
     setToastMessage(msg);
     setTimeout(() => setToastMessage(null), 4000);
   };
 
-  // Bộ lọc Tin tức
+  // Định tuyến URL: /tracuu, /ungdung, /cayrung, /tintuc, /daotao
+  const navigateTo = (tab: TabId) => {
+    setActiveTab(tab);
+    setMobileMenuOpen(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+
+    const slug = ROUTE_MAP[tab];
+    if (window.location.protocol === 'file:') {
+      window.location.hash = `#${slug}`;
+    } else {
+      const targetUrl = `${getBasePath()}${slug}`;
+      if (window.location.pathname !== targetUrl) {
+        window.history.pushState({ tab }, '', targetUrl);
+      }
+    }
+  };
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const redirected = params.get('p');
+    if (redirected) {
+      const resolved = resolveTabFromLocation();
+      const targetUrl = `${getBasePath()}${ROUTE_MAP[resolved]}`;
+      window.history.replaceState({ tab: resolved }, '', targetUrl);
+      setActiveTab(resolved);
+    }
+
+    const onPopState = () => {
+      setActiveTab(resolveTabFromLocation());
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
   const filteredNews = useMemo(() => {
-    return newsList.filter((item) => {
-      const matchCat = selectedNewsCategory === 'Tất cả' || item.category === selectedNewsCategory;
-      const matchQuery =
-        !globalSearch ||
-        item.title.toLowerCase().includes(globalSearch.toLowerCase()) ||
-        item.summary.toLowerCase().includes(globalSearch.toLowerCase());
-      return matchCat && matchQuery;
-    });
-  }, [newsList, selectedNewsCategory, globalSearch]);
+    return newsList.filter(
+      (item) => selectedNewsCategory === 'Tất cả' || item.category === selectedNewsCategory
+    );
+  }, [newsList, selectedNewsCategory]);
 
-  // Bộ lọc Văn bản pháp luật
-  const filteredLegalDocs = useMemo(() => {
-    return LEGAL_DOCUMENTS.filter((doc) => {
-      const query = (legalSearch || globalSearch).toLowerCase();
-      const matchQuery =
-        !query ||
-        doc.code.toLowerCase().includes(query) ||
-        doc.title.toLowerCase().includes(query) ||
-        doc.summary.toLowerCase().includes(query);
-      const matchStatus = legalStatusFilter === 'Tất cả' || doc.status === legalStatusFilter;
-      const matchField = legalFieldFilter === 'Tất cả' || doc.field === legalFieldFilter;
-      const matchConsolidated = !onlyConsolidated || doc.isConsolidated;
-      return matchQuery && matchStatus && matchField && matchConsolidated;
-    });
-  }, [legalSearch, globalSearch, legalStatusFilter, legalFieldFilter, onlyConsolidated]);
-
-  // Bộ lọc Loài Động - Thực vật
-  const filteredSpecies = useMemo(() => {
-    return SPECIES_DATABASE.filter((sp) => {
-      const query = (speciesSearch || globalSearch).toLowerCase();
-      const matchQuery =
-        !query ||
-        sp.vietnameseName.toLowerCase().includes(query) ||
-        sp.scientificName.toLowerCase().includes(query) ||
-        sp.family.toLowerCase().includes(query);
-      const matchKingdom = speciesKingdomFilter === 'Tất cả' || sp.kingdom === speciesKingdomFilter;
-      return matchQuery && matchKingdom;
-    });
-  }, [speciesSearch, globalSearch, speciesKingdomFilter]);
-
-  // Xử lý đăng bài báo định kỳ mới
-  const handlePublishArticle = (e) => {
+  const handlePublishArticle = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newPost.title.trim() || !newPost.content.trim()) return;
-
-    const today = new Date().toLocaleDateString('vi-VN');
+    const now = new Date();
     const createdArticle = {
       id: `news-${Date.now()}`,
-      title: newPost.title,
+      title: newPost.title.trim(),
       category: newPost.category,
-      author: newPost.author || 'Chuyên gia Lâm nghiệp - Ban Biên tập',
-      date: today,
-      readTime: '6 phút đọc',
+      author: newPost.author.trim() || 'Ban Biên Tập Chuyên Ngành',
+      day: String(now.getDate()).padStart(2, '0'),
+      month: `Th${now.getMonth() + 1}`,
+      date: now.toLocaleDateString('vi-VN'),
+      readTime: `${Math.max(3, Math.ceil(newPost.content.length / 450))} phút đọc`,
       image: newPost.image,
-      summary: newPost.summary || newPost.content.slice(0, 140) + '...',
-      content: newPost.content,
-      tags: newPost.tags
-        ? newPost.tags.split(',').map((t) => t.trim())
-        : ['Nghiên cứu định kỳ', 'Lâm nghiệp'],
-      isFeatured: true
+      summary: newPost.summary.trim() || newPost.content.trim().slice(0, 180) + '...',
+      content: newPost.content.trim(),
+      tags: newPost.tags ? newPost.tags.split(',').map((t) => t.trim()) : ['Chuyên đề Lâm nghiệp'],
+      isFeatured: false
     };
-
     setNewsList([createdArticle, ...newsList]);
     setShowPublishModal(false);
     setNewPost({
@@ -602,189 +335,112 @@ export default function App() {
       tags: '',
       image: 'https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=900&q=80'
     });
-    triggerToast('Đã xuất bản bài viết định kỳ mới lên hệ thống thông tin Lâm nghiệp!');
+    triggerToast('Đã xuất bản bài viết mới lên Cổng thông tin!');
   };
 
-  // Hiển thị Badge trạng thái hiệu lực VBPL
-  const renderLegalStatusBadge = (status) => {
-    if (status === 'Còn hiệu lực') {
-      return (
-        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-300">
-          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-          Còn hiệu lực
-        </span>
-      );
-    }
-    if (status === 'Hết hiệu lực một phần') {
-      return (
-        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-300">
-          <AlertTriangle className="w-3.5 h-3.5 text-amber-600" />
-          Hết hiệu lực một phần
-        </span>
-      );
-    }
-    return (
-      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-rose-100 text-rose-800 border border-rose-300">
-        <XCircle className="w-3.5 h-3.5 text-rose-600" />
-        Hết hiệu lực
-      </span>
-    );
-  };
-
-  const navItems = [
+  const navItems: { id: TabId; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
     { id: 'home', label: 'Trang chủ', icon: Trees },
     { id: 'news', label: 'Tin tức & Chuyên đề', icon: Newspaper },
     { id: 'notebook', label: 'Tra cứu văn bản', icon: Search },
-    { id: 'species', label: 'Tra cứu Loài Rừng', icon: Leaf },
+    { id: 'species', label: 'Tra cứu cây rừng', icon: Leaf },
     { id: 'elearning', label: 'Đào tạo E-Learning', icon: GraduationCap },
     { id: 'apps', label: 'Ứng dụng Lâm nghiệp', icon: Layers }
   ];
 
   return (
-    <div className="min-h-screen flex flex-col bg-stone-50 text-slate-800 font-sans selection:bg-emerald-700 selection:text-white">
-      {/* THANH THÔNG BÁO TRÊN CÙNG (TOP BAR) */}
-      <div className="bg-[#112A20] text-emerald-100 text-xs py-2 px-4 border-b border-emerald-900/60">
+    <div className="min-h-screen flex flex-col bg-[#f8fafc] text-slate-800 font-sans selection:bg-[#24a77e] selection:text-white">
+      {/* 1. THANH ĐƯỜNG DÂY NÓNG ĐẦU TRANG (PHONG CÁCH VNFOREST.GOV.VN) */}
+      <div className="bg-[#16654c] text-white text-xs py-2 px-4 border-b border-[#11503c]">
         <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-4">
-            <span className="flex items-center gap-1.5 font-medium text-amber-300">
-              <Sparkles className="w-3.5 h-3.5" />
-              Hệ thống Thông tin Lâm nghiệp & Địa không gian Số Việt Nam
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
+            <span className="flex items-center gap-1.5">
+              <Flame className="w-3.5 h-3.5 text-amber-300" />
+              Trực Phòng cháy chữa cháy rừng: <strong className="text-amber-200">0986.668.333</strong>
             </span>
-            <span className="hidden md:inline text-emerald-300/80">|</span>
-            <span className="hidden md:inline text-emerald-200/90">
-              Cập nhật dữ liệu theo Cục Lâm nghiệp - Kiểm lâm & Bộ Nông nghiệp và Môi trường
+            <span className="hidden sm:inline text-emerald-300/60">|</span>
+            <span className="flex items-center gap-1.5">
+              <ShieldAlert className="w-3.5 h-3.5 text-amber-300" />
+              Tin báo vi phạm QLBVR &amp; QLLS: <strong className="text-amber-200">0976.570.111</strong>
             </span>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 text-emerald-100">
             <a
-              href="https://baoverung.vercel.app/"
+              href="https://vnforest.gov.vn/"
               target="_blank"
               rel="noopener noreferrer"
-              className="hover:text-amber-300 transition flex items-center gap-1 font-medium"
+              className="hover:text-amber-200 transition font-medium"
             >
-              App Bảo Vệ Rừng <ArrowUpRight className="w-3 h-3" />
-            </a>
-            <span className="text-emerald-700">•</span>
-            <a
-              href="https://baoverung.vercel.app/geogis"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hover:text-amber-300 transition flex items-center gap-1 font-medium"
-            >
-              Bản đồ GeoGIS <ArrowUpRight className="w-3 h-3" />
-            </a>
-            <span className="text-emerald-700">•</span>
-            <a
-              href="https://elearning.gis.vn/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hover:text-amber-300 transition flex items-center gap-1 font-medium"
-            >
-              E-Learning GIS <ArrowUpRight className="w-3 h-3" />
+              Cổng Cục Lâm nghiệp &amp; Kiểm lâm
             </a>
           </div>
         </div>
       </div>
 
-      {/* THANH ĐIỀU HƯỚNG CHÍNH (STICKY NAVBAR) */}
-      <header className="sticky top-0 z-40 bg-[#1B4332]/95 backdrop-blur-md text-white shadow-lg border-b border-emerald-800">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-20">
-            {/* Logo & Tên cổng */}
-            <div
-              onClick={() => setActiveTab('home')}
-              className="flex items-center gap-3 cursor-pointer group"
-            >
-              <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 flex items-center justify-center shadow-inner border border-emerald-400/30 group-hover:scale-105 transition">
-                <Trees className="w-7 h-7 text-white" />
-              </div>
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className="font-bold text-lg sm:text-xl tracking-tight text-white">
-                    LÂM NGHIỆP & GEOGIS
-                  </span>
-                  <span className="hidden sm:inline-block text-[10px] uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-400/30 px-2 py-0.5 rounded-full font-semibold">
-                    Portal 4.0
-                  </span>
-                </div>
-                <p className="text-xs text-emerald-200/90">
-                  Pháp luật Lâm nghiệp • Động thực vật • Bản đồ số & Đào tạo
-                </p>
-              </div>
+      {/* 2. BANNER THƯƠNG HIỆU CỔNG THÔNG TIN (NỀN TRẮNG SẠCH CHUẨN CỔNG ĐIỆN TỬ) */}
+      <div className="bg-white border-b border-slate-200">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex items-center justify-between gap-4">
+          <div
+            onClick={() => navigateTo('home')}
+            className="flex items-center gap-3.5 cursor-pointer group"
+          >
+            <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-[#24a77e] to-[#16654c] flex items-center justify-center shadow-md group-hover:scale-105 transition shrink-0">
+              <Trees className="w-7 h-7 sm:w-8 sm:h-8 text-white" />
             </div>
-
-            {/* Menu Desktop */}
-            <nav className="hidden lg:flex items-center gap-1">
-              {navItems.map((item) => {
-                const Icon = item.icon;
-                const isActive = activeTab === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    onClick={() => setActiveTab(item.id)}
-                    className={`flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all ${
-                      isActive
-                        ? 'bg-emerald-600 text-white shadow-md shadow-emerald-950/40'
-                        : 'text-emerald-100 hover:bg-emerald-800/60 hover:text-white'
-                    }`}
-                  >
-                    <Icon className="w-4 h-4" />
-                    {item.label}
-                  </button>
-                );
-              })}
-            </nav>
-
-            {/* Nút mở nhanh WebGIS trên Desktop */}
-            <div className="hidden sm:flex items-center gap-2">
-              <a
-                href="https://baoverung.vercel.app/geogis"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-md transition"
-              >
-                <Compass className="w-4 h-4" />
-                Mở Bản Đồ GeoGIS
-              </a>
-              <button
-                onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                className="lg:hidden p-2.5 rounded-xl bg-emerald-800/80 text-white hover:bg-emerald-700"
-                aria-label="Mở menu"
-              >
-                <Menu className="w-5 h-5" />
-              </button>
-            </div>
-
-            {/* Nút Menu trên Mobile */}
-            <div className="flex sm:hidden">
-              <button
-                onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                className="p-2.5 rounded-xl bg-emerald-800/80 text-white hover:bg-emerald-700"
-                aria-label="Mở menu"
-              >
-                <Menu className="w-6 h-6" />
-              </button>
+            <div>
+              <div className="text-[11px] font-bold uppercase tracking-widest text-[#24a77e]">
+                Cổng Thông Tin Khoa Học &amp; Nghiệp Vụ
+              </div>
+              <div className="font-extrabold text-lg sm:text-2xl tracking-tight text-slate-900">
+                LÂM NGHIỆP VIỆT NAM &amp; BẢO VỆ RỪNG
+              </div>
+              <div className="text-xs text-slate-500 hidden sm:block">
+                Tra cứu văn bản hiệu lực • Nhận diện thực vật rừng • Công cụ GIS &amp; MapBasic
+              </div>
             </div>
           </div>
-        </div>
 
-        {/* Menu Mobile Dropdown */}
-        {mobileMenuOpen && (
-          <div className="lg:hidden bg-[#143326] border-t border-emerald-800 px-4 pt-3 pb-5 space-y-2">
+          <div className="hidden md:flex items-center gap-2">
+            <button
+              onClick={() => navigateTo('notebook')}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#24a77e]/10 hover:bg-[#24a77e] text-[#16654c] hover:text-white text-xs font-bold border border-[#24a77e]/30 transition"
+            >
+              <FileSpreadsheet className="w-4 h-4" />
+              Tra cứu &amp; Lập báo cáo
+            </button>
+            <button
+              onClick={() => navigateTo('species')}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#0091ce]/10 hover:bg-[#0091ce] text-[#006a99] hover:text-white text-xs font-bold border border-[#0091ce]/30 transition"
+            >
+              <Camera className="w-4 h-4" />
+              Nhận diện cây rừng
+            </button>
+          </div>
+
+          <button
+            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+            className="lg:hidden p-2.5 rounded-xl bg-slate-100 text-slate-800 hover:bg-slate-200"
+            aria-label="Mở menu"
+          >
+            <Menu className="w-6 h-6" />
+          </button>
+        </div>
+      </div>
+
+      {/* 3. THANH ĐIỀU HƯỚNG CHÍNH (#24a77e CHUẨN VNFOREST) */}
+      <header className="sticky top-0 z-40 bg-[#24a77e] text-white shadow-md">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <nav className="hidden lg:flex items-center gap-1 h-12">
             {navItems.map((item) => {
               const Icon = item.icon;
               const isActive = activeTab === item.id;
               return (
                 <button
                   key={item.id}
-                  onClick={() => {
-                    setActiveTab(item.id);
-                    setMobileMenuOpen(false);
-                  }}
-                  className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium ${
+                  onClick={() => navigateTo(item.id)}
+                  className={`flex items-center gap-2 px-4 h-full text-sm font-semibold transition border-b-2 ${
                     isActive
-                      ? 'bg-emerald-600 text-white'
-                      : 'text-emerald-100 hover:bg-emerald-800/60'
+                      ? 'bg-[#16654c] border-amber-300 text-white'
+                      : 'border-transparent text-white/95 hover:bg-[#1d8b68]'
                   }`}
                 >
                   <Icon className="w-4 h-4" />
@@ -792,687 +448,336 @@ export default function App() {
                 </button>
               );
             })}
-            <div className="pt-2 grid grid-cols-2 gap-2">
-              <a
-                href="https://baoverung.vercel.app/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center justify-center gap-1.5 bg-emerald-700 text-white text-xs font-semibold py-2.5 px-3 rounded-xl"
-              >
-                App Bảo Vệ Rừng <ExternalLink className="w-3.5 h-3.5" />
-              </a>
-              <a
-                href="https://baoverung.vercel.app/geogis"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center justify-center gap-1.5 bg-amber-500 text-slate-950 text-xs font-semibold py-2.5 px-3 rounded-xl"
-              >
-                Bản đồ GeoGIS <ExternalLink className="w-3.5 h-3.5" />
-              </a>
-            </div>
+          </nav>
+        </div>
+
+        {mobileMenuOpen && (
+          <div className="lg:hidden bg-[#16654c] border-t border-emerald-600/40 px-4 py-3 space-y-1.5">
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const isActive = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  onClick={() => navigateTo(item.id)}
+                  className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-semibold ${
+                    isActive ? 'bg-[#24a77e] text-white' : 'text-emerald-50 hover:bg-white/10'
+                  }`}
+                >
+                  <Icon className="w-4 h-4" />
+                  {item.label}
+                </button>
+              );
+            })}
           </div>
         )}
       </header>
 
-      {/* THÔNG BÁO NỔI (TOAST) */}
+      {/* TOAST */}
       {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-50 bg-emerald-900 text-white px-5 py-3.5 rounded-2xl shadow-2xl border border-emerald-500 flex items-center gap-3 animate-bounce">
-          <CheckCircle2 className="w-5 h-5 text-amber-400 shrink-0" />
+        <div className="fixed bottom-6 right-6 z-50 bg-[#16654c] text-white px-5 py-3.5 rounded-2xl shadow-2xl border border-[#24a77e] flex items-center gap-3 max-w-md">
+          <CheckCircle2 className="w-5 h-5 text-amber-300 shrink-0" />
           <span className="text-sm font-medium">{toastMessage}</span>
+          <button onClick={() => setToastMessage(null)} className="text-emerald-200 hover:text-white">
+            <X className="w-4 h-4" />
+          </button>
         </div>
       )}
 
-      {/* NỘI DUNG CHÍNH THEO TỪNG PHÂN HỆ */}
+      {/* NỘI DUNG CHÍNH */}
       <main className="flex-grow">
         {/* ========================================== */}
-        {/* 1. PHÂN HỆ TRANG CHỦ (HOME DASHBOARD)      */}
+        {/* 1. TRANG CHỦ (BỐ CỤC CỔNG VNFOREST.GOV.VN) */}
         {/* ========================================== */}
         {activeTab === 'home' && (
-          <div>
-            {/* HERO BANNER */}
-            <section className="relative bg-[#1B4332] text-white overflow-hidden">
-              <div
-                className="absolute inset-0 opacity-25 bg-cover bg-center"
-                style={{
-                  backgroundImage:
-                    "url('https://images.unsplash.com/photo-1511497584788-876760111969?auto=format&fit=crop&w=1920&q=80')"
-                }}
-              />
-              <div className="absolute inset-0 bg-gradient-to-r from-[#0F291E] via-[#1B4332]/90 to-transparent" />
-
-              <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 lg:py-20">
-                <div className="grid lg:grid-cols-12 gap-10 items-center">
-                  <div className="lg:col-span-7 space-y-6">
-                    <div className="inline-flex items-center gap-2 bg-emerald-800/80 border border-emerald-500/40 rounded-full px-4 py-1.5 text-xs sm:text-sm text-emerald-200">
-                      <Satellite className="w-4 h-4 text-amber-400" />
-                      <span>Tích hợp Pháp lý Lâm nghiệp • Đa dạng sinh học • Bản đồ số GeoGIS</span>
-                    </div>
-
-                    <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-tight">
-                      Hệ Sinh Thái Thông Tin{' '}
-                      <span className="text-amber-400">Lâm Nghiệp & Địa Không Gian</span> Việt Nam
-                    </h1>
-
-                    <p className="text-emerald-100/90 text-base sm:text-lg leading-relaxed max-w-2xl">
-                      Cổng thông tin chuyên ngành cập nhật tin tức từ Cục Lâm nghiệp - Kiểm lâm, Bộ Nông nghiệp và Môi trường, hệ thống Văn bản pháp luật hợp nhất đối chiếu trực tiếp <code className="text-amber-300 font-semibold">vbpl.vn</code>, tra cứu loài quý hiếm và kết nối trực tiếp nền tảng <code className="text-amber-300 font-semibold">baoverung.vercel.app</code>, <code className="text-amber-300 font-semibold">gis.vn</code>.
-                    </p>
-
-                    {/* THANH TÌM KIẾM ĐA NĂNG */}
-                    <div className="bg-white/10 backdrop-blur-md p-2 rounded-2xl border border-white/20 max-w-2xl shadow-xl">
-                      <div className="flex flex-col sm:flex-row gap-2">
-                        <div className="relative flex-grow">
-                          <Search className="w-5 h-5 text-emerald-200 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                          <input
-                            type="text"
-                            value={globalSearch}
-                            onChange={(e) => setGlobalSearch(e.target.value)}
-                            placeholder="Tìm Nghị định 91/2024, Luật Lâm nghiệp, Sâm cau, Lim xanh, GIS..."
-                            className="w-full pl-11 pr-4 py-3 bg-white/95 text-slate-900 rounded-xl text-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-400"
-                          />
-                        </div>
-                        <button
-                          onClick={() => setActiveTab('notebook')}
-                          className="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold px-6 py-3 rounded-xl text-sm transition shrink-0 flex items-center justify-center gap-2"
-                        >
-                          Tra cứu ngay
-                          <ChevronRight className="w-4 h-4" />
-                        </button>
-                      </div>
-                      <div className="flex flex-wrap items-center gap-2 mt-2.5 px-2 text-xs text-emerald-200">
-                        <span className="font-medium text-amber-300">Từ khóa nổi bật:</span>
-                        <button
-                          onClick={() => setActiveTab('notebook')}
-                          className="hover:bg-amber-400 bg-amber-400/20 text-amber-200 hover:text-slate-950 border border-amber-400/40 px-2.5 py-0.5 rounded font-semibold transition flex items-center gap-1"
-                        >
-                          <Sparkles className="w-3 h-3" />
-                          Tra cứu văn bản &amp; Xuất báo cáo (131 tài liệu)
-                        </button>
-                        <button
-                          onClick={() => setActiveTab('apps')}
-                          className="hover:underline bg-emerald-900/60 px-2 py-0.5 rounded"
-                        >
-                          Ứng dụng Lâm nghiệp &amp; GeoGIS
-                        </button>
-                        <button
-                          onClick={() => {
-                            setSpeciesSearch('Sâm');
-                            setActiveTab('species');
-                          }}
-                          className="hover:underline bg-emerald-900/60 px-2 py-0.5 rounded"
-                        >
-                          Dược liệu dưới tán rừng
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* KHỐI TRUY CẬP NHANH ỨNG DỤNG TRÊN HERO */}
-                  <div className="lg:col-span-5">
-                    <div className="bg-emerald-950/80 backdrop-blur-md border border-emerald-700/60 rounded-3xl p-6 shadow-2xl space-y-4">
-                      <div className="flex items-center justify-between border-b border-emerald-800 pb-3">
-                        <div className="flex items-center gap-2">
-                          <Layers className="w-5 h-5 text-amber-400" />
-                          <h2 className="font-bold text-base text-white">
-                            Tổ Hợp Ứng Dụng Lâm Nghiệp Số
-                          </h2>
-                        </div>
-                        <span className="text-xs bg-emerald-800 text-emerald-200 px-2.5 py-1 rounded-full">
-                          Trực tuyến 24/7
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+            {/* BANNER CHÀO MỪNG & BÀI NỔI BẬT + SIDEBAR NGHIỆP VỤ */}
+            <div className="grid lg:grid-cols-12 gap-6 items-start">
+              {/* CỘT CHÍNH (8 COLS): TIN NỔI BẬT + CHUYÊN MỤC LÂM NGHIỆP */}
+              <div className="lg:col-span-8 space-y-6">
+                {/* Tin nổi bật chính */}
+                <article
+                  onClick={() => setSelectedArticle(newsList[0])}
+                  className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden cursor-pointer group"
+                >
+                  <div className="relative h-64 sm:h-80 overflow-hidden">
+                    <img
+                      src={newsList[0].image}
+                      alt={newsList[0].title}
+                      className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-900/30 to-transparent" />
+                    <div className="absolute bottom-0 left-0 right-0 p-6 text-white space-y-2">
+                      <div className="flex items-center gap-2 text-xs">
+                        <span className="bg-[#24a77e] px-2.5 py-0.5 rounded font-bold uppercase tracking-wider">
+                          {newsList[0].category}
                         </span>
+                        <span className="text-slate-200">{newsList[0].date}</span>
                       </div>
-
-                      <div className="space-y-3">
-                        <a
-                          href="https://baoverung.vercel.app/"
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="flex items-center justify-between p-3.5 rounded-2xl bg-emerald-900/70 hover:bg-emerald-800 border border-emerald-700/60 transition group"
-                        >
-                          <div className="flex items-center gap-3.5">
-                            <div className="w-10 h-10 rounded-xl bg-emerald-600 flex items-center justify-center text-white shrink-0">
-                              <ShieldAlert className="w-5 h-5" />
-                            </div>
-                            <div>
-                              <div className="font-bold text-sm text-white group-hover:text-amber-300 transition">
-                                Ứng dụng Quản lý & Bảo Vệ Rừng
-                              </div>
-                              <div className="text-xs text-emerald-300">
-                                https://baoverung.vercel.app/
-                              </div>
-                            </div>
-                          </div>
-                          <ExternalLink className="w-4 h-4 text-emerald-300 group-hover:text-amber-300" />
-                        </a>
-
-                        <a
-                          href="https://baoverung.vercel.app/geogis"
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="flex items-center justify-between p-3.5 rounded-2xl bg-emerald-900/70 hover:bg-emerald-800 border border-emerald-700/60 transition group"
-                        >
-                          <div className="flex items-center gap-3.5">
-                            <div className="w-10 h-10 rounded-xl bg-amber-500 flex items-center justify-center text-slate-950 shrink-0">
-                              <Compass className="w-5 h-5" />
-                            </div>
-                            <div>
-                              <div className="font-bold text-sm text-white group-hover:text-amber-300 transition">
-                                Bản đồ Địa không gian GeoGIS
-                              </div>
-                              <div className="text-xs text-emerald-300">
-                                https://baoverung.vercel.app/geogis
-                              </div>
-                            </div>
-                          </div>
-                          <ExternalLink className="w-4 h-4 text-emerald-300 group-hover:text-amber-300" />
-                        </a>
-
-                        <a
-                          href="https://elearning.gis.vn/"
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="flex items-center justify-between p-3.5 rounded-2xl bg-emerald-900/70 hover:bg-emerald-800 border border-emerald-700/60 transition group"
-                        >
-                          <div className="flex items-center gap-3.5">
-                            <div className="w-10 h-10 rounded-xl bg-teal-600 flex items-center justify-center text-white shrink-0">
-                              <GraduationCap className="w-5 h-5" />
-                            </div>
-                            <div>
-                              <div className="font-bold text-sm text-white group-hover:text-amber-300 transition">
-                                Học tập Lâm nghiệp & GIS Trực tuyến
-                              </div>
-                              <div className="text-xs text-emerald-300">
-                                https://elearning.gis.vn/
-                              </div>
-                            </div>
-                          </div>
-                          <ExternalLink className="w-4 h-4 text-emerald-300 group-hover:text-amber-300" />
-                        </a>
-
-                        <a
-                          href="https://gis.vn/"
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="flex items-center justify-between p-3.5 rounded-2xl bg-emerald-900/70 hover:bg-emerald-800 border border-emerald-700/60 transition group"
-                        >
-                          <div className="flex items-center gap-3.5">
-                            <div className="w-10 h-10 rounded-xl bg-cyan-600 flex items-center justify-center text-white shrink-0">
-                              <Globe className="w-5 h-5" />
-                            </div>
-                            <div>
-                              <div className="font-bold text-sm text-white group-hover:text-amber-300 transition">
-                                Cổng Địa không gian GIS Việt Nam
-                              </div>
-                              <div className="text-xs text-emerald-300">https://gis.vn/</div>
-                            </div>
-                          </div>
-                          <ExternalLink className="w-4 h-4 text-emerald-300 group-hover:text-amber-300" />
-                        </a>
-                      </div>
+                      <h1 className="text-xl sm:text-2xl font-extrabold leading-snug group-hover:text-amber-300 transition">
+                        {newsList[0].title}
+                      </h1>
+                      <p className="text-xs sm:text-sm text-slate-200 line-clamp-2">
+                        {newsList[0].summary}
+                      </p>
                     </div>
                   </div>
-                </div>
+                </article>
 
-                {/* THỐNG KÊ NHANH (QUICK STATS) */}
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mt-12 pt-8 border-t border-emerald-800/80">
-                  <div
-                    onClick={() => setActiveTab('notebook')}
-                    className="bg-emerald-900/50 hover:bg-emerald-900/80 cursor-pointer p-4 rounded-2xl border border-emerald-700/50 transition"
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs uppercase tracking-wider text-emerald-300 font-semibold">
-                        Tra cứu văn bản &amp; Báo cáo
-                      </span>
-                      <Scale className="w-5 h-5 text-amber-400" />
-                    </div>
-                    <div className="text-2xl sm:text-3xl font-extrabold mt-1">131+ Văn bản</div>
-                    <p className="text-xs text-emerald-200/80 mt-1">
-                      Tra cứu AI trích dẫn điều khoản &amp; xuất báo cáo Word/PDF
-                    </p>
-                  </div>
-
-                  <div
-                    onClick={() => setActiveTab('news')}
-                    className="bg-emerald-900/50 hover:bg-emerald-900/80 cursor-pointer p-4 rounded-2xl border border-emerald-700/50 transition"
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs uppercase tracking-wider text-emerald-300 font-semibold">
-                        Tin tức & Chuyên gia
-                      </span>
-                      <Newspaper className="w-5 h-5 text-amber-400" />
-                    </div>
-                    <div className="text-2xl sm:text-3xl font-extrabold mt-1">Cập nhật định kỳ</div>
-                    <p className="text-xs text-emerald-200/80 mt-1">
-                      Cục Lâm nghiệp - Kiểm lâm, Bộ NN&MT & Bài nghiên cứu
-                    </p>
-                  </div>
-
-                  <div
-                    onClick={() => setActiveTab('species')}
-                    className="bg-emerald-900/50 hover:bg-emerald-900/80 cursor-pointer p-4 rounded-2xl border border-emerald-700/50 transition"
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs uppercase tracking-wider text-emerald-300 font-semibold">
-                        Động - Thực vật rừng
-                      </span>
-                      <Sprout className="w-5 h-5 text-amber-400" />
-                    </div>
-                    <div className="text-2xl sm:text-3xl font-extrabold mt-1">NĐ 84/2021 & Sách Đỏ</div>
-                    <p className="text-xs text-emerald-200/80 mt-1">
-                      Tra cứu Nhóm IA, IB, IIA, IIB & Cây dược liệu dưới tán rừng
-                    </p>
-                  </div>
-
-                  <div
-                    onClick={() => setActiveTab('elearning')}
-                    className="bg-emerald-900/50 hover:bg-emerald-900/80 cursor-pointer p-4 rounded-2xl border border-emerald-700/50 transition"
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs uppercase tracking-wider text-emerald-300 font-semibold">
-                        Đào tạo Lâm nghiệp số
-                      </span>
-                      <GraduationCap className="w-5 h-5 text-amber-400" />
-                    </div>
-                    <div className="text-2xl sm:text-3xl font-extrabold mt-1">Elearning.gis.vn</div>
-                    <p className="text-xs text-emerald-200/80 mt-1">
-                      Khóa học QGIS, Viễn thám, Điều tra rừng & Thiết bị GPS
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </section>
-
-            {/* TỔNG QUAN CÁC PHÂN HỆ TRÊN TRANG CHỦ */}
-            <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-16">
-              {/* KHỐI 1: TIN TỨC MỚI NHẤT & BÀI BÁO ĐỊNH KỲ */}
-              <div>
-                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
-                  <div>
-                    <span className="text-xs font-bold uppercase tracking-wider text-emerald-700 bg-emerald-100 px-3 py-1 rounded-full">
-                      Thông tin Chuyên ngành
-                    </span>
-                    <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 mt-2">
-                      Tin Tức Cục Lâm Nghiệp - Kiểm Lâm, Bộ NN&MT & Bài Báo Định Kỳ
+                {/* Danh sách Tin tức mới (Kiểu vnforest.gov.vn với thẻ ngày Th11) */}
+                <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-4">
+                  <div className="flex items-center justify-between border-b-2 border-[#24a77e] pb-2.5">
+                    <h2 className="text-base sm:text-lg font-extrabold text-slate-900 uppercase tracking-tight">
+                      Tin Tức &amp; Chuyên Đề Lâm Nghiệp Mới
                     </h2>
-                  </div>
-                  <div className="flex items-center gap-3">
                     <button
-                      onClick={() => {
-                        setActiveTab('news');
-                        setShowPublishModal(true);
-                      }}
-                      className="inline-flex items-center gap-2 bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold px-4 py-2.5 rounded-xl transition shadow-sm"
+                      onClick={() => navigateTo('news')}
+                      className="text-xs font-bold text-[#24a77e] hover:text-[#16654c] flex items-center gap-1"
                     >
-                      <PlusCircle className="w-4 h-4" />
-                      Đăng bài định kỳ
-                    </button>
-                    <button
-                      onClick={() => setActiveTab('news')}
-                      className="inline-flex items-center gap-1 text-emerald-800 hover:text-emerald-600 font-semibold text-sm"
-                    >
-                      Xem tất cả ({newsList.length}) <ChevronRight className="w-4 h-4" />
+                      Xem tất cả <ChevronRight className="w-4 h-4" />
                     </button>
                   </div>
-                </div>
 
-                <div className="grid md:grid-cols-3 gap-6">
-                  {newsList.slice(0, 3).map((item) => (
-                    <article
-                      key={item.id}
-                      className="bg-white rounded-2xl border border-stone-200/90 shadow-sm hover:shadow-xl transition overflow-hidden flex flex-col"
-                    >
-                      <div className="relative h-48 overflow-hidden">
-                        <img
-                          src={item.image}
-                          alt={item.title}
-                          className="w-full h-full object-cover hover:scale-105 transition duration-500"
-                        />
-                        <span className="absolute top-3 left-3 bg-[#1B4332]/90 backdrop-blur-sm text-white text-xs font-semibold px-3 py-1 rounded-full">
-                          {item.category}
-                        </span>
-                      </div>
-                      <div className="p-5 flex-grow flex flex-col justify-between space-y-4">
-                        <div className="space-y-2.5">
-                          <div className="flex items-center gap-3 text-xs text-slate-500">
-                            <span className="flex items-center gap-1">
-                              <Calendar className="w-3.5 h-3.5 text-emerald-700" />
-                              {item.date}
-                            </span>
+                  <div className="divide-y divide-slate-100">
+                    {newsList.slice(1).map((item) => (
+                      <div
+                        key={item.id}
+                        onClick={() => setSelectedArticle(item)}
+                        className="py-3.5 first:pt-0 last:pb-0 flex items-start gap-4 cursor-pointer group"
+                      >
+                        <div className="w-14 h-14 rounded-xl bg-[#24a77e]/10 border border-[#24a77e]/25 flex flex-col items-center justify-center shrink-0 text-[#16654c]">
+                          <span className="text-lg font-extrabold leading-none">{item.day}</span>
+                          <span className="text-[11px] font-semibold">{item.month}</span>
+                        </div>
+                        <div className="flex-1 min-w-0 space-y-1">
+                          <div className="flex items-center gap-2 text-[11px] text-slate-500">
+                            <span className="font-bold text-[#24a77e]">{item.category}</span>
                             <span>•</span>
                             <span>{item.readTime}</span>
                           </div>
-                          <h3
-                            onClick={() => setSelectedArticle(item)}
-                            className="font-bold text-slate-900 text-base leading-snug hover:text-emerald-700 cursor-pointer line-clamp-2"
-                          >
+                          <h3 className="font-bold text-sm sm:text-base text-slate-900 group-hover:text-[#24a77e] transition leading-snug">
                             {item.title}
                           </h3>
-                          <p className="text-sm text-slate-600 line-clamp-3">{item.summary}</p>
-                        </div>
-
-                        <div className="pt-3 border-t border-stone-100 flex items-center justify-between">
-                          <span className="text-xs font-medium text-slate-500 truncate max-w-[180px]">
-                            {item.author}
-                          </span>
-                          <button
-                            onClick={() => setSelectedArticle(item)}
-                            className="text-xs font-bold text-emerald-700 hover:text-emerald-900 flex items-center gap-1"
-                          >
-                            Đọc chi tiết <ChevronRight className="w-3.5 h-3.5" />
-                          </button>
+                          <p className="text-xs text-slate-600 line-clamp-2">{item.summary}</p>
                         </div>
                       </div>
-                    </article>
-                  ))}
-                </div>
-              </div>
-
-              {/* KHỐI 2: VĂN BẢN PHÁP LUẬT & HỢP NHẤT NỔI BẬT */}
-              <div className="bg-white rounded-3xl p-6 sm:p-8 border border-stone-200 shadow-sm">
-                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-6 border-b border-stone-200">
-                  <div>
-                    <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-amber-800 bg-amber-100 px-3 py-1 rounded-full">
-                      <Scale className="w-3.5 h-3.5" />
-                      Kiểm tra hiệu lực & Văn bản hợp nhất
-                    </div>
-                    <h2 className="text-2xl font-bold text-slate-900 mt-2">
-                      Hệ Thống Văn Bản Pháp Luật Lâm Nghiệp & Đất Rừng Hiện Hành
-                    </h2>
-                    <p className="text-sm text-slate-600 mt-1">
-                      Tự động phân loại ngày ban hành, hiệu lực thi hành, các văn bản hợp nhất tại Bộ Nông nghiệp và Môi trường và liên kết đối chiếu trực tiếp tại <code className="font-semibold text-emerald-800">vbpl.vn</code>.
-                    </p>
+                    ))}
                   </div>
-                  <button
-                    onClick={() => setActiveTab('notebook')}
-                    className="bg-[#1B4332] hover:bg-emerald-800 text-white font-semibold text-sm px-5 py-3 rounded-xl transition shrink-0 flex items-center gap-2 self-start lg:self-auto"
+                </div>
+
+                {/* Khối Chuyên đề Khoa học & Nghiệp vụ (Cacbon, EUDR, Thực vật, GIS) */}
+                <div className="grid sm:grid-cols-2 gap-4">
+                  <div
+                    onClick={() => navigateTo('notebook')}
+                    className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:border-[#24a77e] hover:shadow-md transition cursor-pointer space-y-2"
                   >
-                    Mở Tra cứu văn bản &amp; Xuất báo cáo <ChevronRight className="w-4 h-4" />
-                  </button>
-                </div>
-
-                <div className="divide-y divide-stone-200 mt-4">
-                  {LEGAL_DOCUMENTS.slice(0, 4).map((doc) => (
-                    <div
-                      key={doc.id}
-                      className="py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4 hover:bg-stone-50/80 px-3 rounded-xl transition"
-                    >
-                      <div className="space-y-1.5 max-w-3xl">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-mono text-xs font-bold bg-emerald-900 text-white px-2.5 py-1 rounded-md">
-                            {doc.code}
-                          </span>
-                          {renderLegalStatusBadge(doc.status)}
-                          {doc.isConsolidated && (
-                            <span className="text-xs font-semibold bg-teal-50 text-teal-800 border border-teal-200 px-2.5 py-0.5 rounded-full">
-                              Văn bản hợp nhất Bộ NN&MT
-                            </span>
-                          )}
-                          <span className="text-xs text-slate-500">
-                            Ban hành: <strong>{doc.issueDate}</strong>
-                          </span>
-                        </div>
-                        <h3
-                          onClick={() => setSelectedLegalDoc(doc)}
-                          className="font-bold text-slate-900 hover:text-emerald-700 cursor-pointer text-base"
-                        >
-                          {doc.title}
-                        </h3>
-                        <p className="text-xs text-slate-600">{doc.verificationNote}</p>
-                      </div>
-
-                      <div className="flex items-center gap-2 shrink-0">
-                        <button
-                          onClick={() => setSelectedLegalDoc(doc)}
-                          className="px-3.5 py-2 rounded-xl border border-stone-300 hover:border-emerald-600 text-xs font-semibold text-slate-700 hover:text-emerald-800 flex items-center gap-1.5"
-                        >
-                          <Eye className="w-3.5 h-3.5" /> Xem tóm tắt
-                        </button>
-                        <a
-                          href={doc.vbplUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 text-xs font-semibold flex items-center gap-1.5"
-                        >
-                          Đối chiếu vbpl.vn <ExternalLink className="w-3.5 h-3.5" />
-                        </a>
-                      </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-[#24a77e] bg-[#24a77e]/10 px-2.5 py-1 rounded-full">
+                        /tracuu • Văn bản &amp; Báo cáo
+                      </span>
+                      <BookOpen className="w-5 h-5 text-[#24a77e]" />
                     </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* KHỐI 3: TRA CỨU LOÀI & ĐÀO TẠO E-LEARNING */}
-              <div className="grid lg:grid-cols-12 gap-8">
-                {/* Cột trái: Động thực vật rừng quý hiếm */}
-                <div className="lg:col-span-7 bg-white rounded-3xl p-6 sm:p-8 border border-stone-200 shadow-sm flex flex-col justify-between">
-                  <div>
-                    <div className="flex items-center justify-between gap-2 mb-4">
-                      <div>
-                        <span className="text-xs font-bold uppercase tracking-wider text-emerald-800 bg-emerald-100 px-3 py-1 rounded-full">
-                          Đa dạng sinh học & NĐ 84/2021/NĐ-CP
-                        </span>
-                        <h3 className="text-xl font-bold text-slate-900 mt-2">
-                          Tra Cứu Thực Vật, Động Vật Rừng & Dược Liệu
-                        </h3>
-                      </div>
-                      <button
-                        onClick={() => setActiveTab('species')}
-                        className="text-xs font-bold text-emerald-700 hover:underline shrink-0"
-                      >
-                        Tra cứu toàn bộ →
-                      </button>
-                    </div>
-
-                    <div className="grid sm:grid-cols-2 gap-4 mt-4">
-                      {SPECIES_DATABASE.slice(0, 4).map((sp) => (
-                        <div
-                          key={sp.id}
-                          onClick={() => setSelectedSpecies(sp)}
-                          className="group cursor-pointer rounded-2xl border border-stone-200 overflow-hidden hover:border-emerald-500 transition flex flex-col"
-                        >
-                          <div className="h-32 overflow-hidden relative">
-                            <img
-                              src={sp.image}
-                              alt={sp.vietnameseName}
-                              className="w-full h-full object-cover group-hover:scale-105 transition"
-                            />
-                            <span className="absolute bottom-2 left-2 bg-black/70 text-amber-300 text-[11px] font-semibold px-2.5 py-0.5 rounded-full">
-                              {sp.conservationGroup}
-                            </span>
-                          </div>
-                          <div className="p-3.5">
-                            <div className="font-bold text-slate-900 text-sm group-hover:text-emerald-700">
-                              {sp.vietnameseName}
-                            </div>
-                            <div className="text-xs italic text-slate-500">{sp.scientificName}</div>
-                            <div className="text-[11px] text-emerald-700 font-medium mt-1">
-                              {sp.family} • {sp.redBookStatus}
-                            </div>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Cột phải: Liên kết E-Learning GIS.VN */}
-                <div className="lg:col-span-5 bg-gradient-to-br from-[#1B4332] to-[#0F291E] text-white rounded-3xl p-6 sm:p-8 shadow-xl flex flex-col justify-between">
-                  <div className="space-y-4">
-                    <div className="inline-flex items-center gap-2 bg-amber-500/20 text-amber-300 border border-amber-400/30 px-3 py-1 rounded-full text-xs font-semibold">
-                      <GraduationCap className="w-4 h-4" />
-                      Học viện Lâm nghiệp Số & GIS
-                    </div>
-                    <h3 className="text-2xl font-bold leading-snug">
-                      Các Lớp Học & Tài Liệu Học Tập Lâm Nghiệp Trực Tuyến
+                    <h3 className="font-bold text-slate-900 text-base">
+                      Tra cứu 131+ Văn bản Hiệu lực &amp; Lập Báo cáo Word/PDF
                     </h3>
-                    <p className="text-sm text-emerald-100/90 leading-relaxed">
-                      Kết nối trực tiếp với cổng đào tạo <strong className="text-amber-300">https://elearning.gis.vn/</strong> cung cấp kiến thức thực tiễn về bản đồ lâm nghiệp, giải đoán ảnh vệ tinh, điều tra rừng và sử dụng thiết bị di động tuần tra rừng.
+                    <p className="text-xs text-slate-600 leading-relaxed">
+                      Đối chiếu trực tiếp Luật Lâm nghiệp, Nghị định 156/91, Thông tư 33/24, Cacbon rừng, Định mức và xuất báo cáo chuẩn hành chính.
                     </p>
-
-                    <div className="space-y-2.5 pt-2">
-                      {ELEARNING_COURSES.slice(0, 3).map((c) => (
-                        <a
-                          key={c.id}
-                          href={c.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="block p-3.5 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/15 transition"
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-xs font-semibold text-amber-300">{c.badge}</span>
-                            <span className="text-[11px] text-emerald-200">{c.duration}</span>
-                          </div>
-                          <div className="font-bold text-sm text-white mt-1">{c.title}</div>
-                        </a>
-                      ))}
-                    </div>
                   </div>
 
-                  <div className="pt-6 mt-6 border-t border-emerald-800 flex flex-wrap items-center justify-between gap-3">
-                    <a
-                      href="https://elearning.gis.vn/"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm py-3 px-5 rounded-xl flex items-center justify-center gap-2 shadow-lg transition"
-                    >
-                      Truy cập https://elearning.gis.vn/
-                      <ExternalLink className="w-4 h-4" />
-                    </a>
+                  <div
+                    onClick={() => navigateTo('species')}
+                    className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:border-[#0091ce] hover:shadow-md transition cursor-pointer space-y-2"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-[#0091ce] bg-[#0091ce]/10 px-2.5 py-1 rounded-full">
+                        /cayrung • Thực vật Rừng
+                      </span>
+                      <Camera className="w-5 h-5 text-[#0091ce]" />
+                    </div>
+                    <h3 className="font-bold text-slate-900 text-base">
+                      Tra cứu 411+ Cây rừng &amp; Nhận diện qua Ảnh (Top 3)
+                    </h3>
+                    <p className="text-xs text-slate-600 leading-relaxed">
+                      Tải ảnh lá, vỏ thân, hoa, quả để đối chiếu Sổ tay cây gỗ thường xanh, Rừng khộp Tây Nguyên &amp; Dược liệu, gợi ý 3 loài gần nhất.
+                    </p>
                   </div>
                 </div>
               </div>
-            </section>
+
+              {/* CỘT PHẢI SIDEBAR (4 COLS - PHONG CÁCH CỔNG VNFOREST) */}
+              <aside className="lg:col-span-4 space-y-5">
+                {/* Hộp Truy cập nhanh Nghiệp vụ */}
+                <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                  <div className="bg-[#24a77e] text-white px-5 py-3 font-bold text-sm uppercase tracking-wider">
+                    Chức năng Nghiệp vụ Trọng tâm
+                  </div>
+                  <div className="p-4 space-y-2.5">
+                    <button
+                      onClick={() => navigateTo('notebook')}
+                      className="w-full text-left p-3 rounded-xl bg-slate-50 hover:bg-[#24a77e]/10 border border-slate-200 hover:border-[#24a77e] transition flex items-center justify-between gap-3"
+                    >
+                      <div>
+                        <div className="font-bold text-xs sm:text-sm text-slate-900">Tra cứu văn bản (/tracuu)</div>
+                        <div className="text-[11px] text-slate-500">Hỏi đáp trích dẫn &amp; xuất Word/PDF</div>
+                      </div>
+                      <ChevronRight className="w-4 h-4 text-[#24a77e] shrink-0" />
+                    </button>
+
+                    <button
+                      onClick={() => navigateTo('species')}
+                      className="w-full text-left p-3 rounded-xl bg-slate-50 hover:bg-[#24a77e]/10 border border-slate-200 hover:border-[#24a77e] transition flex items-center justify-between gap-3"
+                    >
+                      <div>
+                        <div className="font-bold text-xs sm:text-sm text-slate-900">Tra cứu cây rừng (/cayrung)</div>
+                        <div className="text-[11px] text-slate-500">Tải ảnh nhận diện Top 3 loài</div>
+                      </div>
+                      <ChevronRight className="w-4 h-4 text-[#24a77e] shrink-0" />
+                    </button>
+
+                    <button
+                      onClick={() => navigateTo('apps')}
+                      className="w-full text-left p-3 rounded-xl bg-slate-50 hover:bg-[#24a77e]/10 border border-slate-200 hover:border-[#24a77e] transition flex items-center justify-between gap-3"
+                    >
+                      <div>
+                        <div className="font-bold text-xs sm:text-sm text-slate-900">Ứng dụng Lâm nghiệp (/ungdung)</div>
+                        <div className="text-[11px] text-slate-500">App BVR, GeoGIS &amp; MapBasic .MBX</div>
+                      </div>
+                      <ChevronRight className="w-4 h-4 text-[#24a77e] shrink-0" />
+                    </button>
+
+                    <button
+                      onClick={() => navigateTo('elearning')}
+                      className="w-full text-left p-3 rounded-xl bg-slate-50 hover:bg-[#24a77e]/10 border border-slate-200 hover:border-[#24a77e] transition flex items-center justify-between gap-3"
+                    >
+                      <div>
+                        <div className="font-bold text-xs sm:text-sm text-slate-900">Đào tạo E-Learning (/daotao)</div>
+                        <div className="text-[11px] text-slate-500">Khóa học QGIS, Viễn thám, Carbon</div>
+                      </div>
+                      <ChevronRight className="w-4 h-4 text-[#24a77e] shrink-0" />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Hộp Chuyên đề EUDR / Carbon / CITES */}
+                <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                  <div className="bg-[#0091ce] text-white px-5 py-3 font-bold text-sm uppercase tracking-wider">
+                    Chuyên đề Hợp tác &amp; Tiêu chuẩn
+                  </div>
+                  <div className="p-4 space-y-2 text-xs">
+                    {[
+                      { label: 'Các-bon rừng & Dịch vụ môi trường rừng', tab: 'notebook' as TabId },
+                      { label: 'Quy định EUDR & Chứng chỉ rừng bền vững', tab: 'notebook' as TabId },
+                      { label: 'Công ước CITES & Quản lý thực vật quý hiếm', tab: 'species' as TabId },
+                      { label: 'Chuẩn hóa bản đồ kiểm kê rừng TCVN 11565', tab: 'apps' as TabId }
+                    ].map((item, idx) => (
+                      <button
+                        key={idx}
+                        onClick={() => navigateTo(item.tab)}
+                        className="w-full text-left px-3 py-2.5 rounded-lg bg-slate-50 hover:bg-sky-50 text-slate-700 hover:text-[#0091ce] font-medium flex items-center justify-between transition"
+                      >
+                        <span>{item.label}</span>
+                        <ChevronRight className="w-3.5 h-3.5 shrink-0" />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Hộp Tải nhanh Ứng dụng Bảo Vệ Rừng */}
+                <div className="bg-gradient-to-br from-[#16654c] to-[#0f4c3a] text-white rounded-2xl p-5 shadow-md space-y-3">
+                  <div className="text-xs font-bold uppercase tracking-wider text-amber-300">
+                    Ứng dụng Di động Thực địa
+                  </div>
+                  <h3 className="font-bold text-base">Bảo Vệ Rừng (BVR) trên Google Play</h3>
+                  <p className="text-xs text-emerald-100 leading-relaxed">
+                    Hỗ trợ kiểm lâm viên và chủ rừng định vị lô rừng VN-2000, ghi nhận biến động và tuần tra thực địa.
+                  </p>
+                  <a
+                    href="https://play.google.com/store/apps/details?id=com.baoverung.app"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full inline-flex items-center justify-center gap-2 bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs py-2.5 px-4 rounded-xl transition"
+                  >
+                    <Download className="w-4 h-4" />
+                    Tải trên Google Play
+                  </a>
+                </div>
+              </aside>
+            </div>
           </div>
         )}
 
         {/* ========================================== */}
-        {/* 2. HỆ THỐNG THÔNG TIN & TIN TỨC ĐỊNH KỲ    */}
+        {/* 2. TIN TỨC & CHUYÊN ĐỀ (/tintuc)           */}
         {/* ========================================== */}
         {activeTab === 'news' && (
-          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
-            <div className="bg-white rounded-3xl p-6 sm:p-8 border border-stone-200 shadow-sm">
-              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-                <div className="space-y-2">
-                  <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-800 bg-emerald-100 px-3 py-1 rounded-full">
-                    <Newspaper className="w-3.5 h-3.5" />
-                    Hệ thống Thông tin Lâm nghiệp Cập nhật
-                  </div>
-                  <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900">
-                    Tin Tức Ngành, Cục Lâm Nghiệp - Kiểm Lâm, Bộ NN&MT & Chuyên Đề Định Kỳ
-                  </h1>
-                  <p className="text-sm text-slate-600 max-w-3xl">
-                    Tổng hợp thông tin điều hành mới nhất từ Bộ Nông nghiệp và Môi trường, Cục Lâm nghiệp, Cục Kiểm lâm, báo chí chính thống và các bài nghiên cứu chuyên sâu do đội ngũ tác giả của trang đăng tải định kỳ.
-                  </p>
+          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+            <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div>
+                <div className="text-xs font-bold uppercase tracking-wider text-[#24a77e]">
+                  Cổng Tin Tức Chuyên Ngành
                 </div>
-
-                <button
-                  onClick={() => setShowPublishModal(true)}
-                  className="bg-[#1B4332] hover:bg-emerald-800 text-white font-bold text-sm px-5 py-3.5 rounded-2xl shadow-md transition flex items-center gap-2 shrink-0 self-start lg:self-center"
-                >
-                  <PlusCircle className="w-5 h-5 text-amber-400" />
-                  Đăng Bài Báo Định Kỳ Mới
-                </button>
+                <h1 className="text-2xl font-extrabold text-slate-900 mt-1">
+                  Tin Cục Lâm nghiệp - Kiểm lâm, Bộ NN&amp;MT &amp; Góc Chuyên Gia
+                </h1>
               </div>
-
-              {/* Bộ lọc nguồn tin */}
-              <div className="flex flex-wrap items-center justify-between gap-4 mt-6 pt-6 border-t border-stone-200">
-                <div className="flex flex-wrap gap-2">
-                  {[
-                    'Tất cả',
-                    'Cục Lâm nghiệp - Kiểm lâm',
-                    'Bộ NN&MT',
-                    'Góc Chuyên Gia (Định kỳ)',
-                    'Báo chí Lâm nghiệp'
-                  ].map((cat) => (
-                    <button
-                      key={cat}
-                      onClick={() => setSelectedNewsCategory(cat)}
-                      className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition ${
-                        selectedNewsCategory === cat
-                          ? 'bg-[#1B4332] text-white shadow-sm'
-                          : 'bg-stone-100 text-slate-700 hover:bg-emerald-50 hover:text-emerald-800'
-                      }`}
-                    >
-                      {cat}
-                    </button>
-                  ))}
-                </div>
-
-                <div className="relative w-full sm:w-72">
-                  <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="text"
-                    value={globalSearch}
-                    onChange={(e) => setGlobalSearch(e.target.value)}
-                    placeholder="Tìm bài viết, tác giả, chủ đề..."
-                    className="w-full pl-9 pr-4 py-2 bg-stone-100 border border-stone-200 rounded-xl text-sm focus:outline-none focus:bg-white focus:ring-2 focus:ring-emerald-600"
-                  />
-                </div>
-              </div>
+              <button
+                onClick={() => setShowPublishModal(true)}
+                className="bg-[#24a77e] hover:bg-[#16654c] text-white font-semibold text-sm px-5 py-2.5 rounded-xl shadow-sm flex items-center gap-2 shrink-0"
+              >
+                <PlusCircle className="w-4 h-4" />
+                Đăng bài viết mới
+              </button>
             </div>
 
-            {/* Danh sách bài báo */}
+            <div className="flex flex-wrap gap-2">
+              {['Tất cả', 'Cục Lâm nghiệp - Kiểm lâm', 'Bộ NN&MT', 'Góc Chuyên Gia (Định kỳ)'].map(
+                (cat) => (
+                  <button
+                    key={cat}
+                    onClick={() => setSelectedNewsCategory(cat)}
+                    className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition ${
+                      selectedNewsCategory === cat
+                        ? 'bg-[#24a77e] text-white shadow-sm'
+                        : 'bg-white text-slate-700 border border-slate-200 hover:border-[#24a77e]'
+                    }`}
+                  >
+                    {cat}
+                  </button>
+                )
+              )}
+            </div>
+
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
               {filteredNews.map((item) => (
                 <article
                   key={item.id}
-                  className="bg-white rounded-2xl border border-stone-200 shadow-sm hover:shadow-xl transition overflow-hidden flex flex-col"
+                  onClick={() => setSelectedArticle(item)}
+                  className="bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-lg transition overflow-hidden flex flex-col cursor-pointer group"
                 >
-                  <div className="relative h-52 overflow-hidden">
+                  <div className="relative h-48 overflow-hidden">
                     <img
                       src={item.image}
                       alt={item.title}
-                      className="w-full h-full object-cover hover:scale-105 transition duration-500"
+                      className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
                     />
-                    <span className="absolute top-3 left-3 bg-[#1B4332]/95 text-white text-xs font-semibold px-3 py-1 rounded-full shadow">
+                    <span className="absolute top-3 left-3 bg-[#16654c]/90 text-white text-[11px] font-bold px-2.5 py-1 rounded-lg">
                       {item.category}
                     </span>
                   </div>
-
-                  <div className="p-6 flex-grow flex flex-col justify-between space-y-4">
-                    <div className="space-y-3">
-                      <div className="flex items-center gap-2 text-xs text-slate-500">
-                        <Calendar className="w-3.5 h-3.5 text-emerald-700" />
-                        <span>{item.date}</span>
-                        <span>•</span>
-                        <span>{item.readTime}</span>
+                  <div className="p-5 flex-1 flex flex-col justify-between space-y-3">
+                    <div className="space-y-2">
+                      <div className="text-xs text-slate-500 flex items-center gap-2">
+                        <Calendar className="w-3.5 h-3.5" />
+                        {item.date} • {item.readTime}
                       </div>
-
-                      <h2
-                        onClick={() => setSelectedArticle(item)}
-                        className="text-lg font-bold text-slate-900 hover:text-emerald-700 cursor-pointer leading-snug"
-                      >
+                      <h3 className="font-bold text-slate-900 text-base leading-snug group-hover:text-[#24a77e]">
                         {item.title}
-                      </h2>
-
-                      <p className="text-sm text-slate-600 leading-relaxed line-clamp-3">
-                        {item.summary}
-                      </p>
+                      </h3>
+                      <p className="text-sm text-slate-600 line-clamp-3">{item.summary}</p>
                     </div>
-
-                    <div className="space-y-3 pt-3 border-t border-stone-100">
-                      <div className="flex flex-wrap gap-1.5">
-                        {item.tags.map((tag, idx) => (
-                          <span
-                            key={idx}
-                            className="text-[11px] bg-stone-100 text-slate-600 px-2.5 py-0.5 rounded-md font-medium"
-                          >
-                            #{tag}
-                          </span>
-                        ))}
-                      </div>
-
-                      <div className="flex items-center justify-between pt-1">
-                        <span className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
-                          <UserCheck className="w-3.5 h-3.5 text-emerald-700" />
-                          <span className="truncate max-w-[170px]">{item.author}</span>
-                        </span>
-                        <button
-                          onClick={() => setSelectedArticle(item)}
-                          className="text-xs font-bold text-emerald-700 hover:text-emerald-950 flex items-center gap-1"
-                        >
-                          Xem toàn văn <ChevronRight className="w-4 h-4" />
-                        </button>
-                      </div>
+                    <div className="text-xs font-semibold text-[#24a77e] pt-2 border-t border-slate-100">
+                      Đọc bài viết →
                     </div>
                   </div>
                 </article>
@@ -1482,105 +787,64 @@ export default function App() {
         )}
 
         {/* ========================================== */}
-        {/* 3. TRA CỨU VĂN BẢN & BÁO CÁO CHUYÊN ĐỀ    */}
+        {/* 3. TRA CỨU VĂN BẢN (/tracuu)               */}
         {/* ========================================== */}
         {activeTab === 'notebook' && <NotebookAI onTriggerToast={triggerToast} />}
 
         {/* ========================================== */}
-        {/* 4. TRA CỨU LOÀI ĐỘNG - THỰC VẬT RỪNG       */}
+        {/* 4. TRA CỨU CÂY RỪNG (/cayrung)             */}
         {/* ========================================== */}
-        {activeTab === 'species' && (
-          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
-            <div className="bg-white rounded-3xl p-6 sm:p-8 border border-stone-200 shadow-sm space-y-6">
-              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-                <div className="space-y-2">
-                  <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-800 bg-emerald-100 px-3 py-1 rounded-full">
-                    <Leaf className="w-3.5 h-3.5" />
-                    Cơ sở dữ liệu Đa dạng Sinh học Lâm nghiệp
-                  </div>
-                  <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900">
-                    Tra Cứu Các Loài Động Vật, Thực Vật Rừng & Cây Dược Liệu Quý Hiếm
-                  </h1>
-                  <p className="text-sm text-slate-600 max-w-3xl">
-                    Phân loại chuẩn theo Danh mục thực vật rừng, động vật rừng nguy cấp, quý, hiếm (Nhóm IA, IB, IIA, IIB theo Nghị định 84/2021/NĐ-CP và Nghị định 06/2019/NĐ-CP), Sách Đỏ Việt Nam và danh mục cây dược liệu trồng dưới tán rừng.
-                  </p>
-                </div>
-              </div>
+        {activeTab === 'species' && <ForestTreeLookup onTriggerToast={triggerToast} />}
 
-              <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-4 border-t border-stone-200">
-                <div className="flex flex-wrap gap-2 w-full sm:w-auto">
-                  {['Tất cả', 'Thực vật rừng', 'Động vật rừng', 'Dược liệu dưới tán rừng'].map(
-                    (k) => (
-                      <button
-                        key={k}
-                        onClick={() => setSpeciesKingdomFilter(k)}
-                        className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition ${
-                          speciesKingdomFilter === k
-                            ? 'bg-[#1B4332] text-white'
-                            : 'bg-stone-100 text-slate-700 hover:bg-emerald-50'
-                        }`}
-                      >
-                        {k}
-                      </button>
-                    )
-                  )}
-                </div>
-
-                <div className="relative w-full sm:w-80">
-                  <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="text"
-                    value={speciesSearch}
-                    onChange={(e) => setSpeciesSearch(e.target.value)}
-                    placeholder="Tìm tên Việt, tên Latin (VD: Lim xanh, Erythrophleum)..."
-                    className="w-full pl-10 pr-4 py-2.5 bg-stone-100 border border-stone-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
-                  />
-                </div>
+        {/* ========================================== */}
+        {/* 5. ĐÀO TẠO E-LEARNING (/daotao)            */}
+        {/* ========================================== */}
+        {activeTab === 'elearning' && (
+          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+            <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-2">
+              <div className="text-xs font-bold uppercase tracking-wider text-[#24a77e]">
+                Hệ thống Đào tạo Trực tuyến elearning.gis.vn
               </div>
+              <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900">
+                Khóa Học Chuyên Sâu GIS, Viễn Thám &amp; Nghiệp Vụ Lâm Nghiệp
+              </h1>
+              <p className="text-sm text-slate-600 max-w-3xl">
+                Trang bị kỹ năng thực hành bản đồ lâm nghiệp, giải đoán ảnh vệ tinh và kiểm kê carbon rừng trên nền tảng thực tế.
+              </p>
             </div>
 
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              {filteredSpecies.map((sp) => (
+            <div className="grid md:grid-cols-3 gap-6">
+              {ELEARNING_COURSES.map((course) => (
                 <div
-                  key={sp.id}
-                  onClick={() => setSelectedSpecies(sp)}
-                  className="bg-white rounded-2xl border border-stone-200 shadow-sm hover:shadow-xl transition overflow-hidden cursor-pointer flex flex-col group"
+                  key={course.id}
+                  className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm hover:shadow-lg transition flex flex-col justify-between space-y-5"
                 >
-                  <div className="relative h-56 overflow-hidden">
-                    <img
-                      src={sp.image}
-                      alt={sp.vietnameseName}
-                      className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
-                    />
-                    <span className="absolute top-3 left-3 bg-[#1B4332]/90 text-white text-xs font-semibold px-3 py-1 rounded-full">
-                      {sp.kingdom}
+                  <div className="space-y-3">
+                    <span className="inline-block text-[11px] font-bold uppercase tracking-wider bg-amber-100 text-amber-900 px-3 py-1 rounded-full">
+                      {course.badge}
                     </span>
-                    <span className="absolute bottom-3 left-3 bg-amber-500 text-slate-950 text-xs font-bold px-3 py-1 rounded-full shadow">
-                      {sp.conservationGroup}
-                    </span>
-                  </div>
-
-                  <div className="p-5 flex-grow flex flex-col justify-between space-y-4">
-                    <div className="space-y-2">
-                      <h3 className="text-lg font-bold text-slate-900 group-hover:text-emerald-700">
-                        {sp.vietnameseName}
-                      </h3>
-                      <p className="text-xs italic font-medium text-emerald-800">
-                        Tên khoa học: {sp.scientificName}
-                      </p>
-                      <p className="text-xs text-slate-500">
-                        Họ: <strong>{sp.family}</strong> • Sách Đỏ: <strong>{sp.redBookStatus}</strong>
-                      </p>
-                      <p className="text-sm text-slate-600 line-clamp-3 pt-1">{sp.morphology}</p>
+                    <h2 className="text-lg font-bold text-slate-900 leading-snug">{course.title}</h2>
+                    <div className="text-xs text-slate-500">
+                      {course.level} • {course.duration}
                     </div>
-
-                    <div className="pt-3 border-t border-stone-100 flex items-center justify-between text-xs font-bold text-emerald-700">
-                      <span>{sp.woodGroup}</span>
-                      <span className="flex items-center gap-1">
-                        Hồ sơ loài <ChevronRight className="w-4 h-4" />
-                      </span>
+                    <div className="space-y-2 pt-2">
+                      {course.topics.map((t, i) => (
+                        <div key={i} className="flex items-start gap-2 text-xs text-slate-700">
+                          <CheckCircle2 className="w-4 h-4 text-[#24a77e] shrink-0 mt-0.5" />
+                          <span>{t}</span>
+                        </div>
+                      ))}
                     </div>
                   </div>
+                  <a
+                    href={course.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full bg-[#24a77e] hover:bg-[#16654c] text-white font-bold text-xs sm:text-sm py-3 px-4 rounded-xl flex items-center justify-center gap-2 transition"
+                  >
+                    Vào học tại elearning.gis.vn
+                    <ExternalLink className="w-4 h-4" />
+                  </a>
                 </div>
               ))}
             </div>
@@ -1588,110 +852,12 @@ export default function App() {
         )}
 
         {/* ========================================== */}
-        {/* 5. ĐÀO TẠO & TÀI LIỆU HỌC TẬP LÂM NGHIỆP    */}
-        {/* ========================================== */}
-        {activeTab === 'elearning' && (
-          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10">
-            {/* Banner kết nối elearning.gis.vn */}
-            <div className="bg-gradient-to-r from-[#1B4332] via-[#2D6A4F] to-emerald-900 rounded-3xl p-8 sm:p-10 text-white shadow-xl relative overflow-hidden">
-              <div className="max-w-3xl space-y-4 relative z-10">
-                <div className="inline-flex items-center gap-2 bg-amber-400/20 text-amber-300 border border-amber-300/30 px-3.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider">
-                  <GraduationCap className="w-4 h-4" />
-                  Liên kết Đào tạo Chính thức
-                </div>
-                <h1 className="text-2xl sm:text-4xl font-extrabold leading-tight">
-                  Trung Tâm Lớp Học & Tài Liệu Học Tập Lâm Nghiệp Số (Elearning.gis.vn)
-                </h1>
-                <p className="text-emerald-100 text-sm sm:text-base leading-relaxed">
-                  Hệ thống bài giảng trực tuyến, tài liệu hướng dẫn kỹ thuật lâm sinh, điều tra kiểm kê rừng, sử dụng QGIS/ArcGIS và giải đoán ảnh viễn thám dành cho cán bộ lâm nghiệp, kiểm lâm và sinh viên ngành Lâm học - Quản lý tài nguyên rừng.
-                </p>
-                <div className="pt-2 flex flex-wrap gap-3">
-                  <a
-                    href="https://elearning.gis.vn/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm px-6 py-3.5 rounded-xl shadow-lg flex items-center gap-2 transition"
-                  >
-                    Vào Cổng Học Tập https://elearning.gis.vn/
-                    <ExternalLink className="w-4 h-4" />
-                  </a>
-                  <a
-                    href="https://gis.vn/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="bg-white/15 hover:bg-white/25 text-white font-semibold text-sm px-5 py-3.5 rounded-xl border border-white/20 flex items-center gap-2 transition"
-                  >
-                    Thư viện Giải pháp GIS.VN
-                    <ExternalLink className="w-4 h-4" />
-                  </a>
-                </div>
-              </div>
-            </div>
-
-            {/* Danh sách các khóa học chuyên đề */}
-            <div>
-              <h2 className="text-xl sm:text-2xl font-bold text-slate-900 mb-6">
-                Các Lớp Học Chuyên Đề Lâm Nghiệp & GIS Tiêu Biểu
-              </h2>
-              <div className="grid md:grid-cols-2 gap-6">
-                {ELEARNING_COURSES.map((course) => (
-                  <div
-                    key={course.id}
-                    className="bg-white rounded-2xl p-6 border border-stone-200 shadow-sm hover:shadow-lg transition flex flex-col justify-between space-y-5"
-                  >
-                    <div className="space-y-3">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-bold bg-emerald-100 text-emerald-800 px-3 py-1 rounded-full">
-                          {course.badge}
-                        </span>
-                        <span className="text-xs text-slate-500 font-medium">
-                          {course.duration} • {course.students}
-                        </span>
-                      </div>
-
-                      <h3 className="text-lg font-bold text-slate-900">{course.title}</h3>
-                      <p className="text-xs text-slate-500 font-medium">
-                        Đơn vị đào tạo: <strong className="text-slate-700">{course.instructor}</strong>
-                      </p>
-
-                      <div className="pt-2 space-y-1.5">
-                        <div className="text-xs font-bold text-slate-700">Nội dung trọng tâm:</div>
-                        {course.topics.map((tp, idx) => (
-                          <div key={idx} className="flex items-center gap-2 text-xs text-slate-600">
-                            <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                            <span>{tp}</span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-
-                    <div className="pt-4 border-t border-stone-100 flex items-center justify-between">
-                      <span className="text-xs font-semibold text-emerald-800">
-                        Trình độ: {course.level}
-                      </span>
-                      <a
-                        href={course.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="bg-[#1B4332] hover:bg-emerald-800 text-white text-xs font-bold px-4 py-2.5 rounded-xl flex items-center gap-1.5 transition"
-                      >
-                        Tham gia lớp học <ExternalLink className="w-3.5 h-3.5" />
-                      </a>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </section>
-        )}
-
-        {/* ========================================== */}
-        {/* 6. HỆ SINH THÁI ỨNG DỤNG LÂM NGHIỆP SỐ     */}
+        {/* 6. ỨNG DỤNG LÂM NGHIỆP (/ungdung)          */}
         {/* ========================================== */}
         {activeTab === 'apps' && (
-          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10">
-            <div className="bg-white rounded-3xl p-6 sm:p-8 border border-stone-200 shadow-sm space-y-4">
-              <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-800 bg-emerald-100 px-3 py-1 rounded-full">
+          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+            <div className="bg-white rounded-2xl p-6 sm:p-8 border border-slate-200 shadow-sm space-y-4">
+              <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#16654c] bg-[#24a77e]/15 px-3 py-1 rounded-full">
                 <Layers className="w-3.5 h-3.5" />
                 Kho Công cụ &amp; Ứng dụng Lâm Nghiệp • Bảo Vệ Rừng (BVR)
               </div>
@@ -1706,7 +872,7 @@ export default function App() {
                   href="https://baoverung.vercel.app/ung-dung-lam-nghiep"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-sm transition"
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#24a77e] hover:bg-[#16654c] text-white text-xs sm:text-sm font-bold shadow-sm transition"
                 >
                   <ExternalLink className="w-4 h-4" />
                   Kho Ứng dụng Lâm nghiệp (BVR)
@@ -1715,10 +881,10 @@ export default function App() {
                   href="https://baoverung.vercel.app/geogis"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs sm:text-sm font-bold shadow-sm transition"
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#0091ce] hover:bg-[#0073a3] text-white text-xs sm:text-sm font-bold shadow-sm transition"
                 >
                   <Compass className="w-4 h-4" />
-                  Mở Bản đồ GeoGIS
+                  Bản đồ GeoGIS
                 </a>
                 <a
                   href="https://play.google.com/store/apps/details?id=com.baoverung.app"
@@ -1726,7 +892,7 @@ export default function App() {
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold shadow-sm transition"
                 >
-                  <Download className="w-4 h-4 text-emerald-400" />
+                  <Download className="w-4 h-4 text-amber-300" />
                   Tải App Bảo Vệ Rừng (Google Play)
                 </a>
               </div>
@@ -1736,7 +902,7 @@ export default function App() {
               {FORESTRY_APPS.map((app) => (
                 <div
                   key={app.id}
-                  className="bg-white rounded-3xl border border-stone-200 shadow-sm hover:shadow-xl transition overflow-hidden flex flex-col justify-between"
+                  className="bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-lg transition overflow-hidden flex flex-col justify-between"
                 >
                   <div>
                     <div className={`bg-gradient-to-r ${app.color} p-6 text-white`}>
@@ -1744,7 +910,7 @@ export default function App() {
                         <span className="text-xs font-bold uppercase tracking-wider bg-white/20 px-3 py-1 rounded-full">
                           {app.tag}
                         </span>
-                        <span className="font-mono text-xs text-amber-300">{app.domain}</span>
+                        <span className="font-mono text-xs text-amber-200">{app.domain}</span>
                       </div>
                       <h2 className="text-xl font-bold mt-3">{app.name}</h2>
                     </div>
@@ -1757,7 +923,7 @@ export default function App() {
                         </div>
                         {app.features.map((ft, idx) => (
                           <div key={idx} className="flex items-start gap-2 text-xs sm:text-sm text-slate-700">
-                            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                            <CheckCircle2 className="w-4 h-4 text-[#24a77e] shrink-0 mt-0.5" />
                             <span>{ft}</span>
                           </div>
                         ))}
@@ -1770,10 +936,10 @@ export default function App() {
                       href={app.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="w-full bg-[#1B4332] hover:bg-emerald-800 text-white font-bold text-sm py-3.5 px-5 rounded-2xl flex items-center justify-center gap-2 shadow transition"
+                      className="w-full bg-[#16654c] hover:bg-[#24a77e] text-white font-bold text-sm py-3 px-5 rounded-xl flex items-center justify-center gap-2 shadow-sm transition"
                     >
-                      Khởi chạy {app.url}
-                      <ExternalLink className="w-4 h-4 text-amber-400" />
+                      Truy cập / Tải về ngay
+                      <ExternalLink className="w-4 h-4" />
                     </a>
                   </div>
                 </div>
@@ -1783,13 +949,11 @@ export default function App() {
         )}
       </main>
 
-      {/* ========================================== */}
-      {/* MODAL 1: XEM CHI TIẾT BÀI VIẾT / CHUYÊN ĐỀ */}
-      {/* ========================================== */}
+      {/* MODAL CHI TIẾT BÀI BÁO */}
       {selectedArticle && (
-        <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white rounded-3xl max-w-3xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-stone-200 animate-in fade-in zoom-in-95 duration-200">
-            <div className="relative h-64 sm:h-72">
+        <div className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-3xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-slate-200">
+            <div className="relative h-64">
               <img
                 src={selectedArticle.image}
                 alt={selectedArticle.title}
@@ -1797,418 +961,172 @@ export default function App() {
               />
               <button
                 onClick={() => setSelectedArticle(null)}
-                className="absolute top-4 right-4 bg-black/60 hover:bg-black text-white p-2 rounded-full transition"
+                className="absolute top-4 right-4 bg-slate-900/70 hover:bg-slate-900 text-white p-2 rounded-full"
               >
                 <X className="w-5 h-5" />
               </button>
-              <span className="absolute bottom-4 left-6 bg-[#1B4332] text-white text-xs font-bold px-3.5 py-1.5 rounded-full shadow">
-                {selectedArticle.category}
-              </span>
             </div>
-
-            <div className="p-6 sm:p-8 space-y-5">
+            <div className="p-6 sm:p-8 space-y-4">
               <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500">
-                <span className="font-semibold text-emerald-800">{selectedArticle.author}</span>
+                <span className="bg-[#24a77e]/15 text-[#16654c] font-bold px-2.5 py-1 rounded-lg">
+                  {selectedArticle.category}
+                </span>
+                <span>{selectedArticle.date}</span>
                 <span>•</span>
-                <span>Ngày đăng: {selectedArticle.date}</span>
-                <span>•</span>
-                <span>{selectedArticle.readTime}</span>
+                <span>{selectedArticle.author}</span>
               </div>
-
-              <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 leading-snug">
+              <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900">
                 {selectedArticle.title}
               </h2>
-
-              <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-sm font-medium text-emerald-950">
-                {selectedArticle.summary}
-              </div>
-
-              <div className="text-sm sm:text-base text-slate-700 leading-relaxed whitespace-pre-line space-y-4">
+              <div className="text-sm text-slate-700 leading-relaxed whitespace-pre-line">
                 {selectedArticle.content}
               </div>
-
-              <div className="pt-4 border-t border-stone-200 flex items-center justify-between">
-                <div className="flex flex-wrap gap-1.5">
-                  {selectedArticle.tags.map((t, i) => (
-                    <span
-                      key={i}
-                      className="text-xs bg-stone-100 text-slate-700 px-3 py-1 rounded-full font-medium"
-                    >
-                      #{t}
-                    </span>
-                  ))}
-                </div>
-                <button
-                  onClick={() => setSelectedArticle(null)}
-                  className="bg-stone-200 hover:bg-stone-300 text-slate-800 font-bold text-xs px-5 py-2.5 rounded-xl"
-                >
-                  Đóng bài viết
-                </button>
-              </div>
             </div>
           </div>
         </div>
       )}
 
-      {/* ========================================== */}
-      {/* MODAL 2: ĐĂNG BÀI BÁO ĐỊNH KỲ MỚI          */}
-      {/* ========================================== */}
+      {/* MODAL ĐĂNG BÀI VIẾT */}
       {showPublishModal && (
-        <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl border border-stone-200">
-            <div className="flex items-center justify-between pb-4 border-b border-stone-200">
-              <div className="flex items-center gap-2.5">
-                <PlusCircle className="w-6 h-6 text-emerald-700" />
-                <h3 className="text-lg sm:text-xl font-bold text-slate-900">
-                  Đăng Tải Bài Báo / Nghiên Cứu Định Kỳ Mới
-                </h3>
-              </div>
+        <div className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-4">
+          <form
+            onSubmit={handlePublishArticle}
+            className="bg-white rounded-3xl max-w-xl w-full p-6 shadow-2xl border border-slate-200 space-y-4"
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="font-bold text-lg text-slate-900">Đăng bài viết chuyên đề mới</h3>
               <button
+                type="button"
                 onClick={() => setShowPublishModal(false)}
-                className="p-2 rounded-full hover:bg-stone-100 text-slate-500"
+                className="p-1.5 rounded-xl hover:bg-slate-100"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
-
-            <form onSubmit={handlePublishArticle} className="space-y-4 mt-5">
-              <div>
-                <label className="block text-xs font-bold uppercase text-slate-700 mb-1">
-                  Tiêu đề bài báo / chuyên đề *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={newPost.title}
-                  onChange={(e) => setNewPost({ ...newPost, title: e.target.value })}
-                  placeholder="VD: Ứng dụng ảnh vệ tinh Sentinel-2 giám sát rừng ngập mặn..."
-                  className="w-full px-4 py-2.5 rounded-xl border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
-                />
-              </div>
-
-              <div className="grid sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-bold uppercase text-slate-700 mb-1">
-                    Chuyên mục nguồn tin
-                  </label>
-                  <select
-                    value={newPost.category}
-                    onChange={(e) => setNewPost({ ...newPost, category: e.target.value })}
-                    className="w-full px-4 py-2.5 rounded-xl border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
-                  >
-                    <option value="Góc Chuyên Gia (Định kỳ)">Góc Chuyên Gia (Định kỳ)</option>
-                    <option value="Cục Lâm nghiệp - Kiểm lâm">Cục Lâm nghiệp - Kiểm lâm</option>
-                    <option value="Bộ NN&MT">Bộ Nông nghiệp và Môi trường</option>
-                    <option value="Báo chí Lâm nghiệp">Báo chí Lâm nghiệp</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold uppercase text-slate-700 mb-1">
-                    Tác giả / Nhóm chuyên gia
-                  </label>
-                  <input
-                    type="text"
-                    value={newPost.author}
-                    onChange={(e) => setNewPost({ ...newPost, author: e.target.value })}
-                    placeholder="VD: KS. Nguyễn Văn A - Nhóm Lâm sinh"
-                    className="w-full px-4 py-2.5 rounded-xl border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold uppercase text-slate-700 mb-1">
-                  Tóm tắt ngắn
-                </label>
-                <input
-                  type="text"
-                  value={newPost.summary}
-                  onChange={(e) => setNewPost({ ...newPost, summary: e.target.value })}
-                  placeholder="Tóm tắt nội dung chính trong 1-2 câu..."
-                  className="w-full px-4 py-2.5 rounded-xl border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold uppercase text-slate-700 mb-1">
-                  Nội dung chi tiết bài viết *
-                </label>
-                <textarea
-                  rows={5}
-                  required
-                  value={newPost.content}
-                  onChange={(e) => setNewPost({ ...newPost, content: e.target.value })}
-                  placeholder="Nhập nội dung chuyên môn, số liệu điều tra rừng, căn cứ pháp lý..."
-                  className="w-full px-4 py-2.5 rounded-xl border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold uppercase text-slate-700 mb-1">
-                  Từ khóa (Cách nhau bằng dấu phẩy)
-                </label>
-                <input
-                  type="text"
-                  value={newPost.tags}
-                  onChange={(e) => setNewPost({ ...newPost, tags: e.target.value })}
-                  placeholder="Lâm sinh, GeoGIS, Đất rừng, Dược liệu"
-                  className="w-full px-4 py-2.5 rounded-xl border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
-                />
-              </div>
-
-              <div className="pt-3 flex items-center justify-end gap-3">
-                <button
-                  type="button"
-                  onClick={() => setShowPublishModal(false)}
-                  className="px-5 py-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-slate-700 text-sm font-semibold"
-                >
-                  Hủy
-                </button>
-                <button
-                  type="submit"
-                  className="px-6 py-2.5 rounded-xl bg-[#1B4332] hover:bg-emerald-800 text-white text-sm font-bold shadow-md"
-                >
-                  Đăng tải lên Hệ thống
-                </button>
-              </div>
-            </form>
-          </div>
+            <input
+              type="text"
+              required
+              placeholder="Tiêu đề bài viết..."
+              value={newPost.title}
+              onChange={(e) => setNewPost({ ...newPost, title: e.target.value })}
+              className="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl"
+            />
+            <input
+              type="text"
+              placeholder="Tác giả / Đơn vị..."
+              value={newPost.author}
+              onChange={(e) => setNewPost({ ...newPost, author: e.target.value })}
+              className="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl"
+            />
+            <textarea
+              rows={5}
+              required
+              placeholder="Nội dung chi tiết..."
+              value={newPost.content}
+              onChange={(e) => setNewPost({ ...newPost, content: e.target.value })}
+              className="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl"
+            />
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setShowPublishModal(false)}
+                className="px-4 py-2 text-sm text-slate-600 rounded-xl hover:bg-slate-100"
+              >
+                Hủy
+              </button>
+              <button
+                type="submit"
+                className="px-5 py-2 text-sm font-bold bg-[#24a77e] hover:bg-[#16654c] text-white rounded-xl"
+              >
+                Xuất bản
+              </button>
+            </div>
+          </form>
         </div>
       )}
 
-      {/* ========================================== */}
-      {/* MODAL 3: CHI TIẾT VĂN BẢN PHÁP LUẬT        */}
-      {/* ========================================== */}
-      {selectedLegalDoc && (
-        <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl border border-stone-200 space-y-5">
-            <div className="flex items-start justify-between gap-4 border-b border-stone-200 pb-4">
-              <div className="space-y-1.5">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-xs font-bold bg-[#1B4332] text-white px-3 py-1 rounded-md">
-                    {selectedLegalDoc.code}
-                  </span>
-                  {renderLegalStatusBadge(selectedLegalDoc.status)}
-                </div>
-                <h3 className="text-lg sm:text-xl font-bold text-slate-900">
-                  {selectedLegalDoc.title}
-                </h3>
-              </div>
-              <button
-                onClick={() => setSelectedLegalDoc(null)}
-                className="p-2 rounded-full hover:bg-stone-100 text-slate-500"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="grid sm:grid-cols-2 gap-3 bg-stone-50 p-4 rounded-2xl border border-stone-200 text-xs">
-              <div>
-                <span className="text-slate-500">Cơ quan ban hành:</span>
-                <div className="font-bold text-slate-900 mt-0.5">{selectedLegalDoc.issuer}</div>
-              </div>
-              <div>
-                <span className="text-slate-500">Phân loại văn bản:</span>
-                <div className="font-bold text-slate-900 mt-0.5">{selectedLegalDoc.type}</div>
-              </div>
-              <div>
-                <span className="text-slate-500">Ngày ban hành:</span>
-                <div className="font-bold text-slate-900 mt-0.5">{selectedLegalDoc.issueDate}</div>
-              </div>
-              <div>
-                <span className="text-slate-500">Ngày có hiệu lực:</span>
-                <div className="font-bold text-emerald-800 mt-0.5">
-                  {selectedLegalDoc.effectiveDate}
-                </div>
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <div className="text-xs font-bold uppercase text-slate-500">Nội dung trọng tâm:</div>
-              <p className="text-sm text-slate-700 leading-relaxed">{selectedLegalDoc.summary}</p>
-            </div>
-
-            <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-950 space-y-1">
-              <div className="font-bold flex items-center gap-1.5 text-emerald-800">
-                <CheckCircle2 className="w-4 h-4" />
-                Kết quả đối chiếu hiệu lực tại Cổng VBPL Quốc gia (vbpl.vn):
-              </div>
-              <p>{selectedLegalDoc.verificationNote}</p>
-            </div>
-
-            <div className="pt-2 flex flex-wrap items-center justify-end gap-3">
-              <a
-                href={selectedLegalDoc.vbplUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="bg-[#1B4332] hover:bg-emerald-800 text-white font-bold text-xs sm:text-sm px-5 py-2.5 rounded-xl flex items-center gap-2"
-              >
-                Mở văn bản gốc trên vbpl.vn <ExternalLink className="w-4 h-4" />
-              </a>
-              <button
-                onClick={() => setSelectedLegalDoc(null)}
-                className="bg-stone-200 hover:bg-stone-300 text-slate-800 font-semibold text-xs sm:text-sm px-5 py-2.5 rounded-xl"
-              >
-                Đóng
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ========================================== */}
-      {/* MODAL 4: HỒ SƠ CHI TIẾT LOÀI ĐỘNG THỰC VẬT */}
-      {/* ========================================== */}
-      {selectedSpecies && (
-        <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white rounded-3xl max-w-2xl w-full overflow-hidden shadow-2xl border border-stone-200">
-            <div className="relative h-60">
-              <img
-                src={selectedSpecies.image}
-                alt={selectedSpecies.vietnameseName}
-                className="w-full h-full object-cover"
-              />
-              <button
-                onClick={() => setSelectedSpecies(null)}
-                className="absolute top-4 right-4 bg-black/60 hover:bg-black text-white p-2 rounded-full"
-              >
-                <X className="w-5 h-5" />
-              </button>
-              <span className="absolute bottom-4 left-6 bg-amber-500 text-slate-950 text-xs font-bold px-3.5 py-1.5 rounded-full shadow">
-                {selectedSpecies.conservationGroup}
-              </span>
-            </div>
-
-            <div className="p-6 sm:p-8 space-y-4">
-              <div>
-                <span className="text-xs font-bold uppercase text-emerald-700">
-                  {selectedSpecies.kingdom} • {selectedSpecies.family}
-                </span>
-                <h3 className="text-2xl font-extrabold text-slate-900 mt-1">
-                  {selectedSpecies.vietnameseName}
-                </h3>
-                <p className="text-sm italic text-emerald-800 font-medium">
-                  Danh pháp khoa học: {selectedSpecies.scientificName}
-                </p>
-              </div>
-
-              <div className="grid sm:grid-cols-2 gap-3 bg-stone-50 p-4 rounded-2xl border border-stone-200 text-xs">
-                <div>
-                  <span className="text-slate-500">Tình trạng Sách Đỏ / IUCN:</span>
-                  <div className="font-bold text-rose-700 mt-0.5">
-                    {selectedSpecies.redBookStatus}
-                  </div>
-                </div>
-                <div>
-                  <span className="text-slate-500">Phân nhóm lâm sản / Giá trị:</span>
-                  <div className="font-bold text-slate-900 mt-0.5">{selectedSpecies.woodGroup}</div>
-                </div>
-              </div>
-
-              <div className="space-y-2 text-sm">
-                <div className="font-bold text-slate-900">Đặc điểm nhận dạng & Sinh thái:</div>
-                <p className="text-slate-700 leading-relaxed">{selectedSpecies.morphology}</p>
-                <div className="font-bold text-slate-900 pt-2">Khu vực phân bố & Lập địa:</div>
-                <p className="text-slate-700 leading-relaxed">{selectedSpecies.habitat}</p>
-              </div>
-
-              <div className="pt-3 flex justify-end">
-                <button
-                  onClick={() => setSelectedSpecies(null)}
-                  className="bg-[#1B4332] hover:bg-emerald-800 text-white font-bold text-xs sm:text-sm px-6 py-2.5 rounded-xl"
-                >
-                  Đóng hồ sơ loài
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ========================================== */}
-      {/* CHÂN TRANG (FOOTER CHUYÊN NGÀNH)           */}
-      {/* ========================================== */}
-      <footer className="bg-[#0F291E] text-emerald-100/90 border-t border-emerald-900 mt-16">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-          <div className="grid md:grid-cols-2 lg:grid-cols-12 gap-8 pb-10 border-b border-emerald-800/80">
-            <div className="lg:col-span-5 space-y-4">
+      {/* FOOTER CHUẨN CỔNG THÔNG TIN */}
+      <footer className="bg-[#16654c] text-emerald-50 border-t border-[#11503c] mt-12">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-8 pb-8 border-b border-white/15">
+            <div className="lg:col-span-5 space-y-3">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-emerald-600 flex items-center justify-center text-white">
-                  <Trees className="w-6 h-6" />
+                <div className="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center">
+                  <Trees className="w-6 h-6 text-white" />
                 </div>
                 <div>
-                  <div className="font-bold text-white text-lg">
-                    CỔNG THÔNG TIN LÂM NGHIỆP & GEOGIS
-                  </div>
-                  <div className="text-xs text-emerald-300">
-                    Hệ sinh thái Pháp lý, Đa dạng sinh học & Bản đồ số Lâm nghiệp
-                  </div>
+                  <div className="font-bold text-base text-white">CỔNG THÔNG TIN LÂM NGHIỆP VIỆT NAM</div>
+                  <div className="text-xs text-emerald-200">Khoa học Lâm nghiệp • Văn bản • Thực vật &amp; GIS</div>
                 </div>
               </div>
-              <p className="text-xs sm:text-sm text-emerald-200/80 leading-relaxed">
-                Cổng thông tin tích hợp phục vụ tra cứu văn bản quy phạm pháp luật Lâm nghiệp & Đất rừng (đối chiếu hiệu lực trực tiếp với CSDL Quốc gia vbpl.vn và Văn bản hợp nhất Bộ Nông nghiệp & Môi trường), cập nhật tin tức từ Cục Lâm nghiệp - Kiểm lâm và kết nối hệ thống ứng dụng WebGIS.
+              <p className="text-xs sm:text-sm text-emerald-100/85 leading-relaxed">
+                Hệ thống tra cứu văn bản hiệu lực, lập báo cáo chuyên đề Word/PDF, nhận diện cây rừng từ tài liệu chuyên ngành và kết nối công cụ Bảo Vệ Rừng.
               </p>
+              <div className="flex flex-wrap items-center gap-4 text-xs text-emerald-100 pt-1">
+                <span className="flex items-center gap-1.5">
+                  <Phone className="w-3.5 h-3.5 text-amber-300" />
+                  0983.407.464
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <Mail className="w-3.5 h-3.5 text-amber-300" />
+                  lienhe@gis.vn
+                </span>
+              </div>
             </div>
 
             <div className="lg:col-span-3 space-y-2.5">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-amber-400">
-                Các Phân Hệ Chính
+              <h4 className="text-xs font-bold uppercase tracking-wider text-amber-300">
+                Điều Hướng Phân Hệ
               </h4>
               <ul className="space-y-2 text-xs sm:text-sm">
                 <li>
-                  <button onClick={() => setActiveTab('news')} className="hover:text-white">
-                    • Tin tức Cục Lâm nghiệp - Kiểm lâm & Bộ NN&MT
+                  <button onClick={() => navigateTo('news')} className="hover:text-amber-200">
+                    • Tin tức &amp; Chuyên đề (/tintuc)
                   </button>
                 </li>
                 <li>
-                  <button onClick={() => setActiveTab('notebook')} className="hover:text-white">
-                    • Tra cứu văn bản &amp; Xuất báo cáo Word/PDF
+                  <button onClick={() => navigateTo('notebook')} className="hover:text-amber-200">
+                    • Tra cứu văn bản (/tracuu)
                   </button>
                 </li>
                 <li>
-                  <button onClick={() => setActiveTab('apps')} className="hover:text-white">
-                    • Ứng dụng Lâm nghiệp &amp; GeoGIS
+                  <button onClick={() => navigateTo('species')} className="hover:text-amber-200">
+                    • Tra cứu cây rừng (/cayrung)
                   </button>
                 </li>
                 <li>
-                  <button onClick={() => setActiveTab('species')} className="hover:text-white">
-                    • Tra cứu Động - Thực vật rừng (NĐ 84/2021)
-                  </button>
-                </li>
-                <li>
-                  <button onClick={() => setActiveTab('elearning')} className="hover:text-white">
-                    • Lớp học & Tài liệu Lâm nghiệp (E-Learning)
+                  <button onClick={() => navigateTo('apps')} className="hover:text-amber-200">
+                    • Ứng dụng Lâm nghiệp (/ungdung)
                   </button>
                 </li>
               </ul>
             </div>
 
             <div className="lg:col-span-4 space-y-2.5">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-amber-400">
-                Liên Kết Ứng Dụng Lâm Nghiệp Số
+              <h4 className="text-xs font-bold uppercase tracking-wider text-amber-300">
+                Liên Kết Ứng Dụng Lâm Nghiệp
               </h4>
               <ul className="space-y-2 text-xs sm:text-sm">
                 <li>
                   <a
-                    href="https://baoverung.vercel.app/"
+                    href="https://play.google.com/store/apps/details?id=com.baoverung.app"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="hover:text-amber-300 flex items-center gap-1.5"
+                    className="hover:text-amber-200 flex items-center gap-1.5"
                   >
-                    <ExternalLink className="w-3.5 h-3.5 text-amber-400" />
-                    Ứng dụng Bảo vệ rừng: https://baoverung.vercel.app/
+                    <ExternalLink className="w-3.5 h-3.5 text-amber-300" />
+                    App Bảo Vệ Rừng (Google Play)
                   </a>
                 </li>
                 <li>
                   <a
-                    href="https://baoverung.vercel.app/geogis"
+                    href="https://baoverung.vercel.app/ung-dung-lam-nghiep"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="hover:text-amber-300 flex items-center gap-1.5"
+                    className="hover:text-amber-200 flex items-center gap-1.5"
                   >
-                    <ExternalLink className="w-3.5 h-3.5 text-amber-400" />
-                    Bản đồ Lâm nghiệp GeoGIS: https://baoverung.vercel.app/geogis
+                    <ExternalLink className="w-3.5 h-3.5 text-amber-300" />
+                    Kho công cụ MapBasic &amp; BVR
                   </a>
                 </li>
                 <li>
@@ -2216,50 +1134,19 @@ export default function App() {
                     href="https://elearning.gis.vn/"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="hover:text-amber-300 flex items-center gap-1.5"
+                    className="hover:text-amber-200 flex items-center gap-1.5"
                   >
-                    <ExternalLink className="w-3.5 h-3.5 text-amber-400" />
-                    Đào tạo trực tuyến: https://elearning.gis.vn/
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="https://gis.vn/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="hover:text-amber-300 flex items-center gap-1.5"
-                  >
-                    <ExternalLink className="w-3.5 h-3.5 text-amber-400" />
-                    Cổng Địa không gian Việt Nam: https://gis.vn/
+                    <ExternalLink className="w-3.5 h-3.5 text-amber-300" />
+                    Đào tạo trực tuyến elearning.gis.vn
                   </a>
                 </li>
               </ul>
             </div>
           </div>
 
-          <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-emerald-300/80">
-            <div>
-              © {new Date().getFullYear()} Cổng Thông Tin Lâm Nghiệp & Địa Không Gian Số. Phát triển kết nối hệ sinh thái GIS.VN & Bảo Vệ Rừng.
-            </div>
-            <div className="flex items-center gap-4">
-              <a
-                href="https://vbpl.vn/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hover:text-white"
-              >
-                CSDL Quốc gia VBPL.VN
-              </a>
-              <span>•</span>
-              <a
-                href="https://gis.vn/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hover:text-white"
-              >
-                GIS.VN
-              </a>
-            </div>
+          <div className="pt-6 text-xs text-emerald-200/80 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div>© {new Date().getFullYear()} Cổng Thông Tin Lâm Nghiệp Việt Nam • GIS.VN &amp; Bảo Vệ Rừng.</div>
+            <div>Chuẩn hóa dữ liệu Văn bản &amp; Thực vật Rừng</div>
           </div>
         </div>
       </footer>
