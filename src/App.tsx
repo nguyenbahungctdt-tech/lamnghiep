@@ -475,16 +475,6 @@ export default function App() {
               Cộng đồng Facebook GIS Lâm nghiệp
             </a>
           </div>
-          <div className="flex items-center gap-3 text-emerald-100">
-            <a
-              href="https://vnforest.gov.vn/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hover:text-amber-200 transition font-medium"
-            >
-              Cổng Cục Lâm nghiệp &amp; Kiểm lâm
-            </a>
-          </div>
         </div>
       </div>
 

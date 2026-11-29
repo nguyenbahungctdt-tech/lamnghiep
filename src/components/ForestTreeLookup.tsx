@@ -199,10 +199,14 @@ export default function ForestTreeLookup({
   const [animalGroupFilter, setAnimalGroupFilter] = useState('Tất cả');
   const [selectedAnimal, setSelectedAnimal] = useState<ForestAnimalSpecies | null>(null);
 
-  // Nhận diện ảnh
-  const [uploadedImage, setUploadedImage] = useState<string | null>(null);
-  const [uploadedFileName, setUploadedFileName] = useState('');
-  const [imageAnalysis, setImageAnalysis] = useState<ImageAnalysis | null>(null);
+  // Nhận diện nhiều ảnh (tối đa 6 ảnh: lá, vỏ, hoa, quả, toàn cây...)
+  interface UploadedSample {
+    id: string;
+    name: string;
+    dataUrl: string;
+    analysis: ImageAnalysis;
+  }
+  const [uploadedSamples, setUploadedSamples] = useState<UploadedSample[]>([]);
   const [selectedTraits, setSelectedTraits] = useState<string[]>([]);
   const [selectedAnimalClass, setSelectedAnimalClass] = useState('');
   const [extraHint, setExtraHint] = useState('');
@@ -461,17 +465,26 @@ export default function ForestTreeLookup({
   };
 
   const runIdentification = async (
-    imgDataUrl: string,
-    fileName: string,
-    analysis: ImageAnalysis,
+    samples: { id: string; name: string; dataUrl: string; analysis: ImageAnalysis }[],
     traits: string[],
     animalClass: string,
     hint: string
   ) => {
+    if (samples.length === 0) return;
     setIsIdentifying(true);
     setIdentifyError(null);
     setTop3Matches([]);
     setTop3Animals([]);
+
+    const combinedFileName = samples.map((s) => s.name).join(' ');
+    const combinedAnalysis: ImageAnalysis = {
+      greenRatio: Math.max(...samples.map((s) => s.analysis.greenRatio)),
+      brownGrayRatio: Math.max(...samples.map((s) => s.analysis.brownGrayRatio)),
+      warmFlowerRatio: Math.max(...samples.map((s) => s.analysis.warmFlowerRatio)),
+      brightRatio: Math.max(...samples.map((s) => s.analysis.brightRatio)),
+      inferredPart: Array.from(new Set(samples.map((s) => s.analysis.inferredPart))).join(' + '),
+      summary: `Tổng hợp ${samples.length} ảnh mẫu`
+    };
 
     let apiKey = '';
     try {
@@ -482,20 +495,23 @@ export default function ForestTreeLookup({
 
     if (apiKey.trim()) {
       try {
-        const base64 = imgDataUrl.split(',')[1];
-        const mimeMatch = imgDataUrl.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,/);
-        const mimeType = mimeMatch ? mimeMatch[1] : 'image/jpeg';
+        const imageParts = samples.map((s) => {
+          const base64 = s.dataUrl.split(',')[1];
+          const mimeMatch = s.dataUrl.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,/);
+          const mimeType = mimeMatch ? mimeMatch[1] : 'image/jpeg';
+          return { inlineData: { mimeType, data: base64 } };
+        });
 
         const prompt =
           kingdomMode === 'plant'
-            ? `Bạn là chuyên gia Thực vật học Lâm nghiệp Việt Nam. Quan sát ảnh tải lên (gợi ý: "${hint}", đặc điểm: "${traits.join(', ')}").
-1. Xác định ảnh có phải thực vật/cây rừng hay không. Nếu KHÔNG phải thực vật hoặc quá mờ, trả về "isValid": false.
-2. Nếu đúng, nhận định tối đa 3 loài thực vật gần chính xác nhất (độ tin cậy >= 45%).
+            ? `Bạn là chuyên gia Thực vật học Lâm nghiệp Việt Nam. Hãy quan sát đồng thời TẤT CẢ ${samples.length} ảnh tải lên (có thể gồm lá, vỏ thân, hoa, quả, tán cây của cùng một loài; gợi ý: "${hint}", đặc điểm chọn: "${traits.join(', ')}").
+1. Xác định các ảnh có phải thực vật/cây rừng hay không. Nếu KHÔNG phải thực vật hoặc quá mờ, trả về "isValid": false.
+2. Tổng hợp đặc điểm từ tất cả các ảnh để nhận định tối đa 3 loài thực vật gần chính xác nhất (độ tin cậy >= 55%).
 Trả về JSON thuần:
 {"isValid": true, "errorReason": "", "candidates": [{"vietnameseName": "...", "scientificName": "...", "family": "...", "confidence": 88, "visualReason": "..."}]}`
-            : `Bạn là chuyên gia Động vật học Rừng & Bảo tồn Việt Nam. Quan sát ảnh tải lên (gợi ý: "${hint}", lớp chọn: "${animalClass}").
+            : `Bạn là chuyên gia Động vật học Rừng & Bảo tồn Việt Nam. Hãy quan sát đồng thời TẤT CẢ ${samples.length} ảnh tải lên (nhiều góc độ của cùng một loài; gợi ý: "${hint}", lớp chọn: "${animalClass}").
 1. Xác định ảnh có phải động vật hoang dã / thú / chim / bò sát / lưỡng cư / cá / côn trùng hay không. Nếu KHÔNG phải động vật hoặc quá mờ, trả về "isValid": false.
-2. Nếu đúng, nhận định tối đa 3 loài động vật gần chính xác nhất (độ tin cậy >= 45%).
+2. Tổng hợp đặc điểm từ tất cả các ảnh để nhận định tối đa 3 loài động vật gần chính xác nhất (độ tin cậy >= 55%).
 Trả về JSON thuần:
 {"isValid": true, "errorReason": "", "candidates": [{"vietnameseName": "...", "scientificName": "...", "group": "...", "confidence": 88, "visualReason": "..."}]}`;
 
@@ -507,7 +523,7 @@ Trả về JSON thuần:
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-              contents: [{ parts: [{ text: prompt }, { inlineData: { mimeType, data: base64 } }] }],
+              contents: [{ parts: [{ text: prompt }, ...imageParts] }],
               generationConfig: { temperature: 0.1 }
             })
           }
@@ -619,11 +635,22 @@ Trả về JSON thuần:
     }
 
     if (kingdomMode === 'plant' && plantKb) {
-      const { matches, error } = scorePlantsLocallyTop3(plantKb.species, analysis, fileName, traits, hint);
+      const { matches, error } = scorePlantsLocallyTop3(
+        plantKb.species,
+        combinedAnalysis,
+        combinedFileName,
+        traits,
+        hint
+      );
       setTop3Matches(matches);
       setIdentifyError(error);
     } else if (kingdomMode === 'animal' && animalKb) {
-      const { matches, error } = scoreAnimalsLocallyTop3(animalKb.species, fileName, animalClass, hint);
+      const { matches, error } = scoreAnimalsLocallyTop3(
+        animalKb.species,
+        combinedFileName,
+        animalClass,
+        hint
+      );
       setTop3Animals(matches);
       setIdentifyError(error);
     }
@@ -631,21 +658,56 @@ Trả về JSON thuần:
     setIsIdentifying(false);
   };
 
-  const handleImageUpload = async (file: File) => {
-    if (!file.type.startsWith('image/')) {
+  const readFileAsDataUrl = (file: File): Promise<string> =>
+    new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = (e) => resolve(String(e.target?.result || ''));
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+
+  const handleImagesUpload = async (fileList: FileList | File[]) => {
+    const validFiles = Array.from(fileList).filter((f) => f.type.startsWith('image/'));
+    if (validFiles.length === 0) {
       onTriggerToast?.('Vui lòng chọn tệp hình ảnh (.jpg, .png, .webp).');
       return;
     }
-    setUploadedFileName(file.name);
-    const reader = new FileReader();
-    reader.onload = async (e) => {
-      const dataUrl = e.target?.result as string;
-      setUploadedImage(dataUrl);
-      const analysis = await analyzeImageOnCanvas(dataUrl);
-      setImageAnalysis(analysis);
-      await runIdentification(dataUrl, file.name, analysis, selectedTraits, selectedAnimalClass, extraHint);
-    };
-    reader.readAsDataURL(file);
+
+    const remainingSlots = Math.max(0, 6 - uploadedSamples.length);
+    if (remainingSlots === 0) {
+      onTriggerToast?.('Đã đạt tối đa 6 ảnh mẫu. Hãy xóa bớt ảnh cũ nếu muốn thêm.');
+      return;
+    }
+
+    const toAdd = validFiles.slice(0, remainingSlots);
+    const newSamples = await Promise.all(
+      toAdd.map(async (file) => {
+        const dataUrl = await readFileAsDataUrl(file);
+        const analysis = await analyzeImageOnCanvas(dataUrl);
+        return {
+          id: `img-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          name: file.name,
+          dataUrl,
+          analysis
+        };
+      })
+    );
+
+    const nextSamples = [...uploadedSamples, ...newSamples];
+    setUploadedSamples(nextSamples);
+    await runIdentification(nextSamples, selectedTraits, selectedAnimalClass, extraHint);
+  };
+
+  const removeSample = async (id: string) => {
+    const nextSamples = uploadedSamples.filter((s) => s.id !== id);
+    setUploadedSamples(nextSamples);
+    if (nextSamples.length === 0) {
+      setTop3Matches([]);
+      setTop3Animals([]);
+      setIdentifyError(null);
+    } else {
+      await runIdentification(nextSamples, selectedTraits, selectedAnimalClass, extraHint);
+    }
   };
 
   if (loading) {
@@ -770,10 +832,13 @@ Trả về JSON thuần:
               ref={fileInputRef}
               type="file"
               accept="image/*"
+              multiple
               className="hidden"
               onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) handleImageUpload(file);
+                if (e.target.files && e.target.files.length > 0) {
+                  handleImagesUpload(e.target.files);
+                  e.target.value = '';
+                }
               }}
             />
 
@@ -782,40 +847,88 @@ Trả về JSON thuần:
               onDragOver={(e) => e.preventDefault()}
               onDrop={(e) => {
                 e.preventDefault();
-                const file = e.dataTransfer.files?.[0];
-                if (file) handleImageUpload(file);
+                if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+                  handleImagesUpload(e.dataTransfer.files);
+                }
               }}
-              className="border-2 border-dashed border-emerald-300 hover:border-[#24a77e] bg-emerald-50/30 hover:bg-emerald-50 rounded-2xl p-5 text-center cursor-pointer transition"
+              className="border-2 border-dashed border-emerald-300 hover:border-[#24a77e] bg-emerald-50/30 hover:bg-emerald-50 rounded-2xl p-4 text-center cursor-pointer transition"
             >
-              {uploadedImage ? (
-                <div className="space-y-3">
-                  <img
-                    src={uploadedImage}
-                    alt="Ảnh mẫu sinh vật"
-                    className="max-h-56 mx-auto rounded-xl object-contain shadow-sm"
-                  />
-                  <div className="text-xs text-slate-600 font-medium">
-                    {uploadedFileName} • <span className="text-[#24a77e] underline">Chọn ảnh khác</span>
+              {uploadedSamples.length > 0 ? (
+                <div className="space-y-3" onClick={(e) => e.stopPropagation()}>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                    {uploadedSamples.map((sample, idx) => (
+                      <div
+                        key={sample.id}
+                        className="relative group rounded-xl overflow-hidden border border-slate-200 bg-white shadow-sm"
+                      >
+                        <img
+                          src={sample.dataUrl}
+                          alt={sample.name}
+                          className="w-full h-24 object-cover"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => removeSample(sample.id)}
+                          className="absolute top-1 right-1 bg-slate-900/75 hover:bg-rose-600 text-white p-1 rounded-full"
+                          title="Xóa ảnh này"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                        <div className="px-1.5 py-1 text-[10px] font-semibold text-slate-700 truncate bg-slate-50">
+                          Ảnh {idx + 1}: {sample.analysis.inferredPart}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
+                    <span className="text-slate-600 font-medium">
+                      Đã tải <strong>{uploadedSamples.length}/6</strong> ảnh mẫu
+                    </span>
+                    <div className="flex items-center gap-2">
+                      {uploadedSamples.length < 6 && (
+                        <button
+                          type="button"
+                          onClick={() => fileInputRef.current?.click()}
+                          className="px-3 py-1 rounded-lg bg-[#24a77e] hover:bg-[#16654c] text-white font-semibold"
+                        >
+                          + Thêm ảnh
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setUploadedSamples([]);
+                          setTop3Matches([]);
+                          setTop3Animals([]);
+                          setIdentifyError(null);
+                        }}
+                        className="px-2.5 py-1 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold"
+                      >
+                        Xóa hết
+                      </button>
+                    </div>
                   </div>
                 </div>
               ) : (
                 <div className="py-6 space-y-2">
                   <Upload className="w-10 h-10 text-[#24a77e] mx-auto" />
                   <div className="font-bold text-sm text-slate-800">
-                    Tải ảnh {kingdomMode === 'plant' ? 'cây rừng (lá, vỏ, hoa, quả)' : 'động vật rừng'} lên hoặc kéo thả
+                    Tải 1 hoặc nhiều ảnh {kingdomMode === 'plant' ? 'cây rừng (lá, vỏ, hoa, quả)' : 'động vật rừng'}
                   </div>
-                  <p className="text-xs text-slate-500">Hỗ trợ JPG, PNG, WEBP</p>
+                  <p className="text-xs text-slate-500">
+                    Chọn tối đa 6 ảnh cùng lúc (JPG, PNG, WEBP) để tăng độ chính xác nhận diện
+                  </p>
                 </div>
               )}
             </div>
 
-            {imageAnalysis && (
+            {uploadedSamples.length > 0 && (
               <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs space-y-1">
                 <div className="font-bold text-slate-800 flex items-center gap-1.5">
                   <ImageIcon className="w-3.5 h-3.5 text-[#24a77e]" />
-                  Phân tích sắc thái ảnh: {imageAnalysis.inferredPart}
+                  Tổng hợp {uploadedSamples.length} ảnh:{' '}
+                  {Array.from(new Set(uploadedSamples.map((s) => s.analysis.inferredPart))).join(' • ')}
                 </div>
-                <div className="text-slate-600">{imageAnalysis.summary}</div>
               </div>
             )}
 
@@ -881,15 +994,13 @@ Trả về JSON thuần:
                   }
                   className="flex-1 px-3 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#24a77e]"
                 />
-                {uploadedImage && imageAnalysis && (
+                {uploadedSamples.length > 0 && (
                   <button
                     type="button"
                     disabled={isIdentifying}
                     onClick={() =>
                       runIdentification(
-                        uploadedImage,
-                        uploadedFileName,
-                        imageAnalysis,
+                        uploadedSamples,
                         selectedTraits,
                         selectedAnimalClass,
                         extraHint
