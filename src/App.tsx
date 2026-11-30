@@ -494,13 +494,13 @@ export default function App() {
             </div>
             <div>
               <div className="text-[11px] font-bold uppercase tracking-widest text-[#24a77e]">
-                Cổng Thông Tin Khoa Học &amp; Nghiệp Vụ
+                Lâm nghiệp • Bảo vệ rừng • Địa không gian số
               </div>
               <div className="font-extrabold text-lg sm:text-2xl tracking-tight text-slate-900">
-                LÂM NGHIỆP VIỆT NAM &amp; BẢO VỆ RỪNG
+                THÔNG TIN LÂM NGHIỆP - GIS.VN
               </div>
               <div className="text-xs text-slate-500 hidden sm:block">
-                Tra cứu văn bản hiệu lực • Nhận diện thực vật rừng • Công cụ GIS &amp; MapBasic
+                Văn bản Lâm nghiệp • Thực vật &amp; Động vật rừng • Tra cứu XLVPHC • Công cụ Bảo vệ rừng &amp; WebGIS
               </div>
             </div>
           </div>
@@ -847,7 +847,7 @@ export default function App() {
               <div>
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-xs font-bold uppercase tracking-wider text-[#24a77e]">
-                    Cổng Tin Tức Chuyên Ngành
+                    Thông tin Lâm nghiệp - Gis.vn • Tin tức &amp; Chuyên đề
                   </span>
                   {autoUpdatedAt && (
                     <span className="text-[11px] bg-emerald-50 text-[#16654c] border border-emerald-200 px-2.5 py-0.5 rounded-full font-semibold">
@@ -1173,12 +1173,12 @@ export default function App() {
                   <Trees className="w-6 h-6 text-white" />
                 </div>
                 <div>
-                  <div className="font-bold text-base text-white">CỔNG THÔNG TIN LÂM NGHIỆP VIỆT NAM</div>
-                  <div className="text-xs text-emerald-200">Khoa học Lâm nghiệp • Văn bản • Thực vật &amp; GIS</div>
+                  <div className="font-bold text-base text-white">THÔNG TIN LÂM NGHIỆP - GIS.VN</div>
+                  <div className="text-xs text-emerald-200">Lâm nghiệp • Bảo vệ rừng • Bản đồ số GeoGIS • VN-2000</div>
                 </div>
               </div>
               <p className="text-xs sm:text-sm text-emerald-100/85 leading-relaxed">
-                Hệ thống tra cứu văn bản hiệu lực, lập báo cáo chuyên đề Word/PDF, nhận diện cây rừng từ tài liệu chuyên ngành và kết nối công cụ Bảo Vệ Rừng.
+                Hệ thống Thông tin Lâm nghiệp - Gis.vn phục vụ tra cứu văn bản hiệu lực, lập báo cáo Word/PDF, tra cứu XLVPHC, nhận diện thực vật &amp; động vật rừng, kiểm kê diễn biến rừng và kết nối ứng dụng Bảo vệ rừng.
               </p>
               <div className="flex flex-wrap items-center gap-4 text-xs text-emerald-100 pt-1">
                 <span className="flex items-center gap-1.5">
@@ -1196,7 +1196,7 @@ export default function App() {
               <div className="bg-white/10 border border-white/15 rounded-2xl p-5 space-y-4">
                 <div className="flex items-center justify-between">
                   <h4 className="text-xs font-bold uppercase tracking-wider text-amber-300">
-                    Thống Kê Lượt Truy Cập Cổng Thông Tin
+                    Thống Kê Lượt Truy Cập — Thông tin Lâm nghiệp - Gis.vn
                   </h4>
                   <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-200 bg-emerald-950/50 px-2.5 py-0.5 rounded-full">
                     <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
@@ -1234,8 +1234,8 @@ export default function App() {
           </div>
 
           <div className="pt-6 text-xs text-emerald-200/80 flex flex-col sm:flex-row items-center justify-between gap-3">
-            <div>© {new Date().getFullYear()} Cổng Thông Tin Lâm Nghiệp Việt Nam • GIS.VN &amp; Bảo Vệ Rừng.</div>
-            <div>Chuẩn hóa dữ liệu Văn bản &amp; Thực vật Rừng</div>
+            <div>© {new Date().getFullYear()} Thông tin Lâm nghiệp - Gis.vn • Bảo vệ rừng &amp; Địa không gian số.</div>
+            <div>Lâm nghiệp • Bảo vệ rừng • Kiểm kê rừng • Gis.vn</div>
           </div>
         </div>
       </footer>

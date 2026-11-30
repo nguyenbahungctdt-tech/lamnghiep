@@ -1,6 +1,6 @@
-# Cổng Thông Tin Lâm Nghiệp & Địa Không Gian Số
+# Thông tin Lâm nghiệp - Gis.vn
 
-Ứng dụng web giới thiệu, tra cứu thông tin chuyên ngành Lâm nghiệp, Văn bản pháp luật hợp nhất (VBPL), Cơ sở dữ liệu Động - Thực vật rừng, Khóa học E-Learning và Hệ sinh thái ứng dụng GIS.VN / Bảo Vệ Rừng.
+Hệ thống Thông tin Lâm nghiệp, Bảo vệ rừng & Địa không gian số Gis.vn: Tra cứu văn bản hiệu lực (lập báo cáo Word/PDF), Nhận diện Thực vật & Động vật rừng, Tra cứu XLVPHC (NĐ 146/2026/NĐ-CP), Đào tạo E-Learning GIS và Kho công cụ Bảo Vệ Rừng / MapBasic.
 
 ## Công nghệ sử dụng
 - React 19 + TypeScript
