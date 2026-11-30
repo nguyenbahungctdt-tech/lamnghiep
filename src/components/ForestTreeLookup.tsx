@@ -740,13 +740,8 @@ Trả về JSON thuần:
               Đa dạng Sinh học Lâm nghiệp • Sách Đỏ Việt Nam
             </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-              Tra Cứu Thực Vật ({plantKb.totalSpecies} loài) &amp; Động Vật Rừng ({animalKb.totalSpecies} loài)
+              Tra Cứu Thực Vật &amp; Động Vật Rừng
             </h1>
-            <p className="text-sm text-emerald-50/90 leading-relaxed">
-              {kingdomMode === 'plant'
-                ? 'Phân hệ Thực vật rừng tổng hợp từ Sổ tay cây gỗ thường xanh, Rừng khộp Tây Nguyên, Tài nguyên cây rừng & Dược liệu và Sách Đỏ Thực vật Phần II.'
-                : 'Phân hệ Động vật rừng tổng hợp đầy đủ 408 loài thuộc 14 lớp phân loại từ Sách Đỏ Việt Nam — Phần I. Động Vật.'}
-            </p>
           </div>
 
           {/* 2 NÚT CHUYỂN PHÂN HỆ RÕ RÀNG */}
@@ -764,7 +759,7 @@ Trả về JSON thuần:
               }`}
             >
               <Leaf className="w-4 h-4" />
-              Thực vật ({plantKb.totalSpecies})
+              Thực vật
             </button>
             <button
               onClick={() => {
@@ -779,7 +774,7 @@ Trả về JSON thuần:
               }`}
             >
               <PawPrint className="w-4 h-4" />
-              Động vật ({animalKb.totalSpecies})
+              Động vật
             </button>
           </div>
         </div>

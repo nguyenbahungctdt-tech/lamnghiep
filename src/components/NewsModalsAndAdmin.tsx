@@ -70,6 +70,11 @@ export function ArticleReaderModal({
           <img
             src={article.image}
             alt={article.title}
+            referrerPolicy="no-referrer"
+            onError={(e) => {
+              e.currentTarget.src =
+                'https://images.unsplash.com/photo-1511497584788-876760111969?auto=format&fit=crop&w=900&q=80';
+            }}
             className="w-full h-full object-cover"
           />
           <button

@@ -748,10 +748,6 @@ export default function NotebookAI({
       {/* Header Tra cứu văn bản */}
       <div className="bg-gradient-to-r from-[#16654c] via-[#1b7a5c] to-[#24a77e] text-white rounded-3xl p-5 sm:p-6 mb-4 shadow-lg flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
-          <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider bg-white/15 text-amber-200 px-3 py-1 rounded-full mb-2">
-            <Sparkles className="w-3.5 h-3.5" />
-            Kho {kb.stats.withText} Văn Bản Còn Hiệu Lực (Đã loại bỏ văn bản hết hiệu lực)
-          </div>
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight">
             Tra Cứu Văn Bản Pháp Luật &amp; Lập Báo Cáo Chuyên Đề Lâm Nghiệp
           </h1>

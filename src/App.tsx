@@ -398,14 +398,20 @@ export default function App() {
   }, []);
 
   const allApprovedNews = useMemo(() => {
+    const parseViDate = (d: string) => {
+      const m = d.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+      if (!m) return 0;
+      return new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1])).getTime();
+    };
     const merged = [...newsList, ...autoNews];
     const seen = new Set<string>();
-    return merged.filter((item) => {
+    const deduped = merged.filter((item) => {
       const k = item.sourceUrl || item.title;
       if (seen.has(k)) return false;
       seen.add(k);
       return true;
     });
+    return deduped.sort((a, b) => parseViDate(b.date) - parseViDate(a.date));
   }, [newsList, autoNews]);
 
   const filteredNews = useMemo(() => {
@@ -586,28 +592,33 @@ export default function App() {
               <div className="lg:col-span-8 space-y-6">
                 {/* Tin nổi bật chính */}
                 <article
-                  onClick={() => setSelectedArticle(newsList[0])}
+                  onClick={() => setSelectedArticle(allApprovedNews[0])}
                   className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden cursor-pointer group"
                 >
                   <div className="relative h-64 sm:h-80 overflow-hidden">
                     <img
-                      src={newsList[0].image}
-                      alt={newsList[0].title}
+                      src={allApprovedNews[0].image}
+                      alt={allApprovedNews[0].title}
+                      referrerPolicy="no-referrer"
+                      onError={(e) => {
+                        e.currentTarget.src =
+                          'https://images.unsplash.com/photo-1511497584788-876760111969?auto=format&fit=crop&w=900&q=80';
+                      }}
                       className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-900/30 to-transparent" />
                     <div className="absolute bottom-0 left-0 right-0 p-6 text-white space-y-2">
                       <div className="flex items-center gap-2 text-xs">
                         <span className="bg-[#24a77e] px-2.5 py-0.5 rounded font-bold uppercase tracking-wider">
-                          {newsList[0].category}
+                          {allApprovedNews[0].category}
                         </span>
-                        <span className="text-slate-200">{newsList[0].date}</span>
+                        <span className="text-slate-200">{allApprovedNews[0].date}</span>
                       </div>
                       <h1 className="text-xl sm:text-2xl font-extrabold leading-snug group-hover:text-amber-300 transition">
-                        {newsList[0].title}
+                        {allApprovedNews[0].title}
                       </h1>
                       <p className="text-xs sm:text-sm text-slate-200 line-clamp-2">
-                        {newsList[0].summary}
+                        {allApprovedNews[0].summary}
                       </p>
                     </div>
                   </div>
@@ -639,6 +650,11 @@ export default function App() {
                           <img
                             src={item.image}
                             alt={item.title}
+                            referrerPolicy="no-referrer"
+                            onError={(e) => {
+                              e.currentTarget.src =
+                                'https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=900&q=80';
+                            }}
                             className="w-full h-full object-cover group-hover:scale-105 transition"
                           />
                           <span className="absolute bottom-0 inset-x-0 bg-[#16654c]/90 text-white text-[9px] font-bold text-center py-0.5">
@@ -910,6 +926,11 @@ export default function App() {
                     <img
                       src={item.image}
                       alt={item.title}
+                      referrerPolicy="no-referrer"
+                      onError={(e) => {
+                        e.currentTarget.src =
+                          'https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?auto=format&fit=crop&w=900&q=80';
+                      }}
                       className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
                     />
                     <span className="absolute top-3 left-3 bg-[#16654c]/90 text-white text-[11px] font-bold px-2.5 py-1 rounded-lg">

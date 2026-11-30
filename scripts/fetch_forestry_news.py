@@ -70,14 +70,29 @@ def fetch_url(url: str, timeout: int = 12) -> str:
     return urllib.request.urlopen(req, context=ctx, timeout=timeout).read().decode("utf-8", "ignore")
 
 
-def enrich_article_from_page(url: str, existing_summary: str, existing_img: str) -> tuple[str, str]:
-    """Lấy ảnh đại diện thật (og:image) và tóm tắt dài hơn (450-650 ký tự) từ trang gốc."""
+def enrich_article_from_page(url: str, existing_summary: str, existing_img: str) -> tuple[str, str, tuple[str, str, str, float] | None]:
+    """Lấy ảnh đại diện thật (og:image), tóm tắt dài đầy đủ (tối đa ~1.600 ký tự) và ngày đăng thật."""
     best_img = existing_img
     best_summary = existing_summary
+    parsed_date = None
     try:
         page_html = fetch_url(url, timeout=10)
 
-        # 1. Lấy og:image / twitter:image / ảnh trong bài
+        # 1. Lấy ngày đăng thật từ article:published_time hoặc dd/mm/yyyy
+        pub_m = re.search(r'(?:article:published_time|pubdate|datePublished)["\']?\s*(?:content=|:)\s*["\'](\d{4}-\d{2}-\d{2})', page_html, re.I)
+        if pub_m:
+            dt = datetime.strptime(pub_m.group(1), "%Y-%m-%d")
+            parsed_date = (dt.strftime("%d/%m/%Y"), dt.strftime("%d"), f"Th{dt.month}", dt.timestamp())
+        else:
+            dmy_m = re.search(r'\b(\d{2})/(\d{2})/(202\d)\b', page_html)
+            if dmy_m:
+                try:
+                    dt = datetime(int(dmy_m.group(3)), int(dmy_m.group(2)), int(dmy_m.group(1)))
+                    parsed_date = (dt.strftime("%d/%m/%Y"), dt.strftime("%d"), f"Th{dt.month}", dt.timestamp())
+                except Exception:
+                    pass
+
+        # 2. Lấy og:image / twitter:image (ưu tiên https:// hợp lệ, bỏ logo/icon)
         og_img = re.search(
             r'<meta[^>]+(?:property=["\']og:image["\']|name=["\']twitter:image["\'])[^>]+content=["\']([^"\']+)["\']',
             page_html,
@@ -89,10 +104,10 @@ def enrich_article_from_page(url: str, existing_summary: str, existing_img: str)
         )
         if og_img:
             cand = urllib.parse.urljoin(url, og_img.group(1).strip())
-            if cand.startswith("http") and not any(bad in cand.lower() for bad in ["logo", "icon", "avatar", "banner-default"]):
+            if cand.startswith("https://") and not any(bad in cand.lower() for bad in ["logo", "icon", "avatar", "banner-default", "default.", "no-image"]):
                 best_img = cand
 
-        # 2. Lấy og:description / meta description + các đoạn <p> đầu tiên
+        # 3. Lấy og:description + 5-8 đoạn <p> đầu tiên để viết tóm tắt dài, đầy đủ nội dung
         og_desc = re.search(
             r'<meta[^>]+(?:property=["\']og:description["\']|name=["\']description["\'])[^>]+content=["\']([^"\']+)["\']',
             page_html,
@@ -100,23 +115,27 @@ def enrich_article_from_page(url: str, existing_summary: str, existing_img: str)
         )
         desc_text = strip_html(og_desc.group(1)) if og_desc else ""
 
-        # Lấy các đoạn văn có độ dài > 60 ký tự trong bài
         paras = re.findall(r"<p[^>]*>(.*?)</p>", page_html, flags=re.S | re.I)
         clean_paras = []
+        total_len = 0
         for p in paras:
             pt = strip_html(p)
-            if len(pt) >= 70 and not any(skip in pt.lower() for skip in ["cookie", "copyright", "bản quyền", "đăng nhập", "theo dõi chúng tôi"]):
-                clean_paras.append(pt)
-            if len(" ".join(clean_paras)) >= 550:
+            if len(pt) >= 55 and not any(
+                skip in pt.lower()
+                for skip in ["cookie", "copyright", "bản quyền", "đăng nhập", "theo dõi chúng tôi", "liên hệ quảng cáo", "tòa soạn"]
+            ):
+                if pt not in clean_paras:
+                    clean_paras.append(pt)
+                    total_len += len(pt)
+            if total_len >= 1450 or len(clean_paras) >= 8:
                 break
 
-        combined = ""
         if clean_paras:
-            if desc_text and desc_text[:40].lower() not in clean_paras[0].lower():
-                combined = f"{desc_text} {' '.join(clean_paras)}"
+            if desc_text and desc_text[:45].lower() not in clean_paras[0].lower():
+                combined = desc_text + "\n\n" + "\n\n".join(clean_paras)
             else:
-                combined = " ".join(clean_paras)
-        elif desc_text:
+                combined = "\n\n".join(clean_paras)
+        else:
             combined = desc_text
 
         if len(combined) > len(best_summary):
@@ -124,7 +143,7 @@ def enrich_article_from_page(url: str, existing_summary: str, existing_img: str)
     except Exception:
         pass
 
-    return best_summary, best_img
+    return best_summary, best_img, parsed_date
 
 
 def make_article(
@@ -140,19 +159,20 @@ def make_article(
     img_url: str,
 ) -> dict:
     long_summary = summary.strip()
-    if len(long_summary) > 650:
-        long_summary = long_summary[:647].rstrip() + "..."
+    if len(long_summary) > 1600:
+        long_summary = long_summary[:1597].rstrip() + "..."
     if not long_summary:
         long_summary = title
 
-    short_card_summary = long_summary[:260].rstrip() + ("..." if len(long_summary) > 260 else "")
+    flat = re.sub(r"\s+", " ", long_summary)
+    card_summary = flat[:340].rstrip() + ("..." if len(flat) > 340 else "")
 
     copyright_notice = f"© Bản quyền thuộc về {source_name}"
     attributed_content = (
-        f"TÓM TẮT NỘI DUNG CHÍNH:\n{long_summary}\n\n"
+        f"TÓM TẮT ĐẦY ĐỦ NỘI DUNG BÀI BÁO:\n\n{long_summary}\n\n"
         f"────────────────────────\n"
         f"{copyright_notice}.\n"
-        f"Thông tin Lâm nghiệp - Gis.vn chỉ trích dẫn tiêu đề, phần tóm tắt nội dung và liên kết nguồn chính thức phục vụ tra cứu nghiệp vụ Lâm nghiệp, Kiểm lâm, Bảo vệ rừng.\n\n"
+        f"Thông tin Lâm nghiệp - Gis.vn chỉ trích dẫn tiêu đề, tóm tắt nội dung và dẫn nguồn liên kết gốc phục vụ tra cứu nghiệp vụ Lâm nghiệp, Kiểm lâm, Bảo vệ rừng.\n\n"
         f"Đọc toàn văn bài viết tại nguồn gốc:\n{link}"
     )
 
@@ -168,9 +188,9 @@ def make_article(
         "month": month_str,
         "date": date_str,
         "timestamp": ts,
-        "readTime": "Tóm tắt chuyên ngành",
+        "readTime": f"{max(2, len(long_summary) // 500)} phút đọc",
         "image": img_url,
-        "summary": short_card_summary,
+        "summary": card_summary,
         "content": attributed_content,
         "tags": ["Tự động cập nhật", category],
         "status": "approved",
@@ -179,15 +199,15 @@ def make_article(
 
 def extract_rss_image(item: ET.Element, desc_raw: str, idx: int) -> str:
     enc = item.find("enclosure")
-    if enc is not None and enc.attrib.get("url"):
+    if enc is not None and enc.attrib.get("url", "").startswith("https://"):
         return enc.attrib["url"]
     for tag in item.iter():
         if tag.tag.lower().endswith("content") or tag.tag.lower().endswith("thumbnail"):
-            url = tag.attrib.get("url")
-            if url and url.startswith("http"):
+            url = tag.attrib.get("url", "")
+            if url.startswith("https://"):
                 return url
     m = re.search(r'<img[^>]+src=["\']([^"\']+)["\']', desc_raw or "", re.I)
-    if m and m.group(1).startswith("http"):
+    if m and m.group(1).startswith("https://"):
         return m.group(1)
     return FALLBACK_IMAGES[idx % len(FALLBACK_IMAGES)]
 
@@ -215,7 +235,7 @@ def fetch_rss_source(url: str, source_name: str, default_cat: str, limit: int = 
             continue
         date_str, day_str, month_str, ts = parse_rss_date(item.findtext("pubDate") or "")
         img_url = extract_rss_image(item, desc_raw, idx)
-        rich_summary, real_img = enrich_article_from_page(link, summary, img_url)
+        rich_summary, real_img, _ = enrich_article_from_page(link, summary, img_url)
         cat = detect_category(title, rich_summary, default_cat)
         results.append(
             make_article(title, link, rich_summary, source_name, cat, date_str, day_str, month_str, ts, real_img)
@@ -233,12 +253,7 @@ def fetch_html_links(
     raw_html = fetch_url(base_url)
     matches = re.findall(r'<a[^>]+href=["\']([^"\']+)["\'][^>]*>(.*?)</a>', raw_html, flags=re.S | re.I)
     now = datetime.now()
-    date_str, day_str, month_str, ts = (
-        now.strftime("%d/%m/%Y"),
-        now.strftime("%d"),
-        f"Th{now.month}",
-        now.timestamp(),
-    )
+    default_date = (now.strftime("%d/%m/%Y"), now.strftime("%d"), f"Th{now.month}", now.timestamp())
     results = []
     seen_href = set()
     for href, inner in matches:
@@ -252,10 +267,11 @@ def fetch_html_links(
             continue
         seen_href.add(full_url)
         fallback = FALLBACK_IMAGES[(len(results) + abs(hash(full_url))) % len(FALLBACK_IMAGES)]
-        rich_summary, real_img = enrich_article_from_page(full_url, title, fallback)
+        rich_summary, real_img, parsed_date = enrich_article_from_page(full_url, title, fallback)
+        date_str, day_str, month_str, ts = parsed_date if parsed_date else default_date
         cat = detect_category(title, rich_summary, default_cat)
         results.append(
-            make_article(title, full_url, rich_summary, source_name, cat, date_str, day_str, month_str, ts - len(results), real_img)
+            make_article(title, full_url, rich_summary, source_name, cat, date_str, day_str, month_str, ts, real_img)
         )
         if len(results) >= limit:
             break
@@ -292,6 +308,7 @@ def main():
 
     seen = set()
     unique = []
+    # Sắp xếp giảm dần theo timestamp (ngày gần nhất lên đầu)
     all_articles.sort(key=lambda x: x.get("timestamp", 0), reverse=True)
     for art in all_articles:
         key = art["sourceUrl"]
@@ -312,7 +329,7 @@ def main():
 
     with open(OUT_PATH, "w", encoding="utf-8") as f:
         json.dump(payload, f, ensure_ascii=False, indent=2)
-    print(f"Saved {len(payload['articles'])} enriched forestry articles to {OUT_PATH}")
+    print(f"Saved {len(payload['articles'])} articles sorted by newest date to {OUT_PATH}")
 
 
 if __name__ == "__main__":
