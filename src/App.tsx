@@ -629,7 +629,7 @@ export default function App() {
                   </div>
 
                   <div className="divide-y divide-slate-100">
-                    {allApprovedNews.slice(1, 7).map((item) => (
+                    {allApprovedNews.slice(1, 11).map((item) => (
                       <div
                         key={item.id}
                         onClick={() => setSelectedArticle(item)}

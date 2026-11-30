@@ -2,8 +2,8 @@ name: Auto Update Forestry News & Policies
 
 on:
   schedule:
-    # Chạy tự động mỗi ngày lúc 06:00 sáng (giờ Việt Nam = 23:00 UTC)
-    - cron: '0 23 * * *'
+    # Tự động cập nhật thường xuyên mỗi 4 giờ một lần
+    - cron: '0 */4 * * *'
   workflow_dispatch:
 
 permissions:
@@ -17,7 +17,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Fetch latest forestry news & policies
+      - name: Fetch latest forestry news & policies from 5 sources
         run: python scripts/fetch_forestry_news.py
       - name: Commit & push updated auto-news.json
         run: |

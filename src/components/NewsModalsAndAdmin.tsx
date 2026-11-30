@@ -46,6 +46,7 @@ export interface NewsArticle {
   status?: 'pending' | 'approved';
   sourceName?: string;
   sourceUrl?: string;
+  copyrightNotice?: string;
 }
 
 function getYoutubeEmbedUrl(url: string): string | null {
@@ -171,8 +172,13 @@ export function ArticleReaderModal({
 
           {article.sourceUrl && (
             <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 flex flex-wrap items-center justify-between gap-3 text-xs">
-              <div className="text-emerald-950">
-                <strong>Nguồn trích dẫn:</strong> {article.sourceName || article.author}
+              <div className="text-emerald-950 space-y-0.5">
+                <div>
+                  <strong>Nguồn trích dẫn:</strong> {article.sourceName || article.author}
+                </div>
+                <div className="text-[11px] text-emerald-800">
+                  {article.copyrightNotice || `© Bản quyền nội dung thuộc về ${article.sourceName || article.author}.`}
+                </div>
               </div>
               <a
                 href={article.sourceUrl}
@@ -180,7 +186,7 @@ export function ArticleReaderModal({
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#24a77e] hover:bg-[#16654c] text-white font-bold transition"
               >
-                Xem bài gốc tại nguồn <ExternalLink className="w-3.5 h-3.5" />
+                Xem toàn văn tại nguồn <ExternalLink className="w-3.5 h-3.5" />
               </a>
             </div>
           )}
