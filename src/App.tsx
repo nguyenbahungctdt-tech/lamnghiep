@@ -684,7 +684,7 @@ export default function App() {
                       <div className="absolute inset-0 bg-gradient-to-t from-[#16654c]/90 to-transparent" />
                       <span className="absolute bottom-2.5 left-3 inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-white">
                         <BookOpen className="w-3.5 h-3.5 text-amber-300" />
-                        /tracuu • Văn bản &amp; Báo cáo
+                        Văn bản Hiệu lực &amp; Báo cáo
                       </span>
                     </div>
                     <div className="p-4 space-y-1.5">
@@ -710,7 +710,7 @@ export default function App() {
                       <div className="absolute inset-0 bg-gradient-to-t from-[#005f87]/90 to-transparent" />
                       <span className="absolute bottom-2.5 left-3 inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-white">
                         <Camera className="w-3.5 h-3.5 text-amber-300" />
-                        /cayrung • Thực vật &amp; Động vật Rừng
+                        Thực vật &amp; Động vật Rừng
                       </span>
                     </div>
                     <div className="p-4 space-y-1.5">
@@ -729,64 +729,70 @@ export default function App() {
               <aside className="lg:col-span-4 space-y-5">
                 {/* Hộp Truy cập nhanh Nghiệp vụ */}
                 <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-                  <div className="bg-[#24a77e] text-white px-5 py-3 font-bold text-sm uppercase tracking-wider">
+                  <div className="bg-gradient-to-r from-[#16654c] to-[#24a77e] text-white px-5 py-3.5 font-bold text-sm uppercase tracking-wider flex items-center gap-2">
+                    <Sparkles className="w-4 h-4 text-amber-300" />
                     Chức năng Nghiệp vụ Trọng tâm
                   </div>
-                  <div className="p-4 space-y-2.5">
-                    <button
-                      onClick={() => navigateTo('notebook')}
-                      className="w-full text-left p-3 rounded-xl bg-slate-50 hover:bg-[#24a77e]/10 border border-slate-200 hover:border-[#24a77e] transition flex items-center justify-between gap-3"
-                    >
-                      <div>
-                        <div className="font-bold text-xs sm:text-sm text-slate-900">Tra cứu văn bản (/tracuu)</div>
-                        <div className="text-[11px] text-slate-500">Hỏi đáp trích dẫn &amp; xuất Word/PDF</div>
-                      </div>
-                      <ChevronRight className="w-4 h-4 text-[#24a77e] shrink-0" />
-                    </button>
-
-                    <button
-                      onClick={() => navigateTo('species')}
-                      className="w-full text-left p-3 rounded-xl bg-slate-50 hover:bg-[#24a77e]/10 border border-slate-200 hover:border-[#24a77e] transition flex items-center justify-between gap-3"
-                    >
-                      <div>
-                        <div className="font-bold text-xs sm:text-sm text-slate-900">Tra cứu cây rừng (/cayrung)</div>
-                        <div className="text-[11px] text-slate-500">Tải ảnh nhận diện Top 3 loài</div>
-                      </div>
-                      <ChevronRight className="w-4 h-4 text-[#24a77e] shrink-0" />
-                    </button>
-
-                    <button
-                      onClick={() => navigateTo('xlvphc')}
-                      className="w-full text-left p-3 rounded-xl bg-slate-50 hover:bg-[#24a77e]/10 border border-slate-200 hover:border-[#24a77e] transition flex items-center justify-between gap-3"
-                    >
-                      <div>
-                        <div className="font-bold text-xs sm:text-sm text-slate-900">Tra cứu XLVPHC (/xlvphc)</div>
-                        <div className="text-[11px] text-slate-500">NĐ 146/2026 • Thẩm quyền • Hình sự</div>
-                      </div>
-                      <ChevronRight className="w-4 h-4 text-[#24a77e] shrink-0" />
-                    </button>
-
-                    <button
-                      onClick={() => navigateTo('apps')}
-                      className="w-full text-left p-3 rounded-xl bg-slate-50 hover:bg-[#24a77e]/10 border border-slate-200 hover:border-[#24a77e] transition flex items-center justify-between gap-3"
-                    >
-                      <div>
-                        <div className="font-bold text-xs sm:text-sm text-slate-900">Ứng dụng Lâm nghiệp (/ungdung)</div>
-                        <div className="text-[11px] text-slate-500">App BVR, GeoGIS &amp; MapBasic .MBX</div>
-                      </div>
-                      <ChevronRight className="w-4 h-4 text-[#24a77e] shrink-0" />
-                    </button>
-
-                    <button
-                      onClick={() => navigateTo('elearning')}
-                      className="w-full text-left p-3 rounded-xl bg-slate-50 hover:bg-[#24a77e]/10 border border-slate-200 hover:border-[#24a77e] transition flex items-center justify-between gap-3"
-                    >
-                      <div>
-                        <div className="font-bold text-xs sm:text-sm text-slate-900">Đào tạo E-Learning (/daotao)</div>
-                        <div className="text-[11px] text-slate-500">Khóa học QGIS, Viễn thám, Carbon</div>
-                      </div>
-                      <ChevronRight className="w-4 h-4 text-[#24a77e] shrink-0" />
-                    </button>
+                  <div className="p-3.5 space-y-2.5">
+                    {[
+                      {
+                        tab: 'notebook' as TabId,
+                        title: 'Tra cứu văn bản hiệu lực',
+                        desc: 'Hỏi đáp trích dẫn & xuất báo cáo Word/PDF',
+                        icon: BookOpen,
+                        badgeClass: 'bg-emerald-100 text-[#16654c]'
+                      },
+                      {
+                        tab: 'species' as TabId,
+                        title: 'Thực vật & Động vật rừng',
+                        desc: 'Nhận diện đa ảnh Top 3 & Sách Đỏ VN',
+                        icon: Leaf,
+                        badgeClass: 'bg-teal-100 text-teal-800'
+                      },
+                      {
+                        tab: 'xlvphc' as TabId,
+                        title: 'Tra cứu XLVPHC Lâm nghiệp',
+                        desc: 'NĐ 146/2026 • Thẩm quyền • Hình sự',
+                        icon: Scale,
+                        badgeClass: 'bg-amber-100 text-amber-800'
+                      },
+                      {
+                        tab: 'apps' as TabId,
+                        title: 'Ứng dụng Lâm nghiệp & GeoGIS',
+                        desc: 'App BVR, WebGIS & MapBasic .MBX',
+                        icon: Layers,
+                        badgeClass: 'bg-sky-100 text-sky-800'
+                      },
+                      {
+                        tab: 'elearning' as TabId,
+                        title: 'Đào tạo E-Learning Gis.vn',
+                        desc: 'Khóa học QGIS, Viễn thám, Carbon rừng',
+                        icon: GraduationCap,
+                        badgeClass: 'bg-indigo-100 text-indigo-800'
+                      }
+                    ].map((item) => {
+                      const Icon = item.icon;
+                      return (
+                        <button
+                          key={item.tab}
+                          onClick={() => navigateTo(item.tab)}
+                          className="w-full text-left p-3 rounded-xl bg-slate-50/80 hover:bg-emerald-50/70 border border-slate-200 hover:border-[#24a77e] transition flex items-center justify-between gap-3 group"
+                        >
+                          <div className="flex items-center gap-3 min-w-0">
+                            <div className={`w-9 h-9 rounded-xl ${item.badgeClass} flex items-center justify-center shrink-0`}>
+                              <Icon className="w-4 h-4" />
+                            </div>
+                            <div className="min-w-0">
+                              <div className="font-bold text-xs sm:text-sm text-slate-900 group-hover:text-[#16654c] truncate">
+                                {item.title}
+                              </div>
+                              <div className="text-[11px] text-slate-500 truncate">{item.desc}</div>
+                            </div>
+                          </div>
+                          <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-[#24a77e] shrink-0" />
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
 

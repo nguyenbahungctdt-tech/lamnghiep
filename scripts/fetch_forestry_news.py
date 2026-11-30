@@ -17,6 +17,12 @@ FALLBACK_IMAGES = [
     "https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=900&q=80",
     "https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?auto=format&fit=crop&w=900&q=80",
     "https://images.unsplash.com/photo-1518531933037-91b2f5f229cc?auto=format&fit=crop&w=900&q=80",
+    "https://images.unsplash.com/photo-1473448912268-2022ce9509d8?auto=format&fit=crop&w=900&q=80",
+    "https://images.unsplash.com/photo-1502082553048-f009c37129b9?auto=format&fit=crop&w=900&q=80",
+    "https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=900&q=80",
+    "https://images.unsplash.com/photo-1501854140801-50d01698950b?auto=format&fit=crop&w=900&q=80",
+    "https://images.unsplash.com/photo-1425913397330-cf8af2ff40a1?auto=format&fit=crop&w=900&q=80",
+    "https://images.unsplash.com/photo-1513836279014-a89f7a76ae86?auto=format&fit=crop&w=900&q=80",
 ]
 
 FORESTRY_KEYWORDS = [
@@ -55,6 +61,72 @@ def detect_category(title: str, summary: str, default_cat: str) -> str:
     return default_cat
 
 
+def fetch_url(url: str, timeout: int = 12) -> str:
+    ctx = ssl._create_unverified_context()
+    req = urllib.request.Request(
+        url,
+        headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) ForestryPortalBot/1.0"},
+    )
+    return urllib.request.urlopen(req, context=ctx, timeout=timeout).read().decode("utf-8", "ignore")
+
+
+def enrich_article_from_page(url: str, existing_summary: str, existing_img: str) -> tuple[str, str]:
+    """Lấy ảnh đại diện thật (og:image) và tóm tắt dài hơn (450-650 ký tự) từ trang gốc."""
+    best_img = existing_img
+    best_summary = existing_summary
+    try:
+        page_html = fetch_url(url, timeout=10)
+
+        # 1. Lấy og:image / twitter:image / ảnh trong bài
+        og_img = re.search(
+            r'<meta[^>]+(?:property=["\']og:image["\']|name=["\']twitter:image["\'])[^>]+content=["\']([^"\']+)["\']',
+            page_html,
+            re.I,
+        ) or re.search(
+            r'<meta[^>]+content=["\']([^"\']+)["\'][^>]+(?:property=["\']og:image["\']|name=["\']twitter:image["\'])',
+            page_html,
+            re.I,
+        )
+        if og_img:
+            cand = urllib.parse.urljoin(url, og_img.group(1).strip())
+            if cand.startswith("http") and not any(bad in cand.lower() for bad in ["logo", "icon", "avatar", "banner-default"]):
+                best_img = cand
+
+        # 2. Lấy og:description / meta description + các đoạn <p> đầu tiên
+        og_desc = re.search(
+            r'<meta[^>]+(?:property=["\']og:description["\']|name=["\']description["\'])[^>]+content=["\']([^"\']+)["\']',
+            page_html,
+            re.I,
+        )
+        desc_text = strip_html(og_desc.group(1)) if og_desc else ""
+
+        # Lấy các đoạn văn có độ dài > 60 ký tự trong bài
+        paras = re.findall(r"<p[^>]*>(.*?)</p>", page_html, flags=re.S | re.I)
+        clean_paras = []
+        for p in paras:
+            pt = strip_html(p)
+            if len(pt) >= 70 and not any(skip in pt.lower() for skip in ["cookie", "copyright", "bản quyền", "đăng nhập", "theo dõi chúng tôi"]):
+                clean_paras.append(pt)
+            if len(" ".join(clean_paras)) >= 550:
+                break
+
+        combined = ""
+        if clean_paras:
+            if desc_text and desc_text[:40].lower() not in clean_paras[0].lower():
+                combined = f"{desc_text} {' '.join(clean_paras)}"
+            else:
+                combined = " ".join(clean_paras)
+        elif desc_text:
+            combined = desc_text
+
+        if len(combined) > len(best_summary):
+            best_summary = combined
+    except Exception:
+        pass
+
+    return best_summary, best_img
+
+
 def make_article(
     title: str,
     link: str,
@@ -67,19 +139,21 @@ def make_article(
     ts: float,
     img_url: str,
 ) -> dict:
-    clean_summary = summary.strip()
-    if len(clean_summary) > 210:
-        clean_summary = clean_summary[:207].rstrip() + "..."
-    if not clean_summary:
-        clean_summary = title
+    long_summary = summary.strip()
+    if len(long_summary) > 650:
+        long_summary = long_summary[:647].rstrip() + "..."
+    if not long_summary:
+        long_summary = title
+
+    short_card_summary = long_summary[:260].rstrip() + ("..." if len(long_summary) > 260 else "")
 
     copyright_notice = f"© Bản quyền thuộc về {source_name}"
     attributed_content = (
-        f"{clean_summary}\n\n"
+        f"TÓM TẮT NỘI DUNG CHÍNH:\n{long_summary}\n\n"
         f"────────────────────────\n"
         f"{copyright_notice}.\n"
-        f"Trang Thông tin Lâm nghiệp - Gis.vn chỉ trích dẫn tiêu đề, tóm tắt ngắn và dẫn nguồn liên kết gốc nhằm phục vụ tra cứu nghiệp vụ Lâm nghiệp, Kiểm lâm, Bảo vệ rừng, Chủ rừng.\n\n"
-        f"Đọc toàn văn bài viết tại nguồn chính thức:\n{link}"
+        f"Thông tin Lâm nghiệp - Gis.vn chỉ trích dẫn tiêu đề, phần tóm tắt nội dung và liên kết nguồn chính thức phục vụ tra cứu nghiệp vụ Lâm nghiệp, Kiểm lâm, Bảo vệ rừng.\n\n"
+        f"Đọc toàn văn bài viết tại nguồn gốc:\n{link}"
     )
 
     return {
@@ -94,22 +168,13 @@ def make_article(
         "month": month_str,
         "date": date_str,
         "timestamp": ts,
-        "readTime": "Tin trích dẫn nguồn",
+        "readTime": "Tóm tắt chuyên ngành",
         "image": img_url,
-        "summary": clean_summary,
+        "summary": short_card_summary,
         "content": attributed_content,
         "tags": ["Tự động cập nhật", category],
         "status": "approved",
     }
-
-
-def fetch_url(url: str) -> str:
-    ctx = ssl._create_unverified_context()
-    req = urllib.request.Request(
-        url,
-        headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) ForestryPortalBot/1.0"},
-    )
-    return urllib.request.urlopen(req, context=ctx, timeout=20).read().decode("utf-8", "ignore")
 
 
 def extract_rss_image(item: ET.Element, desc_raw: str, idx: int) -> str:
@@ -136,7 +201,7 @@ def parse_rss_date(pub_date: str):
         return now.strftime("%d/%m/%Y"), now.strftime("%d"), f"Th{now.month}", now.timestamp()
 
 
-def fetch_rss_source(url: str, source_name: str, default_cat: str, limit: int = 12) -> list[dict]:
+def fetch_rss_source(url: str, source_name: str, default_cat: str, limit: int = 10) -> list[dict]:
     raw_xml = fetch_url(url)
     root = ET.fromstring(raw_xml)
     items = root.findall(".//item")[:limit]
@@ -146,15 +211,14 @@ def fetch_rss_source(url: str, source_name: str, default_cat: str, limit: int = 
         link = (item.findtext("link") or "").strip()
         desc_raw = item.findtext("description") or ""
         summary = strip_html(desc_raw)
-        if not title or not link:
-            continue
-        if not is_forestry_relevant(title, summary):
+        if not title or not link or not is_forestry_relevant(title, summary):
             continue
         date_str, day_str, month_str, ts = parse_rss_date(item.findtext("pubDate") or "")
         img_url = extract_rss_image(item, desc_raw, idx)
-        cat = detect_category(title, summary, default_cat)
+        rich_summary, real_img = enrich_article_from_page(link, summary, img_url)
+        cat = detect_category(title, rich_summary, default_cat)
         results.append(
-            make_article(title, link, summary, source_name, cat, date_str, day_str, month_str, ts, img_url)
+            make_article(title, link, rich_summary, source_name, cat, date_str, day_str, month_str, ts, real_img)
         )
     return results
 
@@ -164,7 +228,7 @@ def fetch_html_links(
     source_name: str,
     default_cat: str,
     href_regex: str,
-    limit: int = 8,
+    limit: int = 6,
 ) -> list[dict]:
     raw_html = fetch_url(base_url)
     matches = re.findall(r'<a[^>]+href=["\']([^"\']+)["\'][^>]*>(.*?)</a>', raw_html, flags=re.S | re.I)
@@ -187,10 +251,11 @@ def fetch_html_links(
         if full_url in seen_href:
             continue
         seen_href.add(full_url)
-        cat = detect_category(title, "", default_cat)
-        img_url = FALLBACK_IMAGES[len(results) % len(FALLBACK_IMAGES)]
+        fallback = FALLBACK_IMAGES[(len(results) + abs(hash(full_url))) % len(FALLBACK_IMAGES)]
+        rich_summary, real_img = enrich_article_from_page(full_url, title, fallback)
+        cat = detect_category(title, rich_summary, default_cat)
         results.append(
-            make_article(title, full_url, title, source_name, cat, date_str, day_str, month_str, ts - len(results), img_url)
+            make_article(title, full_url, rich_summary, source_name, cat, date_str, day_str, month_str, ts - len(results), real_img)
         )
         if len(results) >= limit:
             break
@@ -201,27 +266,26 @@ def main():
     all_articles = []
 
     rss_sources = [
-        ("https://vnforest.gov.vn/feed/", "Cục Lâm nghiệp và Kiểm lâm (vnforest.gov.vn)", "Cục Lâm nghiệp - Kiểm lâm", 10),
-        ("https://nongnghiepmoitruong.vn/lam-nghiep.rss", "Báo Nông nghiệp & Môi trường (nongnghiepmoitruong.vn)", "Báo chí Lâm nghiệp", 14),
+        ("https://vnforest.gov.vn/feed/", "Cục Lâm nghiệp và Kiểm lâm (vnforest.gov.vn)", "Cục Lâm nghiệp - Kiểm lâm", 8),
+        ("https://nongnghiepmoitruong.vn/lam-nghiep.rss", "Báo Nông nghiệp & Môi trường (nongnghiepmoitruong.vn)", "Báo chí Lâm nghiệp", 12),
     ]
     for url, sname, cat, lim in rss_sources:
         try:
             got = fetch_rss_source(url, sname, cat, lim)
-            print(f"RSS {url} -> {len(got)} forestry articles")
+            print(f"RSS {url} -> {len(got)} articles")
             all_articles.extend(got)
         except Exception as e:
             print(f"RSS warn {url}: {e}")
 
     html_sources = [
-        ("https://mae.gov.vn/", "Bộ Nông nghiệp và Môi trường (mae.gov.vn)", "Bộ NN&MT", r"\.htm", 6),
-        ("https://kiemlam.lamdong.gov.vn/", "Chi cục Kiểm lâm Lâm Đồng (kiemlam.lamdong.gov.vn)", "Cục Lâm nghiệp - Kiểm lâm", r"/News/.+/\d{4}/", 6),
-        ("https://baomoi.com/tim-kiem/l%C3%A2m-nghi%E1%BB%87p.epi", "Báo Mới - Tổng hợp Lâm nghiệp (baomoi.com)", "Báo chí Lâm nghiệp", r"-c\d+\.epi$", 6),
-        ("https://baomoi.com/tim-kiem/b%E1%BA%A3o-v%E1%BB%87-r%E1%BB%ABng.epi", "Báo Mới - Tổng hợp Bảo vệ rừng (baomoi.com)", "Báo chí Lâm nghiệp", r"-c\d+\.epi$", 6),
+        ("https://mae.gov.vn/", "Bộ Nông nghiệp và Môi trường (mae.gov.vn)", "Bộ NN&MT", r"\.htm", 5),
+        ("https://kiemlam.lamdong.gov.vn/", "Chi cục Kiểm lâm Lâm Đồng (kiemlam.lamdong.gov.vn)", "Cục Lâm nghiệp - Kiểm lâm", r"/News/.+/\d{4}/", 5),
+        ("https://baomoi.com/tim-kiem/b%E1%BA%A3o-v%E1%BB%87-r%E1%BB%ABng.epi", "Báo Mới - Bảo vệ rừng (baomoi.com)", "Báo chí Lâm nghiệp", r"-c\d+\.epi$", 6),
     ]
     for url, sname, cat, rx, lim in html_sources:
         try:
             got = fetch_html_links(url, sname, cat, rx, lim)
-            print(f"HTML {url} -> {len(got)} forestry articles")
+            print(f"HTML {url} -> {len(got)} articles")
             all_articles.extend(got)
         except Exception as e:
             print(f"HTML warn {url}: {e}")
@@ -242,13 +306,13 @@ def main():
     vn_tz = timezone(timedelta(hours=7))
     payload = {
         "updatedAt": datetime.now(vn_tz).strftime("%d/%m/%Y %H:%M (GMT+7)"),
-        "total": len(unique[:30]),
-        "articles": unique[:30],
+        "total": len(unique[:28]),
+        "articles": unique[:28],
     }
 
     with open(OUT_PATH, "w", encoding="utf-8") as f:
         json.dump(payload, f, ensure_ascii=False, indent=2)
-    print(f"Saved {len(payload['articles'])} forestry articles to {OUT_PATH}")
+    print(f"Saved {len(payload['articles'])} enriched forestry articles to {OUT_PATH}")
 
 
 if __name__ == "__main__":
