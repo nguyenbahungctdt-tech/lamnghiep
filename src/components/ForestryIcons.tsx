@@ -5,8 +5,7 @@ export interface IconProps {
 }
 
 /**
- * Biểu tượng Thương hiệu Chính: Thông tin Lâm nghiệp - Gis.vn
- * Phong cách bản đồ địa hình (Topographic) + Thảm thực vật rừng + Tâm tọa độ GIS
+ * Biểu tượng Thương hiệu Chính: Gis.vn (Chữ G vòng cung kép màu đỏ trên nền xanh đen #16293B)
  */
 export const BrandEmblemIcon: React.FC<IconProps> = ({ className = 'w-12 h-12' }) => (
   <svg
@@ -16,37 +15,17 @@ export const BrandEmblemIcon: React.FC<IconProps> = ({ className = 'w-12 h-12' }
     className={className}
     aria-hidden="true"
   >
-    {/* Khung lục giác trắc địa nền rừng sâu */}
+    <rect width="64" height="64" rx="14" fill="#16293B" />
+    {/* Vòng cung G ngoài */}
     <path
-      d="M32 3L57 17.5V46.5L32 61L7 46.5V17.5L32 3Z"
-      fill="#124E3B"
-      stroke="#24A77E"
-      strokeWidth="2"
+      d="M47.8 17.2C43.6 13.1 38 10.6 31.8 10.6C19.5 10.6 9.6 20.4 9.6 32.5C9.6 44.6 19.5 54.4 31.8 54.4C38.8 54.4 45.1 51.2 49.2 46.2L54.4 51.4V31.5H32.5L37.4 36.6H47.6C45.2 43.3 39 48.1 31.8 48.1C23.1 48.1 16.1 41.1 16.1 32.5C16.1 23.9 23.1 16.9 31.8 16.9C36.3 16.9 40.3 18.8 43.2 21.8L47.8 17.2Z"
+      fill="#F50A0A"
     />
-    {/* Vòng đồng mức địa hình (Contour lines) */}
+    {/* Vòng cung G đồng tâm bên trong */}
     <path
-      d="M13 21.5L32 10.5L51 21.5V42.5L32 53.5L13 42.5V21.5Z"
-      stroke="#34D399"
-      strokeOpacity="0.35"
-      strokeWidth="1.2"
-      strokeDasharray="3 2"
+      d="M41.3 23.7C38.9 21.3 35.5 19.8 31.8 19.8C24.7 19.8 19 25.5 19 32.5C19 39.5 24.7 45.2 31.8 45.2C36.4 45.2 40.4 42.8 42.6 39.2L37.2 39.2C35.8 40.7 33.9 41.6 31.8 41.6C26.7 41.6 22.6 37.5 22.6 32.5C22.6 27.5 26.7 23.4 31.8 23.4C34.4 23.4 36.7 24.5 38.4 26.3L41.3 23.7Z"
+      fill="#F50A0A"
     />
-    {/* Đường kinh tuyến & vĩ tuyến GIS */}
-    <line x1="32" y1="8" x2="32" y2="56" stroke="#A7F3D0" strokeOpacity="0.28" strokeWidth="1" />
-    <line x1="11" y1="32" x2="53" y2="32" stroke="#A7F3D0" strokeOpacity="0.28" strokeWidth="1" />
-    {/* Tán cây lá kim & cây gỗ tầng cao */}
-    <path
-      d="M32 15L22.5 29H27.5L20 40H44L36.5 29H41.5L32 15Z"
-      fill="#ECFDF5"
-      fillOpacity="0.95"
-    />
-    {/* Thân cây & rễ bám đất */}
-    <path d="M32 40V49" stroke="#FBBF24" strokeWidth="2.4" strokeLinecap="round" />
-    <path d="M24 46.5H40" stroke="#FBBF24" strokeWidth="1.8" strokeLinecap="round" />
-    {/* Điểm định vị Bắc / Vệ tinh GIS */}
-    <circle cx="32" cy="11" r="2.2" fill="#FBBF24" />
-    <circle cx="14" cy="32" r="1.5" fill="#34D399" />
-    <circle cx="50" cy="32" r="1.5" fill="#34D399" />
   </svg>
 );
 

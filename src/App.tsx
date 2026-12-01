@@ -515,7 +515,7 @@ export default function App() {
         </div>
       </div>
 
-      {/* 2. BANNER THƯƠNG HIỆU CỔNG THÔNG TIN (NỀN TRẮNG SẠCH CHUẨN CỔNG ĐIỆN TỬ) */}
+      {/* 2. BANNER THƯƠNG HIỆU THÔNG TIN LÂM NGHIỆP - GIS.VN */}
       <div className="bg-white border-b border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex items-center justify-between gap-4">
           <div
@@ -525,7 +525,7 @@ export default function App() {
             <BrandEmblemIcon className="w-12 h-12 sm:w-14 sm:h-14 drop-shadow-sm group-hover:scale-105 transition shrink-0" />
             <div>
               <div className="text-[11px] font-bold uppercase tracking-widest text-[#24a77e]">
-                Lâm nghiệp • Bảo vệ rừng • Địa không gian số
+                Lâm nghiệp • Bảo vệ rừng • Không gian số
               </div>
               <div className="font-extrabold text-lg sm:text-2xl tracking-tight text-slate-900">
                 THÔNG TIN LÂM NGHIỆP - GIS.VN
@@ -1361,7 +1361,7 @@ export default function App() {
           </div>
 
           <div className="pt-6 text-xs text-emerald-200/80 flex flex-col sm:flex-row items-center justify-between gap-3">
-            <div>© {new Date().getFullYear()} Thông tin Lâm nghiệp - Gis.vn • Bảo vệ rừng &amp; Địa không gian số.</div>
+            <div>© {new Date().getFullYear()} Thông tin Lâm nghiệp - Gis.vn • Bảo vệ rừng &amp; Không gian số.</div>
             <div>Lâm nghiệp • Bảo vệ rừng • Kiểm kê rừng • Gis.vn</div>
           </div>
         </div>

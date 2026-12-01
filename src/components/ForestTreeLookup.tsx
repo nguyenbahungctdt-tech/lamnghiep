@@ -253,36 +253,78 @@ export default function ForestTreeLookup({
   const [animalLimit, setAnimalLimit] = useState(48);
   const [selectedAnimal, setSelectedAnimal] = useState<ForestAnimalSpecies | null>(null);
   const [liveSpeciesPhoto, setLiveSpeciesPhoto] = useState<string | null>(null);
+  const [liveProfile, setLiveProfile] = useState<{
+    loading: boolean;
+    wikiExtract?: string;
+    wikiUrl?: string;
+    taxonomy?: string;
+    observationsCount?: number;
+  }>({ loading: false });
 
-  // Tự động tra cứu ảnh thực tế từ KB hoặc iNaturalist khi mở chi tiết loài
+  // Tự động tra cứu ảnh thực tế + hồ sơ khoa học (iNaturalist + Wikipedia) khi mở chi tiết loài
   useEffect(() => {
-    const existingUrl = selectedSpecies?.imageUrl || selectedAnimal?.imageUrl || '';
-    if (existingUrl) {
-      setLiveSpeciesPhoto(existingUrl);
-      return;
-    }
-    const query =
-      selectedSpecies?.scientificName ||
-      selectedSpecies?.vietnameseName ||
-      selectedAnimal?.scientificName ||
-      selectedAnimal?.vietnameseName ||
-      '';
-    if (!query) {
+    const active = selectedSpecies || selectedAnimal;
+    if (!active) {
       setLiveSpeciesPhoto(null);
+      setLiveProfile({ loading: false });
       return;
     }
+
+    const existingUrl = active.imageUrl || '';
+    setLiveSpeciesPhoto(existingUrl || null);
+
+    const sciQuery = active.scientificName?.trim() || '';
+    const vnQuery = active.vietnameseName.replace(/\(.*?\)/g, '').split('/')[0].trim();
+    const inatQuery = sciQuery || vnQuery;
+
     let cancelled = false;
-    setLiveSpeciesPhoto(null);
-    fetch(`https://api.inaturalist.org/v1/taxa?q=${encodeURIComponent(query)}&per_page=1`)
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (cancelled) return;
-        const url = data?.results?.[0]?.default_photo?.medium_url;
-        if (url) setLiveSpeciesPhoto(url);
-      })
-      .catch(() => {
-        // fallback to group thumbnail
+    setLiveProfile({ loading: true });
+
+    const inatPromise = inatQuery
+      ? fetch(`https://api.inaturalist.org/v1/taxa?q=${encodeURIComponent(inatQuery)}&per_page=1`)
+          .then((r) => (r.ok ? r.json() : null))
+          .catch(() => null)
+      : Promise.resolve(null);
+
+    const wikiViPromise = vnQuery
+      ? fetch(`https://vi.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(vnQuery)}`)
+          .then((r) => (r.ok ? r.json() : null))
+          .catch(() => null)
+      : Promise.resolve(null);
+
+    const wikiEnPromise = sciQuery
+      ? fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(sciQuery)}`)
+          .then((r) => (r.ok ? r.json() : null))
+          .catch(() => null)
+      : Promise.resolve(null);
+
+    Promise.all([inatPromise, wikiViPromise, wikiEnPromise]).then(([inat, wikiVi, wikiEn]) => {
+      if (cancelled) return;
+      const taxon = inat?.results?.[0];
+      if (!existingUrl) {
+        const photoUrl =
+          taxon?.default_photo?.medium_url ||
+          wikiVi?.thumbnail?.source ||
+          wikiEn?.thumbnail?.source ||
+          null;
+        if (photoUrl) setLiveSpeciesPhoto(photoUrl);
+      }
+      const ancestors: string[] = Array.isArray(taxon?.ancestors)
+        ? taxon.ancestors
+            .filter((a: { rank?: string }) => ['kingdom', 'phylum', 'class', 'order', 'family'].includes(a.rank || ''))
+            .map((a: { name?: string }) => a.name || '')
+            .filter(Boolean)
+        : [];
+      const wikiBest = wikiVi?.extract ? wikiVi : wikiEn?.extract ? wikiEn : null;
+      setLiveProfile({
+        loading: false,
+        wikiExtract: wikiBest?.extract,
+        wikiUrl: wikiBest?.content_urls?.desktop?.page,
+        taxonomy: ancestors.length > 0 ? ancestors.join(' › ') : undefined,
+        observationsCount: typeof taxon?.observations_count === 'number' ? taxon.observations_count : undefined
       });
+    });
+
     return () => {
       cancelled = true;
     };
@@ -1533,29 +1575,93 @@ Trả về JSON thuần:
               </div>
             </div>
 
-            <div className="space-y-3 text-sm text-slate-700 leading-relaxed">
+            <div className="space-y-3.5 text-sm text-slate-700 leading-relaxed">
+              {/* 1. Phân loại khoa học & Pháp lý */}
+              <div className="grid sm:grid-cols-2 gap-2.5 bg-emerald-50/70 border border-emerald-200 rounded-2xl p-3.5 text-xs">
+                <div>
+                  <span className="font-bold text-[#16654c] uppercase tracking-wider text-[10px]">Phân loại khoa học</span>
+                  <div className="font-semibold text-slate-900 mt-0.5">
+                    {liveProfile.taxonomy || `${selectedSpecies.family ? `Họ ${selectedSpecies.family} • ` : ''}${selectedSpecies.scientificName || 'Thực vật rừng'}`}
+                  </div>
+                </div>
+                <div>
+                  <span className="font-bold text-[#16654c] uppercase tracking-wider text-[10px]">Nhóm bảo tồn &amp; Pháp lý</span>
+                  <div className="font-semibold text-slate-900 mt-0.5">
+                    {selectedSpecies.group}
+                    {selectedSpecies.group.includes('IA')
+                      ? ' (Nghiêm cấm khai thác thương mại)'
+                      : selectedSpecies.group.includes('IIA')
+                      ? ' (Hạn chế khai thác, quản lý nguồn gốc)'
+                      : ''}
+                  </div>
+                </div>
+              </div>
+
+              {/* 2. Đặc điểm hình thái & nhận dạng */}
               <div>
                 <div className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
-                  Đặc điểm hình thái &amp; nhận dạng
+                  I. Đặc điểm hình thái &amp; nhận dạng thực địa
                 </div>
                 <p className="whitespace-pre-line bg-slate-50 p-3.5 rounded-2xl border border-slate-200 text-xs sm:text-sm">
-                  {selectedSpecies.morphology}
+                  {selectedSpecies.morphology ||
+                    liveProfile.wikiExtract ||
+                    `Loài thực vật thuộc ${selectedSpecies.family ? `họ ${selectedSpecies.family}` : 'hệ thực vật rừng Việt Nam'}. Quan sát cấu trúc lá, vỏ thân, nhựa mủ, hoa và quả để đối chiếu tiêu bản thực địa.`}
+                </p>
+                {selectedSpecies.morphology && liveProfile.wikiExtract && (
+                  <p className="mt-2 text-xs text-slate-600 bg-sky-50/60 border border-sky-200/70 p-3 rounded-xl">
+                    <strong>Tổng quan khoa học (Wikipedia):</strong> {liveProfile.wikiExtract}
+                  </p>
+                )}
+              </div>
+
+              {/* 3. Sinh học & Sinh thái */}
+              <div>
+                <div className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
+                  II. Sinh học &amp; Sinh thái
+                </div>
+                <p className="text-xs sm:text-sm bg-slate-50/70 p-3 rounded-xl border border-slate-200/80">
+                  {selectedSpecies.ecology ||
+                    (selectedSpecies.group.includes('Thường xanh')
+                      ? 'Cây gỗ/thực vật ưa ẩm, tái sinh tự nhiên dưới tán rừng kín thường xanh hoặc rừng hỗn giao lá rộng; đóng vai trò cấu trúc tầng tán và giữ ẩm đất rừng.'
+                      : selectedSpecies.group.includes('Khộp')
+                      ? 'Cây rừng rụng lá mùa khô đặc trưng hệ sinh thái rừng khộp Tây Nguyên; chịu hạn tốt, tái sinh mạnh sau mùa mưa.'
+                      : 'Sinh trưởng trong hệ sinh thái rừng tự nhiên Việt Nam; góp phần bảo tồn đa dạng sinh học, giữ đất, giữ nước và cân bằng hệ sinh thái.')}
                 </p>
               </div>
-              {selectedSpecies.ecology && (
-                <div>
-                  <div className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Sinh học &amp; Sinh thái</div>
-                  <p className="text-xs sm:text-sm">{selectedSpecies.ecology}</p>
+
+              {/* 4. Môi trường cư trú & Phân bố */}
+              <div>
+                <div className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
+                  III. Môi trường cư trú &amp; Phân bố
                 </div>
-              )}
-              {selectedSpecies.uses && (
-                <div>
-                  <div className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Công dụng</div>
-                  <p className="text-xs sm:text-sm">{selectedSpecies.uses}</p>
+                <p className="text-xs sm:text-sm bg-slate-50/70 p-3 rounded-xl border border-slate-200/80">
+                  {selectedSpecies.sourceBook.includes('Tây Nguyên')
+                    ? 'Phân bố chủ yếu tại các tỉnh Tây Nguyên (Gia Lai, Đắk Lắk, Đắk Nông, Lâm Đồng, Kon Tum) trong kiểu rừng khộp và rừng bán thường xanh.'
+                    : 'Cư trú tại các vùng rừng tự nhiên nhiệt đới ẩm, rừng núi đất hoặc núi đá vôi tại Việt Nam.'}
+                  {typeof liveProfile.observationsCount === 'number' && liveProfile.observationsCount > 0
+                    ? ` Đã ghi nhận ${liveProfile.observationsCount.toLocaleString('vi-VN')} quan sát thực địa trên hệ thống iNaturalist toàn cầu.`
+                    : ''}
+                </p>
+              </div>
+
+              {/* 5. Công dụng & Quản lý bảo tồn */}
+              <div>
+                <div className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
+                  IV. Công dụng &amp; Giá trị bảo tồn
                 </div>
-              )}
-              <div className="text-xs text-slate-500 pt-2 border-t border-slate-100">
-                <strong>Nguồn tài liệu:</strong> {selectedSpecies.sourceBook} {selectedSpecies.page > 0 ? `— Trang ${selectedSpecies.page}` : ''}
+                <p className="text-xs sm:text-sm bg-slate-50/70 p-3 rounded-xl border border-slate-200/80">
+                  {selectedSpecies.uses ||
+                    (selectedSpecies.group.includes('IA') || selectedSpecies.group.includes('IIA') || selectedSpecies.group.includes('Sách Đỏ')
+                      ? 'Nguồn gen quý hiếm có giá trị bảo tồn cao (gỗ quý, dược liệu hoặc loài đặc hữu). Mọi hoạt động khai thác, vận chuyển, chế biến phải tuân thủ quy định tại TT 85/2025/TT-BNNMT và Luật Lâm nghiệp.'
+                      : 'Cung cấp gỗ, lâm sản ngoài gỗ hoặc dược liệu phục vụ đời sống và bảo vệ môi trường sinh thái rừng.')}
+                </p>
+              </div>
+
+              <div className="text-xs text-slate-500 pt-2 border-t border-slate-100 flex items-center justify-between flex-wrap gap-2">
+                <span>
+                  <strong>Nguồn tài liệu:</strong> {selectedSpecies.sourceBook} {selectedSpecies.page > 0 ? `— Trang ${selectedSpecies.page}` : ''}
+                </span>
+                {liveProfile.loading && <span className="text-[#24a77e] font-medium">Đang đồng bộ dữ liệu Wikipedia/iNaturalist...</span>}
               </div>
             </div>
 
@@ -1596,8 +1702,8 @@ Trả về JSON thuần:
       {/* MODAL CHI TIẾT ĐỘNG VẬT SÁCH ĐỎ */}
       {selectedAnimal && (
         <div className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-xl w-full shadow-2xl border border-slate-200 p-6 space-y-4">
-            <div className="relative h-44 -mx-6 -mt-6 mb-2 overflow-hidden rounded-t-3xl bg-slate-100">
+          <div className="bg-white rounded-3xl max-w-2xl w-full max-h-[88vh] overflow-y-auto shadow-2xl border border-slate-200 p-6 space-y-4">
+            <div className="relative h-48 -mx-6 -mt-6 mb-2 overflow-hidden rounded-t-3xl bg-slate-100">
               <img
                 src={liveSpeciesPhoto || getGroupThumbnail(selectedAnimal.group, true)}
                 alt={selectedAnimal.vietnameseName}
@@ -1623,9 +1729,78 @@ Trả về JSON thuần:
                 )}
               </div>
             </div>
-            <p className="text-sm text-slate-700 leading-relaxed">
-              Loài động vật nằm trong danh mục bảo tồn của <strong>{selectedAnimal.sourceBook}</strong>{selectedAnimal.page > 0 ? <> tại <strong>Trang {selectedAnimal.page}</strong></> : ''}.
-            </p>
+
+            <div className="space-y-3.5 text-sm text-slate-700 leading-relaxed">
+              <div className="grid sm:grid-cols-2 gap-2.5 bg-amber-50/70 border border-amber-200 rounded-2xl p-3.5 text-xs">
+                <div>
+                  <span className="font-bold text-amber-900 uppercase tracking-wider text-[10px]">Phân loại khoa học</span>
+                  <div className="font-semibold text-slate-900 mt-0.5">
+                    {liveProfile.taxonomy || `${selectedAnimal.group}${selectedAnimal.scientificName ? ` • ${selectedAnimal.scientificName}` : ''}`}
+                  </div>
+                </div>
+                <div>
+                  <span className="font-bold text-amber-900 uppercase tracking-wider text-[10px]">Tình trạng pháp lý &amp; Bảo tồn</span>
+                  <div className="font-semibold text-slate-900 mt-0.5">
+                    {selectedAnimal.group.includes('IB')
+                      ? 'Nhóm IB — Nghiêm cấm khai thác, săn bắt, nuôi nhốt thương mại'
+                      : selectedAnimal.group.includes('IIB')
+                      ? 'Nhóm IIB — Hạn chế khai thác, quản lý nguồn gốc hợp pháp'
+                      : `${selectedAnimal.group} — Danh lục Sách Đỏ Việt Nam`}
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <div className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
+                  I. Đặc điểm hình thái &amp; nhận dạng
+                </div>
+                <p className="bg-slate-50 p-3.5 rounded-2xl border border-slate-200 text-xs sm:text-sm">
+                  {liveProfile.wikiExtract ||
+                    `Loài ${selectedAnimal.vietnameseName}${selectedAnimal.scientificName ? ` (${selectedAnimal.scientificName})` : ''} thuộc nhóm ${selectedAnimal.group}. Đối chiếu đặc điểm bộ lông/vảy/lông vũ, hình dáng sừng/mỏ, kích thước cơ thể và dấu chân ngoài thực địa qua ảnh mẫu và cơ sở dữ liệu quốc tế bên dưới.`}
+                </p>
+              </div>
+
+              <div>
+                <div className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
+                  II. Sinh học &amp; Tập tính sinh thái
+                </div>
+                <p className="text-xs sm:text-sm bg-slate-50/70 p-3 rounded-xl border border-slate-200/80">
+                  {selectedAnimal.group.includes('THÚ') || selectedAnimal.group.includes('IB') || selectedAnimal.group.includes('IIB')
+                    ? 'Hoạt động kiếm ăn theo mùa hoặc theo bầy/đơn lẻ tùy loài; đóng vai trò mắt xích quan trọng trong chuỗi thức ăn và phát tán hạt giống hệ sinh thái rừng.'
+                    : selectedAnimal.group.includes('CHIM')
+                    ? 'Di cư hoặc cư trú định cư theo mùa sinh sản; kiếm ăn ở tầng tán rừng, đất ngập nước hoặc ven suối; chỉ thị nhạy cảm của chất lượng sinh cảnh rừng.'
+                    : selectedAnimal.group.includes('BÒ SÁT') || selectedAnimal.group.includes('LƯỠNG CƯ')
+                    ? 'Động vật biến nhiệt, hoạt động mạnh vào mùa mưa hoặc ban đêm; nhạy cảm cao với biến đổi vi khí hậu và suy thoái sinh cảnh ẩm dưới tán rừng.'
+                    : 'Đóng vai trò cân bằng hệ sinh thái rừng và thủy vực tự nhiên; có giá trị khoa học cao trong nghiên cứu đa dạng sinh học Việt Nam.'}
+                </p>
+              </div>
+
+              <div>
+                <div className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
+                  III. Môi trường cư trú &amp; Phân bố
+                </div>
+                <p className="text-xs sm:text-sm bg-slate-50/70 p-3 rounded-xl border border-slate-200/80">
+                  {selectedAnimal.group.includes('CÁ') || selectedAnimal.group.includes('GIÁP XÁC') || selectedAnimal.group.includes('NHUYỄN THỂ')
+                    ? 'Cư trú tại hệ thống sông suối đầu nguồn, vùng ngập nước, rạn san hô hoặc rừng ngập mặn ven biển Việt Nam.'
+                    : 'Cư trú tại rừng kín thường xanh, rừng núi đá vôi, vườn quốc gia và khu bảo tồn thiên nhiên tại Việt Nam.'}
+                  {typeof liveProfile.observationsCount === 'number' && liveProfile.observationsCount > 0
+                    ? ` Ghi nhận ${liveProfile.observationsCount.toLocaleString('vi-VN')} quan sát trên iNaturalist.`
+                    : ''}
+                </p>
+              </div>
+
+              <div>
+                <div className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
+                  IV. Giá trị bảo tồn &amp; Công tác quản lý Kiểm lâm
+                </div>
+                <p className="text-xs sm:text-sm bg-slate-50/70 p-3 rounded-xl border border-slate-200/80">
+                  Thuộc danh mục bảo tồn tại <strong>{selectedAnimal.sourceBook}</strong>{selectedAnimal.page > 0 ? <> (Trang <strong>{selectedAnimal.page}</strong>)</> : ''}. Nghiêm cấm săn bắt, bẫy, vận chuyển, tàng trữ, buôn bán trái phép; mọi hành vi vi phạm bị xử lý theo Nghị định 146/2026/NĐ-CP hoặc Điều 244 Bộ luật Hình sự.
+                </p>
+              </div>
+              {liveProfile.loading && (
+                <div className="text-xs text-[#24a77e] font-medium">Đang đồng bộ dữ liệu Wikipedia/iNaturalist...</div>
+              )}
+            </div>
             <div className="flex flex-wrap gap-2 pt-2">
               <a
                 href={`https://www.google.com/search?tbm=isch&q=${encodeURIComponent(
