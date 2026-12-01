@@ -273,49 +273,64 @@ export default function ForestTreeLookup({
     const existingUrl = active.imageUrl || '';
     setLiveSpeciesPhoto(existingUrl || null);
 
-    const sciQuery = active.scientificName?.trim() || '';
+    const sciQuery = (active.scientificName || '').replace(/\(.*?\)/g, '').trim().split(/\s+/).slice(0, 2).join(' ');
     const vnQuery = active.vietnameseName.replace(/\(.*?\)/g, '').split('/')[0].trim();
-    const inatQuery = sciQuery || vnQuery;
+    const isPlant = Boolean(selectedSpecies);
 
     let cancelled = false;
     setLiveProfile({ loading: true });
 
-    const inatPromise = inatQuery
-      ? fetch(`https://api.inaturalist.org/v1/taxa?q=${encodeURIComponent(inatQuery)}&per_page=1`)
+    const inatPromise = sciQuery && sciQuery.includes(' ')
+      ? fetch(`https://api.inaturalist.org/v1/taxa?q=${encodeURIComponent(sciQuery)}&per_page=3`)
           .then((r) => (r.ok ? r.json() : null))
           .catch(() => null)
       : Promise.resolve(null);
 
-    const wikiViPromise = vnQuery
-      ? fetch(`https://vi.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(vnQuery)}`)
+    const wikiViSlug = vnQuery ? `${vnQuery.charAt(0).toUpperCase()}${vnQuery.slice(1).toLowerCase()}` : '';
+    const wikiViPromise = wikiViSlug
+      ? fetch(`https://vi.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(wikiViSlug.replace(/\s+/g, '_'))}`)
           .then((r) => (r.ok ? r.json() : null))
           .catch(() => null)
       : Promise.resolve(null);
 
     const wikiEnPromise = sciQuery
-      ? fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(sciQuery)}`)
+      ? fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(sciQuery.replace(/\s+/g, '_'))}`)
           .then((r) => (r.ok ? r.json() : null))
           .catch(() => null)
       : Promise.resolve(null);
 
     Promise.all([inatPromise, wikiViPromise, wikiEnPromise]).then(([inat, wikiVi, wikiEn]) => {
       if (cancelled) return;
-      const taxon = inat?.results?.[0];
+      const results: { name?: string; iconic_taxon_name?: string; default_photo?: { medium_url?: string }; ancestors?: { rank?: string; name?: string }[]; observations_count?: number }[] =
+        Array.isArray(inat?.results) ? inat.results : [];
+      const taxon = results.find((r) => {
+        const nameMatch = (r.name || '').toLowerCase() === sciQuery.toLowerCase();
+        if (!nameMatch) return false;
+        if (isPlant) return r.iconic_taxon_name === 'Plantae';
+        return r.iconic_taxon_name !== 'Plantae' && r.iconic_taxon_name !== 'Fungi';
+      });
+      const wikiViExtract = (wikiVi?.extract || '').toLowerCase();
+      const wikiViIsBio =
+        wikiVi?.type !== 'disambiguation' &&
+        (wikiViExtract.includes('loài') || wikiViExtract.includes('chi ') || wikiViExtract.includes('họ '));
+
       if (!existingUrl) {
         const photoUrl =
           taxon?.default_photo?.medium_url ||
-          wikiVi?.thumbnail?.source ||
-          wikiEn?.thumbnail?.source ||
+          (wikiViIsBio ? wikiVi?.thumbnail?.source : null) ||
+          (wikiEn?.type !== 'disambiguation' ? wikiEn?.thumbnail?.source : null) ||
           null;
-        if (photoUrl) setLiveSpeciesPhoto(photoUrl);
+        if (photoUrl && !String(photoUrl).toLowerCase().endsWith('.svg')) {
+          setLiveSpeciesPhoto(photoUrl);
+        }
       }
       const ancestors: string[] = Array.isArray(taxon?.ancestors)
         ? taxon.ancestors
-            .filter((a: { rank?: string }) => ['kingdom', 'phylum', 'class', 'order', 'family'].includes(a.rank || ''))
-            .map((a: { name?: string }) => a.name || '')
+            .filter((a) => ['kingdom', 'phylum', 'class', 'order', 'family'].includes(a.rank || ''))
+            .map((a) => a.name || '')
             .filter(Boolean)
         : [];
-      const wikiBest = wikiVi?.extract ? wikiVi : wikiEn?.extract ? wikiEn : null;
+      const wikiBest = wikiViIsBio && wikiVi?.extract ? wikiVi : wikiEn?.extract && wikiEn?.type !== 'disambiguation' ? wikiEn : null;
       setLiveProfile({
         loading: false,
         wikiExtract: wikiBest?.extract,
@@ -1210,7 +1225,7 @@ Trả về JSON thuần:
                     }`}
                   >
                     <div className="flex flex-wrap items-start justify-between gap-2">
-                      <div className="flex items-center gap-2.5">
+                      <div className="flex items-center gap-3">
                         <span
                           className={`w-7 h-7 rounded-full text-xs font-extrabold flex items-center justify-center shrink-0 ${
                             m.rank === 1 ? 'bg-[#24a77e] text-white' : 'bg-slate-200 text-slate-800'
@@ -1218,6 +1233,14 @@ Trả về JSON thuần:
                         >
                           #{m.rank}
                         </span>
+                        <img
+                          src={m.species.imageUrl || getGroupThumbnail(m.species.group, false)}
+                          alt={m.species.vietnameseName}
+                          onError={(e) => {
+                            (e.currentTarget as HTMLImageElement).src = getGroupThumbnail(m.species.group, false);
+                          }}
+                          className="w-12 h-12 rounded-xl object-cover border border-slate-200 shrink-0 bg-slate-100"
+                        />
                         <div>
                           <h4 className="font-bold text-slate-900 text-sm sm:text-base">{m.species.vietnameseName}</h4>
                           <div className="text-xs italic text-[#16654c] font-medium">
@@ -1273,7 +1296,7 @@ Trả về JSON thuần:
                     }`}
                   >
                     <div className="flex flex-wrap items-start justify-between gap-2">
-                      <div className="flex items-center gap-2.5">
+                      <div className="flex items-center gap-3">
                         <span
                           className={`w-7 h-7 rounded-full text-xs font-extrabold flex items-center justify-center shrink-0 ${
                             m.rank === 1 ? 'bg-[#24a77e] text-white' : 'bg-slate-200 text-slate-800'
@@ -1281,6 +1304,14 @@ Trả về JSON thuần:
                         >
                           #{m.rank}
                         </span>
+                        <img
+                          src={m.animal.imageUrl || getGroupThumbnail(m.animal.group, true)}
+                          alt={m.animal.vietnameseName}
+                          onError={(e) => {
+                            (e.currentTarget as HTMLImageElement).src = getGroupThumbnail(m.animal.group, true);
+                          }}
+                          className="w-12 h-12 rounded-xl object-cover border border-slate-200 shrink-0 bg-slate-100"
+                        />
                         <div>
                           <h4 className="font-bold text-slate-900 text-sm sm:text-base">{m.animal.vietnameseName}</h4>
                           <div className="text-xs text-[#16654c] font-medium">
