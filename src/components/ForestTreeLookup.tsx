@@ -18,6 +18,12 @@ import {
   PawPrint,
   Key
 } from 'lucide-react';
+import {
+  NavBotanicalIcon,
+  NavFaunaIcon,
+  ScanReticleIcon,
+  ForestryCompassIcon
+} from './ForestryIcons';
 
 export interface ForestTreeSpecies {
   id: string;
@@ -796,7 +802,7 @@ Trả về JSON thuần:
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="space-y-2 max-w-3xl">
             <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider bg-white/15 text-amber-200 px-3 py-1 rounded-full">
-              {kingdomMode === 'plant' ? <Leaf className="w-3.5 h-3.5" /> : <PawPrint className="w-3.5 h-3.5" />}
+              {kingdomMode === 'plant' ? <NavBotanicalIcon className="w-4 h-4" /> : <NavFaunaIcon className="w-4 h-4" />}
               Đa dạng Sinh học Lâm nghiệp • Sách Đỏ Việt Nam
             </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
@@ -818,7 +824,7 @@ Trả về JSON thuần:
                   : 'text-white/90 hover:bg-white/10'
               }`}
             >
-              <Leaf className="w-4 h-4" />
+              <NavBotanicalIcon className="w-4 h-4" />
               Thực vật
             </button>
             <button
@@ -833,7 +839,7 @@ Trả về JSON thuần:
                   : 'text-white/90 hover:bg-white/10'
               }`}
             >
-              <PawPrint className="w-4 h-4" />
+              <NavFaunaIcon className="w-4 h-4" />
               Động vật
             </button>
           </div>
@@ -844,8 +850,8 @@ Trả về JSON thuần:
       <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
         <div className="px-6 py-4 border-b border-slate-100 bg-slate-50/70 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-[#24a77e]/15 text-[#16654c] flex items-center justify-center">
-              <Camera className="w-5 h-5" />
+            <div className="w-9 h-9 rounded-lg bg-emerald-50 border border-emerald-200 text-[#16654c] flex items-center justify-center">
+              <ScanReticleIcon className="w-5 h-5" />
             </div>
             <div>
               <h2 className="font-bold text-slate-900 text-base">
@@ -1063,7 +1069,7 @@ Trả về JSON thuần:
                     }
                     className="px-4 py-2 rounded-xl bg-[#24a77e] hover:bg-[#16654c] text-white text-xs font-bold flex items-center gap-1.5 shrink-0"
                   >
-                    <Sparkles className="w-3.5 h-3.5" />
+                    <ScanReticleIcon className="w-3.5 h-3.5" />
                     Đối chiếu lại
                   </button>
                 )}
@@ -1074,7 +1080,7 @@ Trả về JSON thuần:
           {/* Cột Kết quả Top 3 hoặc Lỗi Không xác định */}
           <div className="lg:col-span-7 flex flex-col">
             <h3 className="font-bold text-slate-900 text-sm mb-3 flex items-center gap-2">
-              <Compass className="w-4 h-4 text-[#24a77e]" />
+              <ForestryCompassIcon className="w-4 h-4 text-[#24a77e]" />
               Kết quả nhận định (tối đa 3 loài gần chính xác nhất)
             </h3>
 

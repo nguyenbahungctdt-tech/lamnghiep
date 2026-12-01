@@ -27,6 +27,18 @@ import {
   Users,
   Scale
 } from 'lucide-react';
+import {
+  BrandEmblemIcon,
+  NavHomeIcon,
+  NavNewsIcon,
+  NavLegalIcon,
+  NavBotanicalIcon,
+  NavEnforcementIcon,
+  NavAcademyIcon,
+  NavGeoAppsIcon,
+  ScanReticleIcon,
+  ForestryCompassIcon
+} from './components/ForestryIcons';
 import NotebookAI from './components/NotebookAI';
 import ForestTreeLookup from './components/ForestTreeLookup';
 import XLVPHCLookup from './components/XLVPHCLookup';
@@ -460,13 +472,13 @@ export default function App() {
   };
 
   const navItems: { id: TabId; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
-    { id: 'home', label: 'Trang chủ', icon: Trees },
-    { id: 'news', label: 'Tin tức & Chuyên đề', icon: Newspaper },
-    { id: 'notebook', label: 'Tra cứu văn bản', icon: Search },
-    { id: 'species', label: 'Thực vật & Động vật', icon: Leaf },
-    { id: 'xlvphc', label: 'Tra cứu XLVPHC', icon: Scale },
-    { id: 'elearning', label: 'Đào tạo E-Learning', icon: GraduationCap },
-    { id: 'apps', label: 'Ứng dụng Lâm nghiệp', icon: Layers }
+    { id: 'home', label: 'Trang chủ', icon: NavHomeIcon },
+    { id: 'news', label: 'Tin tức & Chuyên đề', icon: NavNewsIcon },
+    { id: 'notebook', label: 'Tra cứu văn bản', icon: NavLegalIcon },
+    { id: 'species', label: 'Thực vật & Động vật', icon: NavBotanicalIcon },
+    { id: 'xlvphc', label: 'Tra cứu XLVPHC', icon: NavEnforcementIcon },
+    { id: 'elearning', label: 'Đào tạo E-Learning', icon: NavAcademyIcon },
+    { id: 'apps', label: 'Ứng dụng Lâm nghiệp', icon: NavGeoAppsIcon }
   ];
 
   return (
@@ -510,9 +522,7 @@ export default function App() {
             onClick={() => navigateTo('home')}
             className="flex items-center gap-3.5 cursor-pointer group"
           >
-            <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-[#24a77e] to-[#16654c] flex items-center justify-center shadow-md group-hover:scale-105 transition shrink-0">
-              <Trees className="w-7 h-7 sm:w-8 sm:h-8 text-white" />
-            </div>
+            <BrandEmblemIcon className="w-12 h-12 sm:w-14 sm:h-14 drop-shadow-sm group-hover:scale-105 transition shrink-0" />
             <div>
               <div className="text-[11px] font-bold uppercase tracking-widest text-[#24a77e]">
                 Lâm nghiệp • Bảo vệ rừng • Địa không gian số
@@ -718,7 +728,7 @@ export default function App() {
                 <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-4">
                   <div className="flex items-center justify-between border-b-2 border-[#24a77e] pb-2.5">
                     <h2 className="text-base sm:text-lg font-extrabold text-slate-900 uppercase tracking-tight flex items-center gap-2">
-                      <Newspaper className="w-5 h-5 text-[#24a77e]" />
+                      <NavNewsIcon className="w-5 h-5 text-[#16654c]" />
                       Tin Tức &amp; Chính Sách Lâm Nghiệp Mới
                     </h2>
                     <button
@@ -789,16 +799,16 @@ export default function App() {
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-[#16654c]/90 to-transparent" />
                       <span className="absolute bottom-2.5 left-3 inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-white">
-                        <BookOpen className="w-3.5 h-3.5 text-amber-300" />
+                        <NavLegalIcon className="w-4 h-4 text-amber-300" />
                         Văn bản Hiệu lực &amp; Báo cáo
                       </span>
                     </div>
                     <div className="p-4 space-y-1.5">
                       <h3 className="font-bold text-slate-900 text-base group-hover:text-[#24a77e] transition">
-                        Tra cứu 131+ Văn bản Hiệu lực &amp; Lập Báo cáo Word/PDF
+                        Tra cứu Văn bản Pháp quy Hiệu lực &amp; Lập Báo cáo
                       </h3>
                       <p className="text-xs text-slate-600 leading-relaxed">
-                        Đối chiếu Luật Lâm nghiệp, Nghị định 156/91, Thông tư 33/24, Cacbon rừng, Định mức và xuất báo cáo chuẩn hành chính.
+                        Đối chiếu Luật Lâm nghiệp, VBHN, Nghị định, Thông tư, Cacbon rừng và xuất báo cáo chuẩn hành chính.
                       </p>
                     </div>
                   </div>
@@ -815,16 +825,16 @@ export default function App() {
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-[#005f87]/90 to-transparent" />
                       <span className="absolute bottom-2.5 left-3 inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-white">
-                        <Camera className="w-3.5 h-3.5 text-amber-300" />
+                        <ScanReticleIcon className="w-4 h-4 text-amber-300" />
                         Thực vật &amp; Động vật Rừng
                       </span>
                     </div>
                     <div className="p-4 space-y-1.5">
                       <h3 className="font-bold text-slate-900 text-base group-hover:text-[#0091ce] transition">
-                        Tra cứu 864 Thực vật &amp; 408 Động vật Sách Đỏ
+                        Tra cứu Thực vật &amp; Động vật Sách Đỏ Việt Nam
                       </h3>
                       <p className="text-xs text-slate-600 leading-relaxed">
-                        Tải ảnh nhận diện Top 3 loài gần nhất, tra cứu cây gỗ Tây Nguyên, dược liệu và Sách Đỏ Động - Thực vật Việt Nam.
+                        Tải ảnh nhận diện Top 3 loài gần nhất, tra cứu cây gỗ Tây Nguyên, dược liệu và Phụ lục TT 85/2025/TT-BNNMT.
                       </p>
                     </div>
                   </div>
@@ -836,7 +846,7 @@ export default function App() {
                 {/* Hộp Truy cập nhanh Nghiệp vụ */}
                 <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                   <div className="bg-gradient-to-r from-[#16654c] to-[#24a77e] text-white px-5 py-3.5 font-bold text-sm uppercase tracking-wider flex items-center gap-2">
-                    <Sparkles className="w-4 h-4 text-amber-300" />
+                    <ForestryCompassIcon className="w-4 h-4 text-amber-300" />
                     Chức năng Nghiệp vụ Trọng tâm
                   </div>
                   <div className="p-3.5 space-y-2.5">
@@ -845,36 +855,36 @@ export default function App() {
                         tab: 'notebook' as TabId,
                         title: 'Tra cứu văn bản hiệu lực',
                         desc: 'Hỏi đáp trích dẫn & xuất báo cáo Word/PDF',
-                        icon: BookOpen,
-                        badgeClass: 'bg-emerald-100 text-[#16654c]'
+                        icon: NavLegalIcon,
+                        badgeClass: 'bg-emerald-50 text-[#16654c] border border-emerald-200'
                       },
                       {
                         tab: 'species' as TabId,
                         title: 'Thực vật & Động vật rừng',
                         desc: 'Nhận diện đa ảnh Top 3 & Sách Đỏ VN',
-                        icon: Leaf,
-                        badgeClass: 'bg-teal-100 text-teal-800'
+                        icon: NavBotanicalIcon,
+                        badgeClass: 'bg-teal-50 text-teal-800 border border-teal-200'
                       },
                       {
                         tab: 'xlvphc' as TabId,
                         title: 'Tra cứu XLVPHC Lâm nghiệp',
                         desc: 'NĐ 146/2026 • Thẩm quyền • Hình sự',
-                        icon: Scale,
-                        badgeClass: 'bg-amber-100 text-amber-800'
+                        icon: NavEnforcementIcon,
+                        badgeClass: 'bg-amber-50 text-amber-800 border border-amber-200'
                       },
                       {
                         tab: 'apps' as TabId,
                         title: 'Ứng dụng Lâm nghiệp & GeoGIS',
                         desc: 'App BVR, WebGIS & MapBasic .MBX',
-                        icon: Layers,
-                        badgeClass: 'bg-sky-100 text-sky-800'
+                        icon: NavGeoAppsIcon,
+                        badgeClass: 'bg-sky-50 text-sky-800 border border-sky-200'
                       },
                       {
                         tab: 'elearning' as TabId,
                         title: 'Đào tạo E-Learning Gis.vn',
                         desc: 'Khóa học QGIS, Viễn thám, Carbon rừng',
-                        icon: GraduationCap,
-                        badgeClass: 'bg-indigo-100 text-indigo-800'
+                        icon: NavAcademyIcon,
+                        badgeClass: 'bg-indigo-50 text-indigo-800 border border-indigo-200'
                       }
                     ].map((item) => {
                       const Icon = item.icon;
@@ -885,8 +895,8 @@ export default function App() {
                           className="w-full text-left p-3 rounded-xl bg-slate-50/80 hover:bg-emerald-50/70 border border-slate-200 hover:border-[#24a77e] transition flex items-center justify-between gap-3 group"
                         >
                           <div className="flex items-center gap-3 min-w-0">
-                            <div className={`w-9 h-9 rounded-xl ${item.badgeClass} flex items-center justify-center shrink-0`}>
-                              <Icon className="w-4 h-4" />
+                            <div className={`w-9 h-9 rounded-lg ${item.badgeClass} flex items-center justify-center shrink-0`}>
+                              <Icon className="w-[18px] h-[18px]" />
                             </div>
                             <div className="min-w-0">
                               <div className="font-bold text-xs sm:text-sm text-slate-900 group-hover:text-[#16654c] truncate">

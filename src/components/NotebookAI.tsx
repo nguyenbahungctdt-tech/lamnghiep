@@ -24,6 +24,7 @@ import {
   Printer,
   FileDown
 } from 'lucide-react';
+import { NavLegalIcon, LegalSealIcon } from './ForestryIcons';
 
 export interface KBChunk {
   page: number;
@@ -1012,8 +1013,8 @@ ${contextText}`;
             {messages.length === 0 ? (
               <div className="py-6 space-y-5">
                 <div className="text-center max-w-md mx-auto">
-                  <div className="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto mb-3">
-                    <BookOpen className="w-6 h-6" />
+                  <div className="w-12 h-12 rounded-xl bg-emerald-50 border border-emerald-200 text-[#16654c] flex items-center justify-center mx-auto mb-3 shadow-sm">
+                    <NavLegalIcon className="w-6 h-6" />
                   </div>
                   <h3 className="font-bold text-slate-900 text-base">
                     Tra cứu Luật, VBHN, Nghị định, Thông tư &amp; Phụ lục Lâm nghiệp
@@ -1060,8 +1061,8 @@ ${contextText}`;
                           </>
                         ) : (
                           <>
-                            <Sparkles className="w-3 h-3 text-emerald-700" />
-                            Notebook AI ({m.mode === 'gemini' ? 'Gemini tổng hợp' : 'Trích xuất cục bộ'})
+                            <LegalSealIcon className="w-3.5 h-3.5 text-emerald-700" />
+                            Tư vấn Pháp quy ({m.mode === 'gemini' ? 'Gemini tổng hợp' : 'Trích xuất cục bộ'})
                           </>
                         )}
                       </span>
@@ -1374,7 +1375,7 @@ ${contextText}`;
                       {isGeneratingReport ? (
                         <Loader2 className="w-3.5 h-3.5 animate-spin" />
                       ) : (
-                        <Sparkles className="w-3.5 h-3.5" />
+                        <LegalSealIcon className="w-3.5 h-3.5" />
                       )}
                       Tổng hợp lại
                     </button>

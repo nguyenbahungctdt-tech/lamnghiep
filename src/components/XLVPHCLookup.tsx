@@ -20,6 +20,7 @@ import {
   X,
   Trees
 } from 'lucide-react';
+import { NavEnforcementIcon, NavHomeIcon } from './ForestryIcons';
 import {
   ND146_ARTICLES,
   AUTHORITY_FORCES,
@@ -368,7 +369,7 @@ export default function XLVPHCLookup({
   };
 
   const navTabs: { id: SubTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
-    { id: 'lookup', label: 'Khung phạt (Điều 10–27)', icon: Scale },
+    { id: 'lookup', label: 'Khung phạt (Điều 10–27)', icon: NavEnforcementIcon },
     { id: 'authority', label: 'Thẩm quyền 9 lực lượng', icon: ShieldCheck },
     { id: 'procedure', label: 'Quy trình 12 bước', icon: ListChecks },
     { id: 'criminal', label: 'Ngưỡng Hình sự BLHS', icon: AlertOctagon },
@@ -388,7 +389,7 @@ export default function XLVPHCLookup({
       <div className="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
         <div className="space-y-2 max-w-3xl">
           <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider bg-emerald-50 text-[#16654c] border border-emerald-200 px-3 py-1 rounded-full">
-            <Trees className="w-3.5 h-3.5 text-[#24a77e]" />
+            <NavHomeIcon className="w-3.5 h-3.5 text-[#24a77e]" />
             Pháp chế Lâm nghiệp &amp; Kiểm lâm • NĐ 146/2026/NĐ-CP (Hiệu lực 25/6/2026)
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
@@ -714,7 +715,7 @@ export default function XLVPHCLookup({
             <div className="lg:col-span-7 space-y-4">
               {!calcResult ? (
                 <div className="bg-white rounded-2xl border border-slate-200 p-10 text-center space-y-2 shadow-sm">
-                  <Scale className="w-10 h-10 text-[#24a77e] mx-auto opacity-80" />
+                  <NavEnforcementIcon className="w-10 h-10 text-[#16654c] mx-auto opacity-85" />
                   <h3 className="font-bold text-slate-800 text-base">
                     2. Kết quả phân tích mức xử phạt &amp; ngưỡng hình sự
                   </h3>
