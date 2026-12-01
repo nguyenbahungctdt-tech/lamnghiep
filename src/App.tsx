@@ -397,7 +397,7 @@ export default function App() {
   const [autoUpdatedAt, setAutoUpdatedAt] = useState<string | null>(null);
 
   useEffect(() => {
-    fetch('./auto-news.json')
+    fetch(new URL('auto-news.json', document.baseURI).toString())
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
         if (data && Array.isArray(data.articles)) {

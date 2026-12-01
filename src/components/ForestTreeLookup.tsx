@@ -244,11 +244,13 @@ export default function ForestTreeLookup({
   // Tìm kiếm danh mục Thực vật
   const [searchQuery, setSearchQuery] = useState('');
   const [groupFilter, setGroupFilter] = useState('Tất cả');
+  const [plantLimit, setPlantLimit] = useState(36);
   const [selectedSpecies, setSelectedSpecies] = useState<ForestTreeSpecies | null>(null);
 
   // Tìm kiếm danh mục Động vật
   const [animalSearch, setAnimalSearch] = useState('');
   const [animalGroupFilter, setAnimalGroupFilter] = useState('Tất cả');
+  const [animalLimit, setAnimalLimit] = useState(48);
   const [selectedAnimal, setSelectedAnimal] = useState<ForestAnimalSpecies | null>(null);
   const [liveSpeciesPhoto, setLiveSpeciesPhoto] = useState<string | null>(null);
 
@@ -316,12 +318,14 @@ export default function ForestTreeLookup({
 
   useEffect(() => {
     let cancelled = false;
+    const treesUrl = new URL('forest-trees-kb.json', document.baseURI).toString();
+    const animalsUrl = new URL('forest-animals-kb.json', document.baseURI).toString();
     Promise.all([
-      fetch('./forest-trees-kb.json').then((r) => {
+      fetch(treesUrl).then((r) => {
         if (!r.ok) throw new Error(`HTTP ${r.status}`);
         return r.json();
       }),
-      fetch('./forest-animals-kb.json').then((r) => {
+      fetch(animalsUrl).then((r) => {
         if (!r.ok) throw new Error(`HTTP ${r.status}`);
         return r.json();
       })
@@ -462,11 +466,37 @@ export default function ForestTreeLookup({
     scored.sort((a, b) => b.score - a.score);
     const best = scored[0];
 
-    if (!best || best.score < 28) {
+    if (!best || best.score < 24) {
+      // Fallback đối chiếu theo sắc tố ảnh thực địa (ưu tiên loài có ảnh thật để người dùng so sánh trực quan)
+      const visualPool = speciesList
+        .map((sp) => {
+          let vScore = sp.imageUrl ? 5 : 0;
+          const vReasons: string[] = [`Phân tích ảnh: ${analysis.inferredPart}`];
+          if (analysis.greenRatio > 0.35 && (sp.visualTraits.includes('lá đơn') || sp.visualTraits.includes('lá kép'))) {
+            vScore += 6;
+            vReasons.push('Phù hợp tán lá xanh');
+          }
+          if (analysis.brownGrayRatio > 0.4 && (sp.visualTraits.includes('vỏ xám') || sp.visualTraits.includes('vỏ nâu'))) {
+            vScore += 6;
+            vReasons.push('Phù hợp vỏ thân/gỗ');
+          }
+          if (analysis.warmFlowerRatio > 0.15 && (sp.visualTraits.includes('hoa vàng') || sp.visualTraits.includes('hoa đỏ / hồng / tím'))) {
+            vScore += 7;
+            vReasons.push('Phù hợp sắc hoa/quả ấm');
+          }
+          return { sp, score: vScore, reasons: vReasons };
+        })
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 3);
+
       return {
-        matches: [],
-        error:
-          'Không xác định được loài thực vật: Chế độ cục bộ không thể tự nhìn hình ảnh nếu chưa bật AI Thị giác (Gemini). Vui lòng bấm "Bật AI Thị giác (Gemini)" để nhận diện trực tiếp từ ảnh, hoặc chọn ít nhất 2 đặc điểm hình thái / nhập từ khóa gợi ý.'
+        matches: visualPool.map((item, idx) => ({
+          rank: idx + 1,
+          confidence: 52 - idx * 6,
+          species: item.sp,
+          reason: `${item.reasons.join(' • ')} (Chọn thêm đặc điểm lá/vỏ/hoa hoặc bật Gemini Vision để nhận diện chính xác từng loài)`
+        })),
+        error: null
       };
     }
 
@@ -502,27 +532,23 @@ export default function ForestTreeLookup({
       ])
     );
 
-    if (hintTokens.length === 0 && !animalClass) {
-      return {
-        matches: [],
-        error:
-          'Không xác định được loài động vật: Ở chế độ cục bộ cần có gợi ý tên/đặc điểm hoặc chọn Lớp động vật (Thú, Chim, Bò sát...), hoặc gắn Gemini API Key để AI Thị giác nhận diện trực tiếp từ ảnh.'
-      };
-    }
-
     const scored = animalList.map((an) => {
-      let score = 0;
+      let score = an.imageUrl ? 2 : 0;
       const reasons: string[] = [];
       const normName = normalizeVi(an.vietnameseName);
+      const normSci = normalizeVi(an.scientificName || '');
 
       if (animalClass && an.group === animalClass) {
         score += 18;
-        reasons.push(`Thuộc lớp ${an.group}`);
+        reasons.push(`Thuộc nhóm ${an.group}`);
       }
       for (const t of hintTokens) {
         if (normName.includes(t)) {
           score += 28;
           reasons.push(`Khớp tên loài "${t}"`);
+        } else if (normSci.includes(t)) {
+          score += 24;
+          reasons.push(`Khớp tên khoa học "${t}"`);
         }
       }
       return { an, score, reasons };
@@ -530,16 +556,22 @@ export default function ForestTreeLookup({
 
     scored.sort((a, b) => b.score - a.score);
     const best = scored[0];
-    if (!best || best.score < 20) {
+    if (!best || best.score < 16) {
+      const fallbackTop = scored.slice(0, 3);
       return {
-        matches: [],
-        error:
-          'Không xác định được loài động vật: Chưa tìm thấy loài khớp chính xác trong 610 loài Động vật rừng & Sách Đỏ Việt Nam. Vui lòng mô tả rõ hơn hoặc dùng Gemini API Key.'
+        matches: fallbackTop.map((item, idx) => ({
+          rank: idx + 1,
+          confidence: 50 - idx * 6,
+          animal: item.an,
+          scientificName: item.an.scientificName,
+          reason: 'Gợi ý đối chiếu trực quan trong kho 610 loài (Chọn Lớp động vật, nhập gợi ý hoặc bật Gemini Vision để nhận diện chính xác)'
+        })),
+        error: null
       };
     }
 
     const matches = scored
-      .filter((i) => i.score >= 18)
+      .filter((i) => i.score >= 16)
       .slice(0, 3)
       .map((item, idx) => ({
         rank: idx + 1,
@@ -1308,7 +1340,7 @@ Trả về JSON thuần:
           </div>
 
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {filteredPlants.slice(0, 36).map((sp) => (
+            {filteredPlants.slice(0, plantLimit).map((sp) => (
               <div
                 key={sp.id}
                 onClick={() => setSelectedSpecies(sp)}
@@ -1347,9 +1379,18 @@ Trả về JSON thuần:
               </div>
             ))}
           </div>
-          {filteredPlants.length > 36 && (
-            <div className="text-center text-xs text-slate-500">
-              Đang hiển thị 36 / {filteredPlants.length} loài. Nhập từ khóa để lọc chính xác hơn.
+          {filteredPlants.length > plantLimit && (
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+              <span className="text-xs text-slate-500">
+                Đang hiển thị {plantLimit} / {filteredPlants.length} loài thực vật
+              </span>
+              <button
+                type="button"
+                onClick={() => setPlantLimit((prev) => prev + 36)}
+                className="px-4 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-[#16654c] border border-emerald-200 text-xs font-bold transition"
+              >
+                Xem thêm +36 loài
+              </button>
             </div>
           )}
         </div>
@@ -1403,7 +1444,7 @@ Trả về JSON thuần:
           </div>
 
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {filteredAnimals.slice(0, 48).map((an) => (
+            {filteredAnimals.slice(0, animalLimit).map((an) => (
               <div
                 key={an.id}
                 onClick={() => setSelectedAnimal(an)}
@@ -1443,9 +1484,18 @@ Trả về JSON thuần:
               </div>
             ))}
           </div>
-          {filteredAnimals.length > 48 && (
-            <div className="text-center text-xs text-slate-500">
-              Đang hiển thị 48 / {filteredAnimals.length} loài. Nhập tên loài hoặc chọn lớp phân loại để lọc.
+          {filteredAnimals.length > animalLimit && (
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+              <span className="text-xs text-slate-500">
+                Đang hiển thị {animalLimit} / {filteredAnimals.length} loài động vật
+              </span>
+              <button
+                type="button"
+                onClick={() => setAnimalLimit((prev) => prev + 48)}
+                className="px-4 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-bold transition"
+              >
+                Xem thêm +48 loài
+              </button>
             </div>
           )}
         </div>

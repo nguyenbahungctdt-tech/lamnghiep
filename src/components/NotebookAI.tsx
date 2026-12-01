@@ -100,10 +100,10 @@ function normalizeVi(str: string): string {
 }
 
 const STOP_WORDS = new Set([
-  'la', 'va', 'cua', 'cho', 've', 'trong', 'theo', 'voi', 'cac', 'nhung',
-  'duoc', 'co', 'khong', 'khi', 'nao', 'nhu', 'the', 'nao', 'tai', 'tu',
-  'den', 'de', 'ban', 'toi', 'minh', 'gi', 'sao', 'bao', 'nhieu', 've',
-  'quy', 'dinh', 'moi', 'nhat', 'hay', 'hoac', 'nham', 'tren', 'duoi'
+  'la', 'va', 'cua', 'cho', 'trong', 'theo', 'voi', 'cac', 'nhung',
+  'duoc', 'co', 'khong', 'khi', 'nao', 'nhu', 'the', 'tai', 'tu',
+  'den', 'de', 'ban', 'toi', 'minh', 'gi', 'sao', 'bao', 'nhieu',
+  'hay', 'hoac', 'nham', 'tren', 'duoi', 'nha', 'em', 'anh'
 ]);
 
 function tokenizeQuery(query: string): string[] {
@@ -159,7 +159,9 @@ export default function NotebookAI({
   const [inspectChunkIdx, setInspectChunkIdx] = useState<number>(0);
   const [rightTab, setRightTab] = useState<'source' | 'notes'>('source');
 
-  // Chat Notebook (Center Panel)
+  // Tra cứu trực tiếp & Tư vấn (Center Panel)
+  const [centerMode, setCenterMode] = useState<'search' | 'consult'>('search');
+  const [clauseSearch, setClauseSearch] = useState('');
   const [queryInput, setQueryInput] = useState('');
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [isAnswering, setIsAnswering] = useState(false);
@@ -201,7 +203,8 @@ export default function NotebookAI({
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
-    fetch('./notebook-kb.json')
+    const kbUrl = new URL('notebook-kb.json', document.baseURI).toString();
+    fetch(kbUrl)
       .then((res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return res.json();
@@ -245,18 +248,97 @@ export default function NotebookAI({
     return ['Tất cả', ...cats];
   }, [kb]);
 
+  // Chỉ mục hóa trước toàn bộ văn bản giúp tra cứu tức thì (< 10ms)
+  const indexedChunks = useMemo(() => {
+    if (!kb) return [];
+    const list: {
+      docId: string;
+      docName: string;
+      category: string;
+      normDocName: string;
+      chunkIdx: number;
+      page: number;
+      heading: string;
+      text: string;
+      normText: string;
+      normHeading: string;
+    }[] = [];
+    for (const doc of kb.documents) {
+      if (!doc.hasText) continue;
+      const normDocName = normalizeVi(doc.name);
+      doc.chunks.forEach((ch, idx) => {
+        list.push({
+          docId: doc.id,
+          docName: doc.name,
+          category: doc.category,
+          normDocName,
+          chunkIdx: idx,
+          page: ch.page,
+          heading: ch.heading,
+          text: ch.text,
+          normText: normalizeVi(ch.text),
+          normHeading: normalizeVi(ch.heading || '')
+        });
+      });
+    }
+    return list;
+  }, [kb]);
+
   const filteredDocs = useMemo(() => {
     if (!kb) return [];
     const q = normalizeVi(sourceSearch);
     return kb.documents.filter((doc) => {
       if (showOnlyWithText && !doc.hasText) return false;
       if (selectedCategory !== 'Tất cả' && doc.category !== selectedCategory) return false;
-      if (q && !normalizeVi(doc.name).includes(q) && !normalizeVi(doc.category).includes(q)) {
-        return false;
-      }
-      return true;
+      if (!q) return true;
+      if (normalizeVi(doc.name).includes(q) || normalizeVi(doc.category).includes(q)) return true;
+      return doc.chunks.some((ch) => normalizeVi(ch.text).includes(q) || normalizeVi(ch.heading || '').includes(q));
     });
   }, [kb, sourceSearch, selectedCategory, showOnlyWithText]);
+
+  const instantClauseMatches = useMemo(() => {
+    const q = clauseSearch.trim();
+    if (!q || indexedChunks.length === 0) return [];
+    const tokens = tokenizeQuery(q);
+    const normQ = normalizeVi(q);
+    const scored: Citation[] = [];
+
+    for (const item of indexedChunks) {
+      if (!selectedDocIds.has(item.docId)) continue;
+      let score = 0;
+      if (normQ.length >= 3 && item.normText.includes(normQ)) score += 14;
+      if (normQ.length >= 3 && item.normHeading.includes(normQ)) score += 16;
+      if (normQ.length >= 3 && item.normDocName.includes(normQ)) score += 10;
+
+      let matchedTerms = 0;
+      for (const t of tokens) {
+        if (item.normText.includes(t)) {
+          matchedTerms++;
+          score += 2.5;
+        }
+        if (item.normHeading.includes(t)) score += 4;
+        if (item.normDocName.includes(t)) score += 2;
+      }
+
+      if (matchedTerms === tokens.length && tokens.length >= 2) score += 6;
+      if (score > 0 && (matchedTerms > 0 || item.normDocName.includes(normQ))) {
+        scored.push({
+          index: 0,
+          docId: item.docId,
+          docName: item.docName,
+          category: item.category,
+          page: item.page,
+          heading: item.heading,
+          text: item.text,
+          chunkIdx: item.chunkIdx,
+          score
+        });
+      }
+    }
+
+    scored.sort((a, b) => b.score - a.score);
+    return scored.slice(0, 25).map((item, idx) => ({ ...item, index: idx + 1 }));
+  }, [clauseSearch, indexedChunks, selectedDocIds]);
 
   const inspectedDoc = useMemo(() => {
     if (!kb || !inspectDocId) return null;
@@ -506,6 +588,7 @@ ${contextText}`;
     }
 
     if (!customPrompt) setQueryInput('');
+    setCenterMode('consult');
     const userMsg: ChatMessage = {
       id: `u-${Date.now()}`,
       role: 'user',
@@ -991,14 +1074,36 @@ ${contextText}`;
           </div>
         </aside>
 
-        {/* CỘT GIỮA: HỘI THOẠI NOTEBOOK AI (CHAT & CITATIONS) */}
+        {/* CỘT GIỮA: TRA CỨU NHANH ĐIỀU KHOẢN & TƯ VẤN PHÁP LÝ */}
         <section className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col h-[620px] lg:h-[720px] overflow-hidden">
-          <div className="px-4 py-3 border-b border-slate-100 bg-slate-50/70 flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Bot className="w-4 h-4 text-[#24a77e]" />
-              <span className="font-bold text-sm text-slate-900">Tư vấn Pháp lý &amp; Hướng dẫn Thực hiện</span>
+          <div className="px-3.5 py-2.5 border-b border-slate-100 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-1 bg-slate-200/70 p-1 rounded-xl">
+              <button
+                type="button"
+                onClick={() => setCenterMode('search')}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition ${
+                  centerMode === 'search'
+                    ? 'bg-white text-[#16654c] shadow-sm'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <Search className="w-3.5 h-3.5" />
+                Tra cứu Điều khoản
+              </button>
+              <button
+                type="button"
+                onClick={() => setCenterMode('consult')}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition ${
+                  centerMode === 'consult'
+                    ? 'bg-white text-[#16654c] shadow-sm'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <LegalSealIcon className="w-3.5 h-3.5" />
+                Tư vấn &amp; Hướng dẫn
+              </button>
             </div>
-            {messages.length > 0 && (
+            {centerMode === 'consult' && messages.length > 0 && (
               <button
                 onClick={() => setMessages([])}
                 className="text-xs text-slate-500 hover:text-rose-600 flex items-center gap-1"
@@ -1009,6 +1114,124 @@ ${contextText}`;
             )}
           </div>
 
+          {centerMode === 'search' ? (
+            <div className="flex-1 flex flex-col overflow-hidden">
+              <div className="p-3.5 border-b border-slate-100 space-y-2.5 bg-white">
+                <div className="relative">
+                  <Search className="w-4 h-4 text-[#24a77e] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={clauseSearch}
+                    onChange={(e) => setClauseSearch(e.target.value)}
+                    placeholder="Nhập từ khóa, số điều, số văn bản (VD: Điều 14, trồng rừng thay thế, TT 24)..."
+                    className="w-full pl-10 pr-8 py-2.5 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#24a77e] focus:bg-white"
+                  />
+                  {clauseSearch && (
+                    <button
+                      type="button"
+                      onClick={() => setClauseSearch('')}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                  <span className="font-bold text-slate-500">Chuyên đề:</span>
+                  {[
+                    'chuyển mục đích sử dụng rừng',
+                    'trồng rừng thay thế',
+                    'giao rừng',
+                    'kiểm kê rừng',
+                    'dịch vụ môi trường rừng',
+                    'hồ sơ lâm sản',
+                    'PCCCR'
+                  ].map((topic) => (
+                    <button
+                      key={topic}
+                      type="button"
+                      onClick={() => setClauseSearch(topic)}
+                      className="px-2 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-[#16654c] border border-emerald-200 font-semibold transition"
+                    >
+                      {topic}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex-1 overflow-y-auto p-3.5 space-y-2.5">
+                {!clauseSearch.trim() ? (
+                  <div className="py-6 text-center space-y-3">
+                    <div className="w-12 h-12 rounded-xl bg-emerald-50 border border-emerald-200 text-[#16654c] flex items-center justify-center mx-auto shadow-sm">
+                      <NavLegalIcon className="w-6 h-6" />
+                    </div>
+                    <h3 className="font-bold text-slate-900 text-sm sm:text-base">
+                      Tra cứu nhanh toàn văn {kb.stats.withText} văn bản Lâm nghiệp
+                    </h3>
+                    <p className="text-xs text-slate-500 max-w-sm mx-auto leading-relaxed">
+                      Gõ trực tiếp tên điều khoản, số hiệu văn bản hoặc bấm chọn một chuyên đề nghiệp vụ ở trên để đối chiếu ngay nội dung gốc và chuyển sang Tư vấn thực hiện.
+                    </p>
+                  </div>
+                ) : instantClauseMatches.length === 0 ? (
+                  <div className="py-8 text-center space-y-2">
+                    <AlertCircle className="w-8 h-8 text-amber-500 mx-auto" />
+                    <div className="text-sm font-bold text-slate-800">
+                      Không tìm thấy điều khoản khớp "{clauseSearch}"
+                    </div>
+                    <p className="text-xs text-slate-500">
+                      Thử dùng từ khóa ngắn hơn hoặc kiểm tra lại bộ lọc văn bản ở cột bên trái.
+                    </p>
+                  </div>
+                ) : (
+                  <>
+                    <div className="flex items-center justify-between text-[11px] text-slate-500 px-1">
+                      <span>
+                        Tìm thấy <strong>{instantClauseMatches.length}</strong> đoạn liên quan nhất
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleAsk(`Hướng dẫn thực hiện và căn cứ pháp lý về: ${clauseSearch}`)}
+                        className="text-[#16654c] font-bold hover:underline flex items-center gap-1"
+                      >
+                        <LegalSealIcon className="w-3.5 h-3.5" />
+                        Tổng hợp tư vấn chuyên gia →
+                      </button>
+                    </div>
+                    {instantClauseMatches.map((m) => (
+                      <div
+                        key={`${m.docId}-${m.chunkIdx}`}
+                        onClick={() => {
+                          setInspectDocId(m.docId);
+                          setInspectChunkIdx(m.chunkIdx);
+                          setLastTokens(tokenizeQuery(clauseSearch));
+                          setRightTab('source');
+                        }}
+                        className="p-3 rounded-xl border border-slate-200 hover:border-[#24a77e] bg-slate-50/70 hover:bg-emerald-50/40 cursor-pointer transition space-y-1.5"
+                      >
+                        <div className="flex items-center justify-between gap-2 text-[11px]">
+                          <span className="font-bold text-[#16654c] truncate">
+                            {m.docName}
+                          </span>
+                          <span className="px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-600 font-semibold shrink-0">
+                            Trang {m.page}
+                          </span>
+                        </div>
+                        {m.heading && (
+                          <div className="text-[11px] font-semibold text-amber-800 bg-amber-50 px-2 py-0.5 rounded inline-block">
+                            {m.heading}
+                          </div>
+                        )}
+                        <p className="text-xs text-slate-700 line-clamp-3 leading-relaxed">
+                          {highlightKeywords(m.text, tokenizeQuery(clauseSearch))}
+                        </p>
+                      </div>
+                    ))}
+                  </>
+                )}
+              </div>
+            </div>
+          ) : (
           <div className="flex-1 overflow-y-auto p-4 space-y-4">
             {messages.length === 0 ? (
               <div className="py-6 space-y-5">
@@ -1131,6 +1354,7 @@ ${contextText}`;
             )}
             <div ref={chatEndRef} />
           </div>
+          )}
 
           {/* Thanh nhập câu hỏi */}
           <form
@@ -1145,7 +1369,7 @@ ${contextText}`;
                 type="text"
                 value={queryInput}
                 onChange={(e) => setQueryInput(e.target.value)}
-                placeholder="Hỏi về quy định, điều khoản, định mức lâm nghiệp..."
+                placeholder="Đặt câu hỏi nghiệp vụ, thủ tục, định mức lâm nghiệp..."
                 className="flex-1 px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600"
               />
               <button
@@ -1154,7 +1378,7 @@ ${contextText}`;
                 className="px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:bg-slate-300 text-white font-semibold text-xs sm:text-sm flex items-center gap-1.5 transition shrink-0"
               >
                 <Send className="w-4 h-4" />
-                Hỏi AI
+                Tư vấn
               </button>
             </div>
           </form>
