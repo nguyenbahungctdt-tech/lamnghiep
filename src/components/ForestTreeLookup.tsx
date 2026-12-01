@@ -36,9 +36,39 @@ export interface ForestTreeSpecies {
 export interface ForestAnimalSpecies {
   id: string;
   vietnameseName: string;
+  scientificName?: string;
   group: string;
   sourceBook: string;
   page: number;
+}
+
+function getGroupThumbnail(group: string, isAnimal: boolean): string {
+  const g = group.toLowerCase();
+  if (!isAnimal) {
+    if (g.includes('dược liệu') || g.includes('thuốc')) {
+      return 'https://images.unsplash.com/photo-1518531933037-91b2f5f229cc?auto=format&fit=crop&w=700&q=80';
+    }
+    if (g.includes('khộp')) {
+      return 'https://images.unsplash.com/photo-1473448912268-2022ce9509d8?auto=format&fit=crop&w=700&q=80';
+    }
+    if (g.includes('nhóm ia') || g.includes('nhóm iia') || g.includes('sách đỏ') || g.includes('quý, hiếm')) {
+      return 'https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=700&q=80';
+    }
+    return 'https://images.unsplash.com/photo-1511497584788-876760111969?auto=format&fit=crop&w=700&q=80';
+  }
+  if (g.includes('chim') || g.includes('ii.')) {
+    return 'https://images.unsplash.com/photo-1444464666168-49d633b86797?auto=format&fit=crop&w=700&q=80';
+  }
+  if (g.includes('bò sát') || g.includes('lưỡng cư') || g.includes('iii.')) {
+    return 'https://images.unsplash.com/photo-1504450874802-0ba2bcd9b5ae?auto=format&fit=crop&w=700&q=80';
+  }
+  if (g.includes('cá') || g.includes('iv.')) {
+    return 'https://images.unsplash.com/photo-1524704654690-b56c05c78a00?auto=format&fit=crop&w=700&q=80';
+  }
+  if (g.includes('côn trùng') || g.includes('san hô') || g.includes('thân mềm') || g.includes('giáp xác') || g.includes('v.')) {
+    return 'https://images.unsplash.com/photo-1558642452-9d2a7deb7f62?auto=format&fit=crop&w=700&q=80';
+  }
+  return 'https://images.unsplash.com/photo-1474511320723-9a56873867b5?auto=format&fit=crop&w=700&q=80';
 }
 
 interface TreeKBPayload {
@@ -198,6 +228,36 @@ export default function ForestTreeLookup({
   const [animalSearch, setAnimalSearch] = useState('');
   const [animalGroupFilter, setAnimalGroupFilter] = useState('Tất cả');
   const [selectedAnimal, setSelectedAnimal] = useState<ForestAnimalSpecies | null>(null);
+  const [liveSpeciesPhoto, setLiveSpeciesPhoto] = useState<string | null>(null);
+
+  // Tự động tra cứu ảnh thực tế từ iNaturalist / GBIF khi mở chi tiết loài
+  useEffect(() => {
+    const query =
+      selectedSpecies?.scientificName ||
+      selectedSpecies?.vietnameseName ||
+      selectedAnimal?.scientificName ||
+      selectedAnimal?.vietnameseName ||
+      '';
+    if (!query) {
+      setLiveSpeciesPhoto(null);
+      return;
+    }
+    let cancelled = false;
+    setLiveSpeciesPhoto(null);
+    fetch(`https://api.inaturalist.org/v1/taxa?q=${encodeURIComponent(query)}&per_page=1`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (cancelled) return;
+        const url = data?.results?.[0]?.default_photo?.medium_url;
+        if (url) setLiveSpeciesPhoto(url);
+      })
+      .catch(() => {
+        // fallback to group thumbnail
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedSpecies, selectedAnimal]);
 
   // Nhận diện nhiều ảnh (tối đa 6 ảnh: lá, vỏ, hoa, quả, toàn cây...)
   interface UploadedSample {
@@ -1199,27 +1259,50 @@ Trả về JSON thuần:
             </div>
           </div>
 
+          <div className="flex flex-wrap items-center gap-1.5 text-xs">
+            <span className="font-bold text-slate-500">Gợi ý nhanh:</span>
+            {['Gõ đỏ', 'Pơ mu', 'Cẩm lai', 'Lan hài đỏ', 'Sâm Ngọc Linh'].map((q) => (
+              <button
+                key={q}
+                onClick={() => setSearchQuery(q)}
+                className="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-[#16654c] border border-emerald-200 font-semibold"
+              >
+                {q}
+              </button>
+            ))}
+          </div>
+
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {filteredPlants.slice(0, 36).map((sp) => (
               <div
                 key={sp.id}
                 onClick={() => setSelectedSpecies(sp)}
-                className="p-4 rounded-2xl border border-slate-200 hover:border-[#24a77e] hover:shadow-md bg-slate-50/50 hover:bg-white transition cursor-pointer flex flex-col justify-between space-y-3"
+                className="rounded-2xl border border-slate-200 hover:border-[#24a77e] hover:shadow-md bg-white transition cursor-pointer overflow-hidden flex flex-col justify-between group"
               >
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-100 text-[#16654c] truncate max-w-[200px]">
+                <div>
+                  <div className="relative h-28 overflow-hidden">
+                    <img
+                      src={getGroupThumbnail(sp.group, false)}
+                      alt={sp.vietnameseName}
+                      className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
+                    <span className="absolute bottom-2 left-2.5 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#24a77e] text-white truncate max-w-[210px]">
                       {sp.group}
                     </span>
-                    <span className="text-[10px] text-slate-400 shrink-0">Tr.{sp.page}</span>
+                    <span className="absolute top-2 right-2 text-[10px] font-bold bg-black/50 text-white px-2 py-0.5 rounded">
+                      Tr.{sp.page}
+                    </span>
                   </div>
-                  <h3 className="font-bold text-slate-900 text-sm leading-snug">{sp.vietnameseName}</h3>
-                  <div className="text-xs italic text-[#16654c]">{sp.scientificName || '—'}</div>
-                  <p className="text-xs text-slate-600 line-clamp-3 leading-relaxed pt-1">{sp.morphology}</p>
+                  <div className="p-4 space-y-1.5">
+                    <h3 className="font-bold text-slate-900 text-sm leading-snug group-hover:text-[#24a77e]">{sp.vietnameseName}</h3>
+                    <div className="text-xs italic text-[#16654c]">{sp.scientificName || '—'}</div>
+                    <p className="text-xs text-slate-600 line-clamp-2 leading-relaxed">{sp.morphology}</p>
+                  </div>
                 </div>
-                <div className="text-[11px] font-semibold text-[#24a77e] flex items-center justify-between pt-2 border-t border-slate-200/70">
+                <div className="px-4 py-2.5 text-[11px] font-semibold text-[#24a77e] flex items-center justify-between border-t border-slate-100 bg-slate-50/60">
                   <span className="truncate max-w-[200px]">{sp.sourceBook}</span>
-                  <span>Chi tiết →</span>
+                  <span>Chi tiết &amp; Ảnh →</span>
                 </div>
               </div>
             ))}
@@ -1266,25 +1349,51 @@ Trả về JSON thuần:
             </div>
           </div>
 
+          <div className="flex flex-wrap items-center gap-1.5 text-xs">
+            <span className="font-bold text-slate-500">Gợi ý nhanh:</span>
+            {['Sao la', 'Tê tê', 'Hồng hoàng', 'Voọc', 'Rùa hộp'].map((q) => (
+              <button
+                key={q}
+                onClick={() => setAnimalSearch(q)}
+                className="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 font-semibold"
+              >
+                {q}
+              </button>
+            ))}
+          </div>
+
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {filteredAnimals.slice(0, 48).map((an) => (
               <div
                 key={an.id}
                 onClick={() => setSelectedAnimal(an)}
-                className="p-4 rounded-2xl border border-slate-200 hover:border-[#24a77e] hover:shadow-md bg-slate-50/50 hover:bg-white transition cursor-pointer flex flex-col justify-between space-y-2.5"
+                className="rounded-2xl border border-slate-200 hover:border-[#24a77e] hover:shadow-md bg-white transition cursor-pointer overflow-hidden flex flex-col justify-between group"
               >
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-100 text-amber-900">
+                <div>
+                  <div className="relative h-28 overflow-hidden">
+                    <img
+                      src={getGroupThumbnail(an.group, true)}
+                      alt={an.vietnameseName}
+                      className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
+                    <span className="absolute bottom-2 left-2.5 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500 text-slate-950 truncate max-w-[210px]">
                       {an.group}
                     </span>
-                    <span className="text-[10px] text-slate-400">Trang {an.page}</span>
+                    <span className="absolute top-2 right-2 text-[10px] font-bold bg-black/50 text-white px-2 py-0.5 rounded">
+                      Tr.{an.page}
+                    </span>
                   </div>
-                  <h3 className="font-bold text-slate-900 text-sm sm:text-base">{an.vietnameseName}</h3>
+                  <div className="p-4 space-y-1">
+                    <h3 className="font-bold text-slate-900 text-sm sm:text-base group-hover:text-[#24a77e]">{an.vietnameseName}</h3>
+                    {an.scientificName && (
+                      <div className="text-xs italic text-[#16654c]">{an.scientificName}</div>
+                    )}
+                  </div>
                 </div>
-                <div className="text-[11px] font-semibold text-[#24a77e] flex items-center justify-between pt-2 border-t border-slate-200/70">
-                  <span>Sách Đỏ VN • Phần I. Động Vật</span>
-                  <span>Tra cứu →</span>
+                <div className="px-4 py-2.5 text-[11px] font-semibold text-[#24a77e] flex items-center justify-between border-t border-slate-100 bg-slate-50/60">
+                  <span className="truncate max-w-[200px]">{an.sourceBook}</span>
+                  <span>Tra cứu &amp; Ảnh →</span>
                 </div>
               </div>
             ))}
@@ -1301,20 +1410,32 @@ Trả về JSON thuần:
       {selectedSpecies && (
         <div className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl max-w-2xl w-full max-h-[88vh] overflow-y-auto shadow-2xl border border-slate-200 p-6 space-y-4">
-            <div className="flex items-start justify-between gap-4 border-b border-slate-100 pb-4">
-              <div>
-                <span className="text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-emerald-100 text-[#16654c]">
+            <div className="relative h-48 -mx-6 -mt-6 mb-2 overflow-hidden rounded-t-3xl bg-slate-100">
+              <img
+                src={liveSpeciesPhoto || getGroupThumbnail(selectedSpecies.group, false)}
+                alt={selectedSpecies.vietnameseName}
+                onError={(e) => {
+                  (e.currentTarget as HTMLImageElement).src = getGroupThumbnail(selectedSpecies.group, false);
+                }}
+                className="w-full h-full object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/20 to-transparent" />
+              <button
+                onClick={() => setSelectedSpecies(null)}
+                className="absolute top-4 right-4 p-2 rounded-full bg-white/90 hover:bg-white text-slate-800 shadow"
+              >
+                <X className="w-5 h-5" />
+              </button>
+              <div className="absolute bottom-4 left-6 right-6 text-white">
+                <span className="text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-emerald-500/90 text-white">
                   {selectedSpecies.group}
                 </span>
-                <h3 className="text-xl font-extrabold text-slate-900 mt-2">{selectedSpecies.vietnameseName}</h3>
-                <div className="text-sm italic text-[#16654c] font-medium">
+                <h3 className="text-xl font-extrabold mt-2">{selectedSpecies.vietnameseName}</h3>
+                <div className="text-sm italic text-emerald-200 font-medium">
                   {selectedSpecies.scientificName}
                   {selectedSpecies.family ? ` • Họ: ${selectedSpecies.family}` : ''}
                 </div>
               </div>
-              <button onClick={() => setSelectedSpecies(null)} className="p-1.5 rounded-xl hover:bg-slate-100">
-                <X className="w-5 h-5" />
-              </button>
             </div>
 
             <div className="space-y-3 text-sm text-slate-700 leading-relaxed">
@@ -1346,13 +1467,21 @@ Trả về JSON thuần:
             <div className="flex flex-wrap gap-2 pt-2">
               <a
                 href={`https://www.google.com/search?tbm=isch&q=${encodeURIComponent(
-                  selectedSpecies.scientificName || selectedSpecies.vietnameseName
+                  `${selectedSpecies.scientificName || selectedSpecies.vietnameseName} "${selectedSpecies.vietnameseName}"`
                 )}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#24a77e] hover:bg-[#16654c] text-white text-xs font-bold"
               >
-                Tìm ảnh Google Images <ExternalLink className="w-3.5 h-3.5" />
+                Đối chiếu Google Ảnh <ExternalLink className="w-3.5 h-3.5" />
+              </a>
+              <a
+                href={`https://lens.google.com/`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-800 text-xs font-bold"
+              >
+                Mở Google Lens <ExternalLink className="w-3.5 h-3.5" />
               </a>
               <a
                 href={`https://www.gbif.org/species/search?q=${encodeURIComponent(
@@ -1373,30 +1502,55 @@ Trả về JSON thuần:
       {selectedAnimal && (
         <div className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl max-w-xl w-full shadow-2xl border border-slate-200 p-6 space-y-4">
-            <div className="flex items-start justify-between gap-4 border-b border-slate-100 pb-4">
-              <div>
-                <span className="text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-amber-100 text-amber-900">
-                  {selectedAnimal.group}
-                </span>
-                <h3 className="text-xl font-extrabold text-slate-900 mt-2">{selectedAnimal.vietnameseName}</h3>
-              </div>
-              <button onClick={() => setSelectedAnimal(null)} className="p-1.5 rounded-xl hover:bg-slate-100">
+            <div className="relative h-44 -mx-6 -mt-6 mb-2 overflow-hidden rounded-t-3xl bg-slate-100">
+              <img
+                src={liveSpeciesPhoto || getGroupThumbnail(selectedAnimal.group, true)}
+                alt={selectedAnimal.vietnameseName}
+                onError={(e) => {
+                  (e.currentTarget as HTMLImageElement).src = getGroupThumbnail(selectedAnimal.group, true);
+                }}
+                className="w-full h-full object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/20 to-transparent" />
+              <button
+                onClick={() => setSelectedAnimal(null)}
+                className="absolute top-4 right-4 p-2 rounded-full bg-white/90 hover:bg-white text-slate-800 shadow"
+              >
                 <X className="w-5 h-5" />
               </button>
+              <div className="absolute bottom-4 left-6 right-6 text-white">
+                <span className="text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-amber-500/90 text-white">
+                  {selectedAnimal.group}
+                </span>
+                <h3 className="text-xl font-extrabold mt-2">{selectedAnimal.vietnameseName}</h3>
+                {selectedAnimal.scientificName && (
+                  <div className="text-sm italic text-amber-200 font-medium">{selectedAnimal.scientificName}</div>
+                )}
+              </div>
             </div>
             <p className="text-sm text-slate-700 leading-relaxed">
-              Loài động vật nằm trong danh mục bảo tồn của <strong>{selectedAnimal.sourceBook}</strong> tại <strong>Trang {selectedAnimal.page}</strong>.
+              Loài động vật nằm trong danh mục bảo tồn của <strong>{selectedAnimal.sourceBook}</strong>{selectedAnimal.page > 0 ? <> tại <strong>Trang {selectedAnimal.page}</strong></> : ''}.
             </p>
             <div className="flex flex-wrap gap-2 pt-2">
               <a
                 href={`https://www.google.com/search?tbm=isch&q=${encodeURIComponent(
-                  `${selectedAnimal.vietnameseName} sách đỏ việt nam`
+                  selectedAnimal.scientificName
+                    ? `${selectedAnimal.scientificName} ${selectedAnimal.vietnameseName}`
+                    : `${selectedAnimal.vietnameseName} động vật hoang dã việt nam`
                 )}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#24a77e] hover:bg-[#16654c] text-white text-xs font-bold"
               >
-                Tìm ảnh Google Images <ExternalLink className="w-3.5 h-3.5" />
+                Đối chiếu Google Ảnh <ExternalLink className="w-3.5 h-3.5" />
+              </a>
+              <a
+                href={`https://lens.google.com/`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-800 text-xs font-bold"
+              >
+                Mở Google Lens <ExternalLink className="w-3.5 h-3.5" />
               </a>
               <a
                 href={`https://vi.wikipedia.org/w/index.php?search=${encodeURIComponent(selectedAnimal.vietnameseName)}`}
@@ -1404,10 +1558,10 @@ Trả về JSON thuần:
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold"
               >
-                Tra cứu Wikipedia Tiếng Việt <ExternalLink className="w-3.5 h-3.5" />
+                Wikipedia <ExternalLink className="w-3.5 h-3.5" />
               </a>
               <a
-                href={`https://www.iucnredlist.org/search?query=${encodeURIComponent(selectedAnimal.vietnameseName)}`}
+                href={`https://www.iucnredlist.org/search?query=${encodeURIComponent(selectedAnimal.scientificName || selectedAnimal.vietnameseName)}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-800 text-xs font-bold"

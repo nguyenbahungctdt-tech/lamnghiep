@@ -367,26 +367,88 @@ export default function NotebookAI({
 
   const buildOfflineAnswer = (question: string, citations: Citation[]): string => {
     if (citations.length === 0) {
-      return `Không tìm thấy đoạn văn bản phù hợp trong ${selectedDocIds.size} văn bản hiệu lực đang chọn cho vấn đề: "${question}".\n\nGợi ý: Rút gọn từ khóa (ví dụ: "chuyển mục đích sử dụng rừng", "tín chỉ cacbon", "định mức trồng rừng") hoặc bấm "Chọn hết" ở cột Văn bản hiệu lực bên trái.`;
+      return `I. TƯ VẤN NHANH\nChưa tìm thấy quy định khớp trực tiếp trong ${selectedDocIds.size} văn bản đang chọn cho vấn đề: "${question}".\n\nII. GỢI Ý TRA CỨU\n• Thử dùng từ khóa ngắn gọn hơn (VD: "chuyển mục đích sử dụng rừng", "trồng rừng thay thế", "tín chỉ cacbon", "bảng kê lâm sản", "kiểm kê rừng").\n• Kiểm tra xem đã chọn "Tất cả nhóm văn bản" và bấm "Chọn hết" ở cột bên trái chưa.`;
     }
 
     const uniqueDocs = Array.from(new Set(citations.map((c) => c.docName)));
-    const lines: string[] = [
-      `1. TÓM TẮT VẤN ĐỀ TRA CỨU: "${question}"`,
-      `Tìm thấy ${citations.length} quy định/trích đoạn liên quan trực tiếp từ ${uniqueDocs.length} văn bản còn hiệu lực:\n• ${uniqueDocs.join('\n• ')}`,
-      `\n2. NỘI DUNG TRÍCH DẪN CHI TIẾT:`
-    ];
-
+    const allSentences: { text: string; ref: number }[] = [];
     citations.forEach((c) => {
-      const headingText = c.heading ? ` (${c.heading})` : '';
-      const snippet = c.text.length > 380 ? `${c.text.slice(0, 380).trim()}...` : c.text;
-      lines.push(`\n[${c.index}] ${c.docName} — Trang ${c.page}${headingText}:\n"${snippet.replace(/\n+/g, ' ')}"`);
+      const cleaned = c.text.replace(/\s+/g, ' ').trim();
+      const sents = cleaned
+        .split(/(?<=[.;])\s+/)
+        .map((s) => s.trim())
+        .filter((s) => s.length >= 35 && s.length <= 360);
+      sents.forEach((s) => allSentences.push({ text: s, ref: c.index }));
     });
 
-    lines.push(
-      `\n3. ĐỐI CHIẾU & BÁO CÁO:\n• Bấm vào thẻ [1]..[${citations.length}] bên dưới để đọc toàn văn điều khoản ở cột bên phải.\n• Bấm "Xuất báo cáo Word / PDF" để trình bày thành văn bản báo cáo chuyên đề.`
-    );
-    return lines.join('\n');
+    const pickByKeywords = (kws: string[], limit = 3) => {
+      const matched = allSentences.filter((s) => {
+        const low = s.text.toLowerCase();
+        return kws.some((k) => low.includes(k));
+      });
+      const uniq: string[] = [];
+      for (const m of matched) {
+        const formatted = `• ${m.text} [${m.ref}]`;
+        if (!uniq.some((u) => u.slice(0, 45) === formatted.slice(0, 45))) {
+          uniq.push(formatted);
+        }
+        if (uniq.length >= limit) break;
+      }
+      return uniq;
+    };
+
+    const conditions = pickByKeywords(['phải', 'điều kiện', 'bảo đảm', 'được phép', 'không được', 'nghiêm cấm', 'tiêu chí'], 3);
+    const dossiers = pickByKeywords(['hồ sơ', 'tờ trình', 'báo cáo', 'phương án', 'bảng kê', 'mẫu số', 'phụ lục', 'văn bản đề nghị'], 3);
+    const procedures = pickByKeywords(['trình tự', 'thủ tục', 'thời hạn', 'ngày làm việc', 'thẩm quyền', 'ủy ban nhân dân', 'chủ tịch', 'cơ quan', 'phê duyệt', 'chấp thuận'], 3);
+    const rates = pickByKeywords(['%', 'đồng', 'ha', 'm3', 'm2', 'định mức', 'hệ số', 'mức chi', 'tỷ lệ'], 3);
+
+    const qLow = question.toLowerCase();
+    const practicalAdvice: string[] = [];
+    if (qLow.includes('chuyển mục đích') || qLow.includes('đất rừng')) {
+      practicalAdvice.push('• Kiểm tra ranh giới 3 loại rừng (Đặc dụng, Phòng hộ, Sản xuất) và hiện trạng rừng tự nhiên trước khi lập hồ sơ chủ trương chuyển mục đích.');
+      practicalAdvice.push('• Lưu ý nghĩa vụ trồng rừng thay thế hoặc nộp tiền trồng rừng thay thế vào Quỹ Bảo vệ và Phát triển rừng theo quy định hiện hành.');
+    } else if (qLow.includes('cacbon') || qLow.includes('carbon') || qLow.includes('dvmtr')) {
+      practicalAdvice.push('• Cần đối chiếu đồng thời quy định về đo đạc, báo cáo, thẩm định (MRV) và mức chi trả dịch vụ môi trường rừng / tín chỉ cacbon trong VBHN mới nhất.');
+    } else if (qLow.includes('kiểm kê') || qLow.includes('diễn biến')) {
+      practicalAdvice.push('• Chuẩn hóa bảng thuộc tính (Tiểu khu - Khoảnh - Lô - Trạng thái rừng) và hệ quy chiếu VN-2000 trước khi cập nhật lên hệ thống theo dõi diễn biến rừng.');
+    } else if (qLow.includes('trồng rừng') || qLow.includes('định mức') || qLow.includes('giao rừng')) {
+      practicalAdvice.push('• Áp dụng đúng hệ số lập địa, cấp đất, cự ly vận chuyển và định mức vật tư/nhân công trong Thông tư định mức kinh tế - kỹ thuật mới nhất.');
+    } else {
+      practicalAdvice.push('• Đối chiếu thêm các Phụ lục & Biểu mẫu kèm theo văn bản hợp nhất để bảo đảm đúng mẫu biểu khi trình cơ quan có thẩm quyền.');
+    }
+    practicalAdvice.push('• Nếu cần trình lãnh đạo hoặc lưu hồ sơ, bấm "Xuất báo cáo Word / PDF" để tạo văn bản chuẩn hành chính.');
+
+    const sections: string[] = [
+      `I. TƯ VẤN & CĂN CỨ PHÁP LÝ ÁP DỤNG`,
+      `Đối với vấn đề "${question}", hệ thống đối chiếu trực tiếp từ ${uniqueDocs.length} văn bản quy phạm pháp luật còn hiệu lực:\n• ${uniqueDocs.join('\n• ')}`,
+      `\nII. HƯỚNG DẪN THỰC HIỆN CỤ THỂ (CĂN CỨ TÀI LIỆU)`
+    ];
+
+    if (conditions.length > 0) {
+      sections.push(`1. Điều kiện & Yêu cầu tuân thủ:\n${conditions.join('\n')}`);
+    }
+    if (dossiers.length > 0) {
+      sections.push(`2. Hồ sơ, Phương án & Biểu mẫu cần chuẩn bị:\n${dossiers.join('\n')}`);
+    }
+    if (procedures.length > 0) {
+      sections.push(`3. Trình tự, Thẩm quyền & Thời hạn giải quyết:\n${procedures.join('\n')}`);
+    }
+    if (rates.length > 0) {
+      sections.push(`4. Định mức / Mức áp dụng liên quan:\n${rates.join('\n')}`);
+    }
+
+    if (conditions.length === 0 && dossiers.length === 0 && procedures.length === 0 && rates.length === 0) {
+      const fallbackPoints = citations.slice(0, 3).map((c) => {
+        const snip = c.text.replace(/\s+/g, ' ').slice(0, 260).trim();
+        return `• Theo ${c.docName} (Trang ${c.page}${c.heading ? `, ${c.heading}` : ''}): ${snip}... [${c.index}]`;
+      });
+      sections.push(`Nội dung hướng dẫn chính:\n${fallbackPoints.join('\n')}`);
+    }
+
+    sections.push(`\nIII. TƯ VẤN CHUYÊN MÔN & LƯU Ý THỰC TẾ\n${practicalAdvice.join('\n')}`);
+    sections.push(`\nIV. ĐỐI CHIẾU TOÀN VĂN\nBấm vào các thẻ [1]..[${citations.length}] bên dưới để mở đúng điều khoản và số trang trong văn bản gốc ở cột bên phải.`);
+
+    return sections.join('\n');
   };
 
   const callGeminiWithGroundedChunks = async (
@@ -397,11 +459,20 @@ export default function NotebookAI({
     const contextText = citations
       .map(
         (c) =>
-          `[Nguồn ${c.index}] Tài liệu: ${c.docName} (Thư mục: ${c.category}, Trang ${c.page}, Mục: ${c.heading || 'Không rõ'})\nNội dung:\n${c.text}`
+          `[Nguồn ${c.index}] Tài liệu: ${c.docName} (Nhóm: ${c.category}, Trang ${c.page}, Mục: ${c.heading || 'Không rõ'})\nNội dung:\n${c.text}`
       )
       .join('\n\n---\n\n');
 
-    const prompt = `Bạn là trợ lý pháp lý Lâm nghiệp Việt Nam (giống NotebookLM). Chỉ trả lời dựa trên CÁC NGUỒN TÀI LIỆU ĐƯỢC CUNG CẤP dưới đây. Không tự bịa đặt số hiệu văn bản hoặc điều khoản không có trong nguồn. Khi trích dẫn thông tin từ nguồn nào, hãy gắn ký hiệu [1], [2]... tương ứng. Trình bày rõ ràng, súc tích bằng tiếng Việt.\n\nCÂU HỎI: ${question}\n\nCÁC NGUỒN TÀI LIỆU:\n${contextText}`;
+    const prompt = `Bạn là Chuyên gia Tư vấn Pháp lý Lâm nghiệp Việt Nam. Dựa trên CÁC VĂN BẢN QUY PHẠM PHÁP LUẬT ĐƯỢC CUNG CẤP dưới đây, KHÔNG CHỈ trích dẫn nguyên văn mà hãy viết thành **BẢN TƯ VẤN & HƯỚNG DẪN THỰC HIỆN CỤ THỂ** bằng tiếng Việt theo đúng 4 phần:
+I. TƯ VẤN & KẾT LUẬN PHÁP LÝ (nêu rõ văn bản hợp nhất / luật / nghị định / thông tư áp dụng)
+II. HƯỚNG DẪN THỰC HIỆN CỤ THỂ (chia rõ: 1. Điều kiện áp dụng; 2. Thành phần hồ sơ / biểu mẫu; 3. Trình tự, thẩm quyền & thời hạn thực hiện; 4. Định mức/mức chi trả nếu có)
+III. TƯ VẤN CHUYÊN MÔN & LƯU Ý RỦI RO (hướng dẫn thực tế cho cán bộ kiểm lâm, chủ rừng hoặc doanh nghiệp)
+IV. CĂN CỨ TRÍCH DẪN (gắn ký hiệu [1], [2]... tương ứng nguồn cung cấp, không bịa đặt số hiệu ngoài nguồn).
+
+VẤN ĐỀ CẦN TƯ VẤN: ${question}
+
+CÁC NGUỒN TÀI LIỆU:
+${contextText}`;
 
     const res = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
@@ -753,29 +824,29 @@ export default function NotebookAI({
           </h1>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-          <button
-            onClick={() => openReportStudio()}
-            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold bg-white text-[#16654c] hover:bg-amber-300 shadow-md transition"
-          >
-            <FileSpreadsheet className="w-3.5 h-3.5 text-[#24a77e]" />
-            Trình bày Báo cáo (Word / PDF)
-          </button>
-          <button
-            onClick={() => {
-              setTempKey(geminiKey);
-              setShowKeyModal(true);
-            }}
-            className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold border transition ${
-              geminiKey
-                ? 'bg-amber-400 text-slate-950 border-amber-300 hover:bg-amber-300'
-                : 'bg-black/20 text-white border-white/30 hover:bg-black/30'
-            }`}
-          >
-            <Key className="w-3.5 h-3.5" />
-            {geminiKey ? 'Gemini AI: Đang bật' : 'Gắn Gemini API Key (Tùy chọn)'}
-          </button>
-        </div>
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <button
+              onClick={() => openReportStudio()}
+              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold bg-white text-[#16654c] hover:bg-amber-300 shadow-md transition"
+            >
+              <FileSpreadsheet className="w-3.5 h-3.5 text-[#24a77e]" />
+              Trình bày Báo cáo (Word / PDF)
+            </button>
+            <button
+              onClick={() => {
+                setTempKey(geminiKey);
+                setShowKeyModal(true);
+              }}
+              className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold border transition ${
+                geminiKey
+                  ? 'bg-amber-400 text-slate-950 border-amber-300 hover:bg-amber-300'
+                  : 'bg-black/20 text-white border-white/30 hover:bg-black/30'
+              }`}
+            >
+              <Key className="w-3.5 h-3.5" />
+              {geminiKey ? 'Gemini AI: Đang bật' : 'Gắn Gemini API Key (Tùy chọn)'}
+            </button>
+          </div>
       </div>
 
       {/* Hướng dẫn 3 bước sử dụng nhanh */}
@@ -923,8 +994,8 @@ export default function NotebookAI({
         <section className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col h-[620px] lg:h-[720px] overflow-hidden">
           <div className="px-4 py-3 border-b border-slate-100 bg-slate-50/70 flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Bot className="w-4 h-4 text-emerald-700" />
-              <span className="font-bold text-sm text-slate-900">Hỏi đáp &amp; Tổng hợp Văn bản</span>
+              <Bot className="w-4 h-4 text-[#24a77e]" />
+              <span className="font-bold text-sm text-slate-900">Tư vấn Pháp lý &amp; Hướng dẫn Thực hiện</span>
             </div>
             {messages.length > 0 && (
               <button
@@ -945,10 +1016,10 @@ export default function NotebookAI({
                     <BookOpen className="w-6 h-6" />
                   </div>
                   <h3 className="font-bold text-slate-900 text-base">
-                    Bắt đầu tra cứu bộ {kb.stats.withText} văn bản Lâm nghiệp
+                    Tra cứu Luật, VBHN, Nghị định, Thông tư &amp; Phụ lục Lâm nghiệp
                   </h3>
                   <p className="text-xs text-slate-500 mt-1 leading-relaxed">
-                    Đặt câu hỏi bằng tiếng Việt tự nhiên. Hệ thống sẽ trích xuất chính xác điều khoản, số trang và đối chiếu trực tiếp văn bản gốc bên phải.
+                    Đặt câu hỏi về thủ tục, điều kiện, hồ sơ, thẩm quyền hoặc định mức. Hệ thống sẽ tư vấn, tổng hợp hướng dẫn thực hiện từng bước và đối chiếu điều khoản gốc bên phải.
                   </p>
                 </div>
 
