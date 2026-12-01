@@ -15,6 +15,7 @@ import {
   Compass,
   ShieldAlert,
   Download,
+  ChevronLeft,
   ChevronRight,
   X,
   Menu,
@@ -414,6 +415,21 @@ export default function App() {
     return deduped.sort((a, b) => parseViDate(b.date) - parseViDate(a.date));
   }, [newsList, autoNews]);
 
+  const [heroSlideIdx, setHeroSlideIdx] = useState(0);
+  const [heroPaused, setHeroPaused] = useState(false);
+
+  const featuredSlides = useMemo(() => allApprovedNews.slice(0, 5), [allApprovedNews]);
+
+  useEffect(() => {
+    if (heroPaused || featuredSlides.length <= 1) return;
+    const t = setInterval(() => {
+      setHeroSlideIdx((prev) => (prev + 1) % featuredSlides.length);
+    }, 4500);
+    return () => clearInterval(t);
+  }, [heroPaused, featuredSlides.length]);
+
+  const activeHeroArticle = featuredSlides[heroSlideIdx] || allApprovedNews[0];
+
   const filteredNews = useMemo(() => {
     return allApprovedNews.filter(
       (item) => selectedNewsCategory === 'Tất cả' || item.category === selectedNewsCategory
@@ -590,39 +606,107 @@ export default function App() {
             <div className="grid lg:grid-cols-12 gap-6 items-start">
               {/* CỘT CHÍNH (8 COLS): TIN NỔI BẬT + CHUYÊN MỤC LÂM NGHIỆP */}
               <div className="lg:col-span-8 space-y-6">
-                {/* Tin nổi bật chính */}
-                <article
-                  onClick={() => setSelectedArticle(allApprovedNews[0])}
-                  className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden cursor-pointer group"
-                >
-                  <div className="relative h-64 sm:h-80 overflow-hidden">
-                    <img
-                      src={allApprovedNews[0].image}
-                      alt={allApprovedNews[0].title}
-                      referrerPolicy="no-referrer"
-                      onError={(e) => {
-                        e.currentTarget.src =
-                          'https://images.unsplash.com/photo-1511497584788-876760111969?auto=format&fit=crop&w=900&q=80';
-                      }}
-                      className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-900/30 to-transparent" />
-                    <div className="absolute bottom-0 left-0 right-0 p-6 text-white space-y-2">
-                      <div className="flex items-center gap-2 text-xs">
-                        <span className="bg-[#24a77e] px-2.5 py-0.5 rounded font-bold uppercase tracking-wider">
-                          {allApprovedNews[0].category}
-                        </span>
-                        <span className="text-slate-200">{allApprovedNews[0].date}</span>
+                {/* Tin nổi bật tự động chạy qua lại (Carousel) */}
+                {activeHeroArticle && (
+                  <article
+                    onMouseEnter={() => setHeroPaused(true)}
+                    onMouseLeave={() => setHeroPaused(false)}
+                    onClick={() => setSelectedArticle(activeHeroArticle)}
+                    className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden cursor-pointer group relative"
+                  >
+                    <div className="relative h-64 sm:h-80 overflow-hidden">
+                      <img
+                        key={activeHeroArticle.id}
+                        src={activeHeroArticle.image}
+                        alt={activeHeroArticle.title}
+                        referrerPolicy="no-referrer"
+                        onError={(e) => {
+                          e.currentTarget.src =
+                            'https://images.unsplash.com/photo-1511497584788-876760111969?auto=format&fit=crop&w=900&q=80';
+                        }}
+                        className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-900/35 to-transparent" />
+
+                      {/* Nút chuyển trái / phải */}
+                      {featuredSlides.length > 1 && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setHeroSlideIdx(
+                                (prev) => (prev - 1 + featuredSlides.length) % featuredSlides.length
+                              );
+                            }}
+                            aria-label="Tin trước"
+                            className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/45 hover:bg-black/75 text-white flex items-center justify-center transition backdrop-blur-sm"
+                          >
+                            <ChevronLeft className="w-5 h-5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setHeroSlideIdx((prev) => (prev + 1) % featuredSlides.length);
+                            }}
+                            aria-label="Tin tiếp theo"
+                            className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/45 hover:bg-black/75 text-white flex items-center justify-center transition backdrop-blur-sm"
+                          >
+                            <ChevronRight className="w-5 h-5" />
+                          </button>
+                        </>
+                      )}
+
+                      <div className="absolute bottom-0 left-0 right-0 p-6 pb-9 text-white space-y-2">
+                        <div className="flex flex-wrap items-center gap-2 text-xs">
+                          <span className="bg-[#24a77e] px-2.5 py-0.5 rounded font-bold uppercase tracking-wider">
+                            {activeHeroArticle.category}
+                          </span>
+                          <span className="text-slate-200">{activeHeroArticle.date}</span>
+                          {activeHeroArticle.sourceName && (
+                            <span className="text-amber-200/90 font-medium">
+                              • {activeHeroArticle.sourceName}
+                            </span>
+                          )}
+                        </div>
+                        <h1 className="text-xl sm:text-2xl font-extrabold leading-snug group-hover:text-amber-300 transition">
+                          {activeHeroArticle.title}
+                        </h1>
+                        <p className="text-xs sm:text-sm text-slate-200 line-clamp-2">
+                          {activeHeroArticle.summary}
+                        </p>
                       </div>
-                      <h1 className="text-xl sm:text-2xl font-extrabold leading-snug group-hover:text-amber-300 transition">
-                        {allApprovedNews[0].title}
-                      </h1>
-                      <p className="text-xs sm:text-sm text-slate-200 line-clamp-2">
-                        {allApprovedNews[0].summary}
-                      </p>
+
+                      {/* Chấm chỉ thị slide */}
+                      {featuredSlides.length > 1 && (
+                        <div
+                          onClick={(e) => e.stopPropagation()}
+                          className="absolute bottom-3 left-6 right-6 flex items-center justify-between"
+                        >
+                          <div className="flex items-center gap-1.5">
+                            {featuredSlides.map((s, idx) => (
+                              <button
+                                key={s.id}
+                                type="button"
+                                onClick={() => setHeroSlideIdx(idx)}
+                                aria-label={`Tin nổi bật ${idx + 1}`}
+                                className={`h-2 rounded-full transition-all ${
+                                  idx === heroSlideIdx
+                                    ? 'w-6 bg-amber-400'
+                                    : 'w-2 bg-white/50 hover:bg-white/80'
+                                }`}
+                              />
+                            ))}
+                          </div>
+                          <span className="text-[11px] font-semibold text-white/80">
+                            {heroSlideIdx + 1} / {featuredSlides.length}
+                          </span>
+                        </div>
+                      )}
                     </div>
-                  </div>
-                </article>
+                  </article>
+                )}
 
                 {/* Danh sách Tin tức mới (Kiểu vnforest.gov.vn với thẻ ngày Th11) */}
                 <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-4">
