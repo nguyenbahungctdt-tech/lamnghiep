@@ -37,6 +37,7 @@ export interface ForestTreeSpecies {
   sourceBook: string;
   page: number;
   visualTraits: string[];
+  imageUrl?: string;
 }
 
 export interface ForestAnimalSpecies {
@@ -46,6 +47,7 @@ export interface ForestAnimalSpecies {
   group: string;
   sourceBook: string;
   page: number;
+  imageUrl?: string;
 }
 
 function getGroupThumbnail(group: string, isAnimal: boolean): string {
@@ -180,6 +182,7 @@ async function analyzeImageOnCanvas(dataUrl: string): Promise<ImageAnalysis> {
       let brownGray = 0;
       let warm = 0;
       let bright = 0;
+      let edgeHits = 0;
       const total = size * size;
 
       for (let i = 0; i < data.length; i += 4) {
@@ -190,21 +193,34 @@ async function analyzeImageOnCanvas(dataUrl: string): Promise<ImageAnalysis> {
         else if (r > 150 && g > 80 && b < 110) warm++;
         else if (r > 210 && g > 210 && b > 200) bright++;
         else if (Math.abs(r - g) < 35 && Math.abs(g - b) < 35) brownGray++;
+
+        if (i + 4 < data.length) {
+          const lum1 = 0.299 * r + 0.587 * g + 0.114 * b;
+          const lum2 = 0.299 * data[i + 4] + 0.587 * data[i + 5] + 0.114 * data[i + 6];
+          if (Math.abs(lum1 - lum2) > 22) edgeHits++;
+        }
       }
 
       const greenRatio = green / total;
       const brownGrayRatio = brownGray / total;
       const warmFlowerRatio = warm / total;
       const brightRatio = bright / total;
+      const edgeDensity = edgeHits / total;
 
       let inferredPart = 'Lá cây / Cành lá';
-      if (brownGrayRatio > 0.45 && greenRatio < 0.25) inferredPart = 'Thân cây / Vỏ gỗ / Lông da';
-      else if (warmFlowerRatio > 0.18) inferredPart = 'Hoa / Quả chín / Sắc tố ấm';
-      else if (brightRatio > 0.35 && greenRatio < 0.25) inferredPart = 'Hoa trắng / Tiêu bản';
+      if (brownGrayRatio > 0.45 && greenRatio < 0.25) {
+        inferredPart = edgeDensity > 0.22 ? 'Vỏ thân nứt / Vảy / Lông có vân' : 'Thân cây / Vỏ gỗ / Da trơn';
+      } else if (warmFlowerRatio > 0.18) {
+        inferredPart = 'Hoa / Quả chín / Bộ lông sắc ấm';
+      } else if (brightRatio > 0.35 && greenRatio < 0.25) {
+        inferredPart = 'Hoa trắng / Tiêu bản nền sáng';
+      } else if (greenRatio > 0.35 && edgeDensity > 0.2) {
+        inferredPart = 'Lá kép / Gân lá rõ / Tán cây rừng';
+      }
 
       const summary = `Sắc xanh ${Math.round(greenRatio * 100)}% • Tông nâu/xám ${Math.round(
         brownGrayRatio * 100
-      )}% • Sắc ấm ${Math.round(warmFlowerRatio * 100)}%`;
+      )}% • Sắc ấm ${Math.round(warmFlowerRatio * 100)}% • Mật độ vân ${Math.round(edgeDensity * 100)}%`;
 
       resolve({ greenRatio, brownGrayRatio, warmFlowerRatio, brightRatio, summary, inferredPart });
     };
@@ -236,8 +252,13 @@ export default function ForestTreeLookup({
   const [selectedAnimal, setSelectedAnimal] = useState<ForestAnimalSpecies | null>(null);
   const [liveSpeciesPhoto, setLiveSpeciesPhoto] = useState<string | null>(null);
 
-  // Tự động tra cứu ảnh thực tế từ iNaturalist / GBIF khi mở chi tiết loài
+  // Tự động tra cứu ảnh thực tế từ KB hoặc iNaturalist khi mở chi tiết loài
   useEffect(() => {
+    const existingUrl = selectedSpecies?.imageUrl || selectedAnimal?.imageUrl || '';
+    if (existingUrl) {
+      setLiveSpeciesPhoto(existingUrl);
+      return;
+    }
     const query =
       selectedSpecies?.scientificName ||
       selectedSpecies?.vietnameseName ||
@@ -513,7 +534,7 @@ export default function ForestTreeLookup({
       return {
         matches: [],
         error:
-          'Không xác định được loài động vật: Chưa tìm thấy loài khớp chính xác trong 408 loài Sách Đỏ Việt Nam. Vui lòng mô tả rõ hơn hoặc dùng Gemini API Key.'
+          'Không xác định được loài động vật: Chưa tìm thấy loài khớp chính xác trong 610 loài Động vật rừng & Sách Đỏ Việt Nam. Vui lòng mô tả rõ hơn hoặc dùng Gemini API Key.'
       };
     }
 
@@ -670,7 +691,15 @@ Trả về JSON thuần:
                 visualReason?: string;
               }, idx: number) => {
                 const nVn = normalizeVi(cand.vietnameseName || '');
-                const found = animalKb.species.find((a) => normalizeVi(a.vietnameseName) === nVn || (nVn && normalizeVi(a.vietnameseName).includes(nVn)));
+                const nSci = normalizeVi(cand.scientificName || '');
+                const sciWords = nSci.split(' ').filter(Boolean);
+                const found = animalKb.species.find((a) => {
+                  const aSci = normalizeVi(a.scientificName || '');
+                  const aVn = normalizeVi(a.vietnameseName);
+                  if (sciWords.length >= 2 && aSci.includes(`${sciWords[0]} ${sciWords[1]}`)) return true;
+                  if (nVn && (aVn === nVn || aVn.includes(nVn))) return true;
+                  return false;
+                });
                 const animalObj: ForestAnimalSpecies = found || {
                   id: `ai-a-${idx + 1}`,
                   vietnameseName: cand.vietnameseName || 'Chưa rõ tên Việt Nam',
@@ -1286,10 +1315,15 @@ Trả về JSON thuần:
                 className="rounded-2xl border border-slate-200 hover:border-[#24a77e] hover:shadow-md bg-white transition cursor-pointer overflow-hidden flex flex-col justify-between group"
               >
                 <div>
-                  <div className="relative h-28 overflow-hidden">
+                  <div className="relative h-32 overflow-hidden bg-slate-100">
                     <img
-                      src={getGroupThumbnail(sp.group, false)}
+                      src={sp.imageUrl || getGroupThumbnail(sp.group, false)}
                       alt={sp.vietnameseName}
+                      loading="lazy"
+                      referrerPolicy="no-referrer"
+                      onError={(e) => {
+                        (e.currentTarget as HTMLImageElement).src = getGroupThumbnail(sp.group, false);
+                      }}
                       className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
@@ -1376,10 +1410,15 @@ Trả về JSON thuần:
                 className="rounded-2xl border border-slate-200 hover:border-[#24a77e] hover:shadow-md bg-white transition cursor-pointer overflow-hidden flex flex-col justify-between group"
               >
                 <div>
-                  <div className="relative h-28 overflow-hidden">
+                  <div className="relative h-32 overflow-hidden bg-slate-100">
                     <img
-                      src={getGroupThumbnail(an.group, true)}
+                      src={an.imageUrl || getGroupThumbnail(an.group, true)}
                       alt={an.vietnameseName}
+                      loading="lazy"
+                      referrerPolicy="no-referrer"
+                      onError={(e) => {
+                        (e.currentTarget as HTMLImageElement).src = getGroupThumbnail(an.group, true);
+                      }}
                       className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
