@@ -416,17 +416,16 @@ export default function App() {
   }, [newsList, autoNews]);
 
   const [heroSlideIdx, setHeroSlideIdx] = useState(0);
-  const [heroPaused, setHeroPaused] = useState(false);
 
   const featuredSlides = useMemo(() => allApprovedNews.slice(0, 5), [allApprovedNews]);
 
   useEffect(() => {
-    if (heroPaused || featuredSlides.length <= 1) return;
+    if (featuredSlides.length <= 1) return;
     const t = setInterval(() => {
       setHeroSlideIdx((prev) => (prev + 1) % featuredSlides.length);
-    }, 4500);
+    }, 3000);
     return () => clearInterval(t);
-  }, [heroPaused, featuredSlides.length]);
+  }, [featuredSlides.length]);
 
   const activeHeroArticle = featuredSlides[heroSlideIdx] || allApprovedNews[0];
 
@@ -606,11 +605,9 @@ export default function App() {
             <div className="grid lg:grid-cols-12 gap-6 items-start">
               {/* CỘT CHÍNH (8 COLS): TIN NỔI BẬT + CHUYÊN MỤC LÂM NGHIỆP */}
               <div className="lg:col-span-8 space-y-6">
-                {/* Tin nổi bật tự động chạy qua lại (Carousel) */}
+                {/* Tin nổi bật tự động chạy qua lại (Carousel 3 giây) */}
                 {activeHeroArticle && (
                   <article
-                    onMouseEnter={() => setHeroPaused(true)}
-                    onMouseLeave={() => setHeroPaused(false)}
                     onClick={() => setSelectedArticle(activeHeroArticle)}
                     className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden cursor-pointer group relative"
                   >
@@ -626,39 +623,9 @@ export default function App() {
                         }}
                         className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
                       />
-                      <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-900/35 to-transparent" />
+                      <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-900/35 to-transparent pointer-events-none" />
 
-                      {/* Nút chuyển trái / phải */}
-                      {featuredSlides.length > 1 && (
-                        <>
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setHeroSlideIdx(
-                                (prev) => (prev - 1 + featuredSlides.length) % featuredSlides.length
-                              );
-                            }}
-                            aria-label="Tin trước"
-                            className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/45 hover:bg-black/75 text-white flex items-center justify-center transition backdrop-blur-sm"
-                          >
-                            <ChevronLeft className="w-5 h-5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setHeroSlideIdx((prev) => (prev + 1) % featuredSlides.length);
-                            }}
-                            aria-label="Tin tiếp theo"
-                            className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/45 hover:bg-black/75 text-white flex items-center justify-center transition backdrop-blur-sm"
-                          >
-                            <ChevronRight className="w-5 h-5" />
-                          </button>
-                        </>
-                      )}
-
-                      <div className="absolute bottom-0 left-0 right-0 p-6 pb-9 text-white space-y-2">
+                      <div className="absolute bottom-0 left-0 right-0 z-10 p-6 pb-10 text-white space-y-2 pointer-events-none">
                         <div className="flex flex-wrap items-center gap-2 text-xs">
                           <span className="bg-[#24a77e] px-2.5 py-0.5 rounded font-bold uppercase tracking-wider">
                             {activeHeroArticle.category}
@@ -678,28 +645,67 @@ export default function App() {
                         </p>
                       </div>
 
-                      {/* Chấm chỉ thị slide */}
+                      {/* Nút chuyển trái / phải (z-30 luôn bấm được) */}
+                      {featuredSlides.length > 1 && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              setHeroSlideIdx(
+                                (prev) => (prev - 1 + featuredSlides.length) % featuredSlides.length
+                              );
+                            }}
+                            aria-label="Tin trước"
+                            className="absolute left-3 top-1/2 -translate-y-1/2 z-30 w-10 h-10 rounded-full bg-black/55 hover:bg-[#24a77e] text-white flex items-center justify-center transition shadow-lg cursor-pointer"
+                          >
+                            <ChevronLeft className="w-5 h-5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              setHeroSlideIdx((prev) => (prev + 1) % featuredSlides.length);
+                            }}
+                            aria-label="Tin tiếp theo"
+                            className="absolute right-3 top-1/2 -translate-y-1/2 z-30 w-10 h-10 rounded-full bg-black/55 hover:bg-[#24a77e] text-white flex items-center justify-center transition shadow-lg cursor-pointer"
+                          >
+                            <ChevronRight className="w-5 h-5" />
+                          </button>
+                        </>
+                      )}
+
+                      {/* Chấm chỉ thị slide (z-30) */}
                       {featuredSlides.length > 1 && (
                         <div
-                          onClick={(e) => e.stopPropagation()}
-                          className="absolute bottom-3 left-6 right-6 flex items-center justify-between"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                          }}
+                          className="absolute bottom-3 left-6 right-6 z-30 flex items-center justify-between"
                         >
                           <div className="flex items-center gap-1.5">
                             {featuredSlides.map((s, idx) => (
                               <button
                                 key={s.id}
                                 type="button"
-                                onClick={() => setHeroSlideIdx(idx)}
+                                onClick={(e) => {
+                                  e.preventDefault();
+                                  e.stopPropagation();
+                                  setHeroSlideIdx(idx);
+                                }}
                                 aria-label={`Tin nổi bật ${idx + 1}`}
-                                className={`h-2 rounded-full transition-all ${
+                                className={`h-2.5 rounded-full transition-all cursor-pointer ${
                                   idx === heroSlideIdx
-                                    ? 'w-6 bg-amber-400'
-                                    : 'w-2 bg-white/50 hover:bg-white/80'
+                                    ? 'w-7 bg-amber-400'
+                                    : 'w-2.5 bg-white/60 hover:bg-white'
                                 }`}
                               />
                             ))}
                           </div>
-                          <span className="text-[11px] font-semibold text-white/80">
+                          <span className="text-[11px] font-bold text-white/90 bg-black/40 px-2 py-0.5 rounded-full">
                             {heroSlideIdx + 1} / {featuredSlides.length}
                           </span>
                         </div>
