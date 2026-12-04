@@ -250,7 +250,7 @@ const FORESTRY_APPS = [
   },
   {
     id: 'app-3',
-    name: 'Cổng Giải pháp Địa không gian GIS.VN & E-Learning',
+    name: 'Hệ thống Giải pháp Không gian số GIS.VN & E-Learning',
     domain: 'gis.vn • elearning.gis.vn',
     url: 'https://gis.vn/',
     tag: 'Hạ tầng & Đào tạo GIS',
@@ -397,8 +397,11 @@ export default function App() {
   const [autoUpdatedAt, setAutoUpdatedAt] = useState<string | null>(null);
 
   useEffect(() => {
-    fetch(new URL('auto-news.json', document.baseURI).toString())
-      .then((r) => (r.ok ? r.json() : null))
+    const rawUrl = `https://raw.githubusercontent.com/nguyenbahungctdt-tech/lamnghiep/main/public/auto-news.json?t=${Date.now()}`;
+    const localUrl = new URL('auto-news.json', document.baseURI).toString();
+    fetch(rawUrl)
+      .then((r) => (r.ok ? r.json() : fetch(localUrl).then((lr) => (lr.ok ? lr.json() : null))))
+      .catch(() => fetch(localUrl).then((lr) => (lr.ok ? lr.json() : null)))
       .then((data) => {
         if (data && Array.isArray(data.articles)) {
           setAutoNews(data.articles);
@@ -1290,15 +1293,13 @@ export default function App() {
         </a>
       </div>
 
-      {/* FOOTER CHUẨN CỔNG THÔNG TIN */}
+      {/* FOOTER THÔNG TIN LÂM NGHIỆP - GIS.VN */}
       <footer className="bg-[#16654c] text-emerald-50 border-t border-[#11503c] mt-12">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-8 pb-8 border-b border-white/15">
             <div className="lg:col-span-5 space-y-3">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center">
-                  <Trees className="w-6 h-6 text-white" />
-                </div>
+                <BrandEmblemIcon className="w-10 h-10 shrink-0 drop-shadow-sm" />
                 <div>
                   <div className="font-bold text-base text-white">THÔNG TIN LÂM NGHIỆP - GIS.VN</div>
                   <div className="text-xs text-emerald-200">Lâm nghiệp • Bảo vệ rừng • Bản đồ số GeoGIS • VN-2000</div>

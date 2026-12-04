@@ -306,30 +306,64 @@ def main():
         except Exception as e:
             print(f"HTML warn {url}: {e}")
 
-    seen = set()
-    unique = []
-    # Sắp xếp giảm dần theo timestamp (ngày gần nhất lên đầu)
-    all_articles.sort(key=lambda x: x.get("timestamp", 0), reverse=True)
-    for art in all_articles:
-        key = art["sourceUrl"]
-        title_key = art["title"].lower()
-        if key in seen or title_key in seen:
+    # Nạp các bài viết cũ đã có trong auto-news.json để KHÔNG xóa bài cũ
+    existing_articles = []
+    if OUT_PATH.exists():
+        try:
+            old_payload = json.loads(OUT_PATH.read_text(encoding="utf-8"))
+            if isinstance(old_payload.get("articles"), list):
+                existing_articles = old_payload["articles"]
+        except Exception:
+            existing_articles = []
+
+    def parse_vi_date_ts(art: dict) -> float:
+        if isinstance(art.get("timestamp"), (int, float)) and art["timestamp"] > 0:
+            return float(art["timestamp"])
+        d = (art.get("date") or "").strip()
+        m = re.match(r"^(\d{1,2})/(\d{1,2})/(\d{4})$", d)
+        if m:
+            try:
+                return datetime(int(m.group(3)), int(m.group(2)), int(m.group(1))).timestamp()
+            except Exception:
+                pass
+        return 0.0
+
+    # Gộp bài mới + bài cũ (ưu tiên bản mới hơn nếu trùng link/tiêu đề, không xóa bài cũ)
+    merged_by_key = {}
+    for art in existing_articles + all_articles:
+        url_key = (art.get("sourceUrl") or "").strip()
+        title_key = (art.get("title") or "").strip().lower()
+        key = url_key or title_key
+        if not key:
             continue
-        seen.add(key)
-        seen.add(title_key)
+        # Tránh trùng lặp theo tiêu đề nếu khác URL
+        dup_title = any(
+            (existing.get("title") or "").strip().lower() == title_key
+            for k, existing in merged_by_key.items()
+            if k != key
+        )
+        if dup_title and key not in merged_by_key:
+            continue
+        art["_ts"] = parse_vi_date_ts(art)
+        merged_by_key[key] = art
+
+    unique = list(merged_by_key.values())
+    # Sắp xếp giảm dần theo ngày tháng (bài mới nhất lên đầu)
+    unique.sort(key=lambda x: x.get("_ts", 0), reverse=True)
+    for art in unique:
         art.pop("timestamp", None)
-        unique.append(art)
+        art.pop("_ts", None)
 
     vn_tz = timezone(timedelta(hours=7))
     payload = {
         "updatedAt": datetime.now(vn_tz).strftime("%d/%m/%Y %H:%M (GMT+7)"),
-        "total": len(unique[:28]),
-        "articles": unique[:28],
+        "total": len(unique),
+        "articles": unique[:500],
     }
 
     with open(OUT_PATH, "w", encoding="utf-8") as f:
         json.dump(payload, f, ensure_ascii=False, indent=2)
-    print(f"Saved {len(payload['articles'])} articles sorted by newest date to {OUT_PATH}")
+    print(f"Saved {len(payload['articles'])} articles (preserved old + added new, sorted by date) to {OUT_PATH}")
 
 
 if __name__ == "__main__":
