@@ -98,6 +98,21 @@ interface StudioNote {
   createdAt: string;
 }
 
+interface MaeLegalDoc {
+  id: string;
+  code: string;
+  title: string;
+  issueDateRaw: string;
+  issueDate: string;
+  effectiveDateRaw: string;
+  effectiveDate: string;
+  detailUrl: string;
+  fileUrl: string;
+  docType: string;
+  topic: string;
+  effectiveStatus: 'active' | 'upcoming' | 'unknown';
+}
+
 type StudioTab = 'reader' | 'workflows' | 'tools';
 
 function getTodayIso(): string {
@@ -155,6 +170,12 @@ export default function LegalHandbook({
   const [showSourcesPanel, setShowSourcesPanel] = useState(true);
   const [studioTab, setStudioTab] = useState<StudioTab>('reader');
   const [showCatalogModal, setShowCatalogModal] = useState(false);
+  const [showMaeModal, setShowMaeModal] = useState(false);
+  const [maeDocs, setMaeDocs] = useState<MaeLegalDoc[]>([]);
+  const [maeUpdatedAt, setMaeUpdatedAt] = useState<string>('');
+  const [maeSearch, setMaeSearch] = useState('');
+  const [maeTopicFilter, setMaeTopicFilter] = useState('Tất cả');
+  const [maeStatusFilter, setMaeStatusFilter] = useState<'Tất cả' | 'active' | 'upcoming' | 'expired' | 'unknown'>('Tất cả');
   const [sourceDomainFilter, setSourceDomainFilter] = useState<'Tất cả' | LegalDomain>('Tất cả');
   const [activeCatalogDoc, setActiveCatalogDoc] = useState<LegalDocItem | null>(() => {
     const today = getTodayIso();
@@ -230,6 +251,26 @@ export default function LegalHandbook({
   const [domainFilter, setDomainFilter] = useState<'Tất cả' | LegalDomain>('Tất cả');
   const [typeFilter, setTypeFilter] = useState<'Tất cả' | LegalDocType>('Tất cả');
   const [statusFilter, setStatusFilter] = useState<'Tất cả' | 'active' | 'upcoming' | 'expired' | 'vbhn'>('Tất cả');
+
+  useEffect(() => {
+    let cancelled = false;
+    const rawUrl = `https://raw.githubusercontent.com/nguyenbahungctdt-tech/lamnghiep/main/public/mae-legal-docs.json?t=${Date.now()}`;
+    const localUrl = new URL('mae-legal-docs.json', document.baseURI).toString();
+    fetch(rawUrl)
+      .then((r) => (r.ok ? r.json() : fetch(localUrl).then((lr) => (lr.ok ? lr.json() : null))))
+      .catch(() => fetch(localUrl).then((lr) => (lr.ok ? lr.json() : null)))
+      .then((data) => {
+        if (cancelled || !data || !Array.isArray(data.documents)) return;
+        setMaeDocs(data.documents);
+        setMaeUpdatedAt(data.updatedAt || '');
+      })
+      .catch(() => {
+        // ignore if offline
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -384,6 +425,43 @@ export default function LegalHandbook({
     }
     return { activeEffectiveDocs: active, hiddenExpiredCount: expired, hiddenUpcomingCount: upcoming };
   }, [milestoneDate]);
+
+  // Đối chiếu ngày hiệu lực từ kho 114 văn bản chuẩn cho danh mục mae.gov.vn
+  const enrichedMaeDocs = useMemo(() => {
+    return maeDocs.map((m) => {
+      const codeNorm = normalizeVi(m.code).replace(/\s+/g, '');
+      const ref = LEGAL_DOCUMENTS.find((d) => normalizeVi(d.code).replace(/\s+/g, '') === codeNorm);
+      const effectiveDate = m.effectiveDate || ref?.effectiveDate || '';
+      const expireDate = ref?.expireDate || '';
+      let computedStatus: 'active' | 'upcoming' | 'expired' | 'unknown' = 'unknown';
+      if (expireDate && milestoneDate >= expireDate) computedStatus = 'expired';
+      else if (effectiveDate) {
+        computedStatus = effectiveDate <= milestoneDate ? 'active' : 'upcoming';
+      }
+      return {
+        ...m,
+        effectiveDate,
+        expireDate,
+        computedStatus,
+        summaryNote: ref?.transitionalNote || ''
+      };
+    });
+  }, [maeDocs, milestoneDate]);
+
+  const maeTopics = useMemo(
+    () => ['Tất cả', ...Array.from(new Set(enrichedMaeDocs.map((d) => d.topic)))],
+    [enrichedMaeDocs]
+  );
+
+  const filteredMaeDocs = useMemo(() => {
+    const q = normalizeVi(maeSearch);
+    return enrichedMaeDocs.filter((d) => {
+      if (maeTopicFilter !== 'Tất cả' && d.topic !== maeTopicFilter) return false;
+      if (maeStatusFilter !== 'Tất cả' && d.computedStatus !== maeStatusFilter) return false;
+      if (!q) return true;
+      return normalizeVi(`${d.code} ${d.title} ${d.topic} ${d.docType}`).includes(q);
+    });
+  }, [enrichedMaeDocs, maeSearch, maeTopicFilter, maeStatusFilter]);
 
   const filteredCatalogDocs = useMemo(() => {
     const q = normalizeVi(docSearch);
@@ -864,6 +942,15 @@ ${chunkCtx || '(Không có)'}`;
             >
               <BookOpen className="w-3.5 h-3.5 text-amber-300" />
               Danh mục ({activeEffectiveDocs.length} VB)
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShowMaeModal(true)}
+              className="px-3 py-1.5 rounded-xl bg-emerald-500/25 hover:bg-emerald-500/40 border border-emerald-300/40 text-white text-xs font-bold flex items-center gap-1.5"
+            >
+              <ExternalLink className="w-3.5 h-3.5 text-amber-300" />
+              Bộ NN&amp;MT ({enrichedMaeDocs.length})
             </button>
 
             <button
@@ -1647,6 +1734,156 @@ ${chunkCtx || '(Không có)'}`;
               </button>
             </div>
           </form>
+        </div>
+      )}
+
+      {/* MODAL VĂN BẢN TỰ ĐỘNG TỪ BỘ NN&MT (mae.gov.vn) */}
+      {showMaeModal && (
+        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-6xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+            <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between gap-3 bg-[#0d3b2e] text-white">
+              <div>
+                <h3 className="font-extrabold text-base sm:text-lg">
+                  Văn bản Pháp luật tự động cập nhật từ Bộ NN&amp;MT (mae.gov.vn)
+                </h3>
+                <p className="text-xs text-emerald-200 mt-0.5">
+                  Đã quét toàn bộ các trang tại mae.gov.vn/van-ban-phap-luat.htm • Chọn lọc {enrichedMaeDocs.length} văn bản Lâm nghiệp, Đất rừng, GIS &amp; Đa dạng sinh học
+                  {maeUpdatedAt ? ` • Cập nhật: ${maeUpdatedAt}` : ''}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowMaeModal(false)}
+                className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-4 border-b border-slate-100 bg-slate-50 space-y-2.5">
+              <div className="flex flex-col md:flex-row gap-2">
+                <div className="relative flex-1">
+                  <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={maeSearch}
+                    onChange={(e) => setMaeSearch(e.target.value)}
+                    placeholder="Tìm số hiệu, trích yếu văn bản trên mae.gov.vn..."
+                    className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-white border border-slate-200 rounded-xl"
+                  />
+                </div>
+                <select
+                  value={maeTopicFilter}
+                  onChange={(e) => setMaeTopicFilter(e.target.value)}
+                  className="px-3 py-2 text-xs font-semibold bg-white border border-slate-200 rounded-xl"
+                >
+                  {maeTopics.map((tp) => (
+                    <option key={tp} value={tp}>
+                      {tp === 'Tất cả' ? `Tất cả chuyên mục (${enrichedMaeDocs.length})` : tp}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  value={maeStatusFilter}
+                  onChange={(e) => setMaeStatusFilter(e.target.value as typeof maeStatusFilter)}
+                  className="px-3 py-2 text-xs font-semibold bg-white border border-slate-200 rounded-xl"
+                >
+                  <option value="Tất cả">Tất cả tình trạng hiệu lực</option>
+                  <option value="active">Đang có hiệu lực</option>
+                  <option value="upcoming">Chưa có hiệu lực (Sắp HL)</option>
+                  <option value="expired">Đã hết hiệu lực</option>
+                  <option value="unknown">Chưa ghi ngày hiệu lực (xem file)</option>
+                </select>
+              </div>
+              <div className="text-[11px] text-slate-600">
+                Hiển thị <strong>{filteredMaeDocs.length}</strong> văn bản (Mốc kiểm tra: <strong>{formatDateVi(milestoneDate)}</strong>)
+              </div>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-4 grid md:grid-cols-2 gap-3">
+              {filteredMaeDocs.map((doc) => {
+                const badge =
+                  doc.computedStatus === 'active' ? (
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-[#0d3b2e]">
+                      Có hiệu lực
+                    </span>
+                  ) : doc.computedStatus === 'upcoming' ? (
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900">
+                      Chưa có hiệu lực
+                    </span>
+                  ) : doc.computedStatus === 'expired' ? (
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800">
+                      Hết hiệu lực
+                    </span>
+                  ) : (
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700">
+                      Xem ngày HL trong file
+                    </span>
+                  );
+
+                return (
+                  <div
+                    key={doc.id}
+                    className="p-4 rounded-2xl border border-slate-200 hover:border-[#24a77e] bg-white shadow-sm flex flex-col justify-between gap-2.5"
+                  >
+                    <div className="space-y-1.5">
+                      <div className="flex flex-wrap items-center justify-between gap-1.5">
+                        <span className="text-xs font-extrabold text-[#0d3b2e] bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-lg">
+                          {doc.code}
+                        </span>
+                        {badge}
+                      </div>
+                      <div className="flex flex-wrap gap-1.5 text-[10px] font-semibold">
+                        <span className="px-2 py-0.5 rounded bg-sky-50 text-sky-800">{doc.topic}</span>
+                        <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-600">{doc.docType}</span>
+                      </div>
+                      <p className="text-xs text-slate-800 leading-relaxed line-clamp-3 font-medium">
+                        {doc.title}
+                      </p>
+                      {doc.summaryNote && (
+                        <div className="text-[11px] text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-2 py-1">
+                          {doc.summaryNote}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                      <div className="text-slate-600 space-x-2">
+                        <span>BH: <strong>{doc.issueDateRaw || formatDateVi(doc.issueDate)}</strong></span>
+                        <span>•</span>
+                        <span>
+                          HL:{' '}
+                          <strong className={doc.effectiveDate ? 'text-[#0d3b2e]' : 'text-slate-500'}>
+                            {doc.effectiveDate ? formatDateVi(doc.effectiveDate) : 'Xem file gốc'}
+                          </strong>
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        {doc.fileUrl && (
+                          <a
+                            href={doc.fileUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="px-2.5 py-1 rounded-lg bg-[#0d3b2e] hover:bg-[#145543] text-white font-bold flex items-center gap-1"
+                          >
+                            <Download className="w-3 h-3" /> Tải file
+                          </a>
+                        )}
+                        <a
+                          href={doc.detailUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-[#0d3b2e] font-bold hover:underline flex items-center gap-0.5"
+                        >
+                          mae.gov.vn <ExternalLink className="w-3 h-3" />
+                        </a>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
         </div>
       )}
 

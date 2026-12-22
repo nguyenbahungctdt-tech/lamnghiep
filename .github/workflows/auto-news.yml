@@ -19,14 +19,16 @@ jobs:
           python-version: '3.12'
       - name: Fetch latest forestry news & policies from 5 sources
         run: python scripts/fetch_forestry_news.py
-      - name: Commit & push updated auto-news.json
+      - name: Fetch latest forestry & land legal documents from mae.gov.vn
+        run: python scripts/fetch_mae_legal_docs.py
+      - name: Commit & push updated auto-news.json and mae-legal-docs.json
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add public/auto-news.json
+          git add public/auto-news.json public/mae-legal-docs.json
           if ! git diff --cached --quiet; then
-            git commit -m "Tu dong cap nhat tin tuc & chinh sach lam nghiep moi"
+            git commit -m "Tu dong cap nhat tin tuc & van ban phap luat tu mae.gov.vn"
             git push
           else
-            echo "No new articles to update."
+            echo "No new articles or legal docs to update."
           fi
