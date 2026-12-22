@@ -1,21 +1,21 @@
 {
   "source": "https://mae.gov.vn/van-ban-phap-luat.htm",
-  "updatedAt": "22/12/2026 15:49 (GMT+7)",
+  "updatedAt": "22/12/2026 22:30 (GMT+7)",
   "referenceDate": "2026-12-22",
-  "pagesScanned": 56,
-  "totalScanned": 840,
+  "pagesScanned": 57,
+  "totalScanned": 846,
   "totalRelevant": 209,
-  "activeCount": 67,
+  "activeCount": 76,
   "upcomingCount": 5,
-  "unknownDateCount": 125,
+  "unknownDateCount": 112,
   "documents": [
     {
       "code": "125/2026/VBHN-TT-BNNMT",
       "title": "Ban hành Quy chuẩn kỹ thuật quốc gia về keo dán gỗ",
       "issueDateRaw": "17/12/2026",
       "issueDate": "2026-12-17",
-      "effectiveDateRaw": "01/02/2024",
-      "effectiveDate": "2024-02-01",
+      "effectiveDateRaw": "25/04/2023",
+      "effectiveDate": "2023-04-25",
       "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-964.htm",
       "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/964/125-2026-VBHN-TT-BNNMT.pdf",
       "docType": "Văn bản hợp nhất (VBHN)",
@@ -25,8 +25,8 @@
       "pageCount": 12,
       "hasFullText": true,
       "replacesCodes": [
-        "63/2026/TT-BNNMT",
-        "63/2026/TT"
+        "40/2018/TT-BNNPTNT",
+        "63/2026/TT-BNNMT"
       ]
     },
     {
@@ -46,7 +46,7 @@
       "hasFullText": true,
       "replacesCodes": [
         "285/2025/NĐ-CP",
-        "210/2013/NĐ"
+        "210/2013/NĐ-CP"
       ]
     },
     {
@@ -317,7 +317,7 @@
       "hasFullText": true,
       "replacesCodes": [
         "19/2024/TT-BTNMT",
-        "17/2018/TT",
+        "17/2018/TT-BTNMT",
         "07/2021/TT-BTNMT"
       ]
     },
@@ -353,7 +353,6 @@
       "pageCount": 2,
       "hasFullText": true,
       "replacesCodes": [
-        "12/2025/TT",
         "12/2025/TT-BNNMT"
       ]
     },
@@ -575,7 +574,6 @@
       "pageCount": 36,
       "hasFullText": true,
       "replacesCodes": [
-        "281/2026/NĐ",
         "281/2026/NĐ-CP"
       ]
     },
@@ -595,10 +593,9 @@
       "pageCount": 25,
       "hasFullText": true,
       "replacesCodes": [
-        "04/2022/NĐ",
         "04/2022/NĐ-CP",
         "228/2026/NĐ-CP",
-        "84/2017/NĐ"
+        "84/2017/NĐ-CP"
       ]
     },
     {
@@ -669,7 +666,8 @@
       "hasFullText": true,
       "replacesCodes": [
         "226/2025/NĐ-CP",
-        "151/2025/NĐ-CP"
+        "151/2025/NĐ-CP",
+        "49/2026/NĐ-CP"
       ]
     },
     {
@@ -690,7 +688,8 @@
       "replacesCodes": [
         "49/2026/NĐ-CP",
         "226/2025/NĐ-CP",
-        "151/2025/NĐ-CP"
+        "151/2025/NĐ-CP",
+        "49/2026/NĐ"
       ]
     },
     {
@@ -741,7 +740,7 @@
       "pageCount": 7,
       "hasFullText": true,
       "replacesCodes": [
-        "43/2026/NĐ",
+        "43/2026/NĐ-CP",
         "160/2013/NĐ-CP",
         "59/2017/NĐ-CP"
       ]
@@ -751,18 +750,18 @@
       "title": "Quy định chi tiết một số điều của Luật Đo đạc và bản đồ",
       "issueDateRaw": "23/02/2026",
       "issueDate": "2026-02-23",
-      "effectiveDateRaw": "",
-      "effectiveDate": "",
+      "effectiveDateRaw": "01/05/2019",
+      "effectiveDate": "2019-05-01",
       "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-784.htm",
       "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/784/22-VBHN-BNNMT.pdf",
       "docType": "Văn bản hợp nhất (VBHN)",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-43",
-      "effectiveStatus": "unknown",
+      "effectiveStatus": "active",
       "pageCount": 103,
       "hasFullText": true,
       "replacesCodes": [
-        "39/2026/NĐ"
+        "39/2026/NĐ-CP"
       ]
     },
     {
@@ -817,7 +816,7 @@
       "hasFullText": true,
       "replacesCodes": [
         "42/2026/NĐ-CP",
-        "08/2017/TT"
+        "08/2017/TT-BNNPTNT"
       ]
     },
     {
@@ -927,7 +926,6 @@
       "pageCount": 114,
       "hasFullText": true,
       "replacesCodes": [
-        "84/2025/TT",
         "84/2025/TT-BNNMT",
         "84/2025/TT-BNNM"
       ]
@@ -996,7 +994,10 @@
       "effectiveStatus": "expired",
       "expireDate": "2027-01-15",
       "pageCount": 81,
-      "hasFullText": true
+      "hasFullText": true,
+      "replacesCodes": [
+        "84/2025/TT-BNNMT"
+      ]
     },
     {
       "code": "83/2025/TT-BNNMT",
@@ -1035,8 +1036,8 @@
       "title": "Ban hành Quy chuẩn kỹ thuật quốc gia về bản đồ địa hình quốc gia tỷ lệ 1:2.000, 1:5.000",
       "issueDateRaw": "31/12/2025",
       "issueDate": "2025-12-31",
-      "effectiveDateRaw": "01/07/2025",
-      "effectiveDate": "2025-07-01",
+      "effectiveDateRaw": "29/12/2023",
+      "effectiveDate": "2023-12-29",
       "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-747.htm",
       "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/747/95__28012026083620_signed.pdf",
       "docType": "Văn bản hợp nhất (VBHN)",
@@ -1044,7 +1045,11 @@
       "id": "mae-59",
       "effectiveStatus": "active",
       "pageCount": 56,
-      "hasFullText": true
+      "hasFullText": true,
+      "replacesCodes": [
+        "24/2025/TT-BNNMT",
+        "24/2025/TT-BNN"
+      ]
     },
     {
       "code": "96/VBHN-BNNMT",
@@ -1063,6 +1068,7 @@
       "hasFullText": true,
       "replacesCodes": [
         "24/2025/TT-BNNMT",
+        "24/2025/TT-BNN",
         "24/2025/TT"
       ]
     },
@@ -1082,7 +1088,10 @@
       "pageCount": 40,
       "hasFullText": true,
       "replacesCodes": [
-        "24/2025/TT-BNNMT"
+        "24/2025/TT-BNNMT",
+        "24/2025/TT-BN",
+        "24/2025/TT-BNNM",
+        "24/2025/TT"
       ]
     },
     {
@@ -1101,7 +1110,8 @@
       "pageCount": 39,
       "hasFullText": true,
       "replacesCodes": [
-        "24/2025/TT-BNNMT"
+        "24/2025/TT-BNNMT",
+        "24/2025/TT-BNN"
       ]
     },
     {
@@ -1109,82 +1119,103 @@
       "title": "Ban hành quy chuẩn kỹ thuật quốc gia về quy trình thành lập bản đồ địa hình quốc gia tỷ lệ 1:2.000, 1:5.000, 1:10.000 từ cơ sở dữ liệu nền địa lý quốc gia",
       "issueDateRaw": "31/12/2025",
       "issueDate": "2025-12-31",
-      "effectiveDateRaw": "",
-      "effectiveDate": "",
+      "effectiveDateRaw": "26/05/2025",
+      "effectiveDate": "2025-05-26",
       "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-753.htm",
       "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/753/99__28012026084929_signed.pdf",
       "docType": "Văn bản hợp nhất (VBHN)",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-63",
-      "effectiveStatus": "unknown",
+      "effectiveStatus": "active",
       "pageCount": 230,
-      "hasFullText": true
+      "hasFullText": true,
+      "replacesCodes": [
+        "24/2025/TT-BTNMT",
+        "24/2025/TT"
+      ]
     },
     {
       "code": "101/VBHN-BNNMT",
       "title": "Quy định kỹ thuật về quy trình xây dựng cơ sở dữ liệu nền địa lý quốc gia tỷ lệ 1:50.000 bằng phương pháp đo sâu hồi âm và thành lập bản đồ địa hình đáy biển từ cơ sở dữ liệu nền địa lý quốc gia tỷ lệ tương ứng",
       "issueDateRaw": "31/12/2025",
       "issueDate": "2025-12-31",
-      "effectiveDateRaw": "",
-      "effectiveDate": "",
+      "effectiveDateRaw": "31/01/2025",
+      "effectiveDate": "2025-01-31",
       "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-755.htm",
       "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/755/101__28012026085421_signed.pdf",
       "docType": "Văn bản hợp nhất (VBHN)",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-64",
-      "effectiveStatus": "unknown",
+      "effectiveStatus": "active",
       "pageCount": 121,
-      "hasFullText": true
+      "hasFullText": true,
+      "replacesCodes": [
+        "24/2025/TT-BNNMT",
+        "24/2025/TT"
+      ]
     },
     {
       "code": "103/VBHN-BNNMT",
       "title": "Quy định Quy chuẩn kỹ thuật quốc gia về chuẩn hóa địa danh phục vụ công tác thành lập bản đồ",
       "issueDateRaw": "31/12/2025",
       "issueDate": "2025-12-31",
-      "effectiveDateRaw": "",
-      "effectiveDate": "",
+      "effectiveDateRaw": "10/01/2012",
+      "effectiveDate": "2012-01-10",
       "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-757.htm",
       "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/757/103__28012026085746_signed.pdf",
       "docType": "Văn bản hợp nhất (VBHN)",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-65",
-      "effectiveStatus": "unknown",
+      "effectiveStatus": "active",
       "pageCount": 108,
-      "hasFullText": true
+      "hasFullText": true,
+      "replacesCodes": [
+        "24/2025/TT-BNNMT",
+        "24/2025/TT-BTNMT"
+      ]
     },
     {
       "code": "104/VBHN-BNNMT",
       "title": "Ban hành Quy chuẩn kỹ thuật quốc gia về bản đồ hành chính",
       "issueDateRaw": "31/12/2025",
       "issueDate": "2025-12-31",
-      "effectiveDateRaw": "",
-      "effectiveDate": "",
+      "effectiveDateRaw": "28/05/2025",
+      "effectiveDate": "2025-05-28",
       "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-758.htm",
       "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/758/104__28012026090514_signed.pdf",
       "docType": "Văn bản hợp nhất (VBHN)",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-66",
-      "effectiveStatus": "unknown",
+      "effectiveStatus": "active",
       "pageCount": 87,
-      "hasFullText": true
+      "hasFullText": true,
+      "replacesCodes": [
+        "24/2025/TT-BNNMT",
+        "24/2025/TT-BNN"
+      ]
     },
     {
       "code": "105/VBHN-BNNMT",
       "title": "Quy định về kiểm tra, thẩm định, nghiệm thu chất lượng sản phẩm đo đạc và bản đồ",
       "issueDateRaw": "31/12/2025",
       "issueDate": "2025-12-31",
-      "effectiveDateRaw": "",
-      "effectiveDate": "",
+      "effectiveDateRaw": "01/01/2019",
+      "effectiveDate": "2019-01-01",
       "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-759.htm",
       "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/759/105__28012026090642_signed.pdf",
       "docType": "Văn bản hợp nhất (VBHN)",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-67",
-      "effectiveStatus": "unknown",
+      "effectiveStatus": "active",
       "pageCount": 79,
       "hasFullText": true,
       "replacesCodes": [
-        "19/2024/TT"
+        "19/2024/TT-BTNMT",
+        "63/2015/TT-BTNMT",
+        "46/2017/TT-BTNMT",
+        "17/2018/TT-BTNMT",
+        "07/2021/TT-BTNMT",
+        "24/2025/TT-BTNMT"
       ]
     },
     {
@@ -1205,7 +1236,8 @@
       "replacesCodes": [
         "226/2025/NĐ",
         "226/2025/NĐ-CP",
-        "151/2025/NĐ-CP"
+        "151/2025/NĐ-CP",
+        "226/2025/NĐ-C"
       ]
     },
     {
@@ -1224,7 +1256,8 @@
       "pageCount": 62,
       "hasFullText": true,
       "replacesCodes": [
-        "226/2025/NĐ-CP"
+        "226/2025/NĐ-CP",
+        "151/2025/NĐ-CP"
       ]
     },
     {
@@ -1292,8 +1325,7 @@
       "pageCount": 18,
       "hasFullText": true,
       "replacesCodes": [
-        "15/2025/TT-BNNM",
-        "15/2025/TT"
+        "15/2025/TT-BNNMT"
       ]
     },
     {
@@ -1320,18 +1352,19 @@
       "title": "Văn bản hợp nhất Thông tư Quy định kỹ thuật thành lập bản đồ địa hình đáy biển tỷ lệ 1: 100.000 bằng phương pháp đo vẽ trực tiếp",
       "issueDateRaw": "29/08/2025",
       "issueDate": "2025-08-29",
-      "effectiveDateRaw": "",
-      "effectiveDate": "",
+      "effectiveDateRaw": "01/07/2025",
+      "effectiveDate": "2025-07-01",
       "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-637.htm",
       "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/637/64-VBHN-BNNMT TT 34_2011.kỹ thuật thành lập bản đồ đáy biển phương pháp đo vẽ trực tiếp_250826095742__29082025153305_signed.pdf",
       "docType": "Văn bản hợp nhất (VBHN)",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-75",
-      "effectiveStatus": "unknown",
+      "effectiveStatus": "active",
       "pageCount": 42,
       "hasFullText": true,
       "replacesCodes": [
-        "15/2025/TT"
+        "15/2025/TT",
+        "15/2025/TT-BNNMT"
       ]
     },
     {
@@ -1339,24 +1372,28 @@
       "title": "Văn bản hợp nhất Thông tư Quy định kỹ thuật đo vẽ bản đồ địa hình đáy biển tỷ lệ 1:5000",
       "issueDateRaw": "29/08/2025",
       "issueDate": "2025-08-29",
-      "effectiveDateRaw": "",
-      "effectiveDate": "",
+      "effectiveDateRaw": "01/07/2025",
+      "effectiveDate": "2025-07-01",
       "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-647.htm",
       "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/647/75-VBHN-BNNMT TT 63_2017 va TT so 15.2025_250826095958__30082025095339_signed.pdf",
       "docType": "Văn bản hợp nhất (VBHN)",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-76",
-      "effectiveStatus": "unknown",
+      "effectiveStatus": "active",
       "pageCount": 89,
-      "hasFullText": true
+      "hasFullText": true,
+      "replacesCodes": [
+        "15/2025/TT",
+        "15/2025/TT-BNNMT"
+      ]
     },
     {
       "code": "76/VBHN-BNNMT",
       "title": "Văn bản hợp nhất Thông tư Ban hành định mức kinh tế - kỹ thuật đo vẽ bản đồ địa hình đáy biển tỷ lệ 1:5000",
       "issueDateRaw": "29/08/2025",
       "issueDate": "2025-08-29",
-      "effectiveDateRaw": "01/07/2025",
-      "effectiveDate": "2025-07-01",
+      "effectiveDateRaw": "04/01/2019",
+      "effectiveDate": "2019-01-04",
       "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-648.htm",
       "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/648/76-VBHN-BNNMT TT 22.2018.Ban hành định mức kinh tế kỹ thuật đo vẽ bản đồ_250826095425__30082025095512_signed.pdf",
       "docType": "Văn bản hợp nhất (VBHN)",
@@ -1393,18 +1430,19 @@
       "title": "Văn bản hợp nhất Nghị định quy định về phân định thẩm quyền của chính quyền địa phương 02 cấp, phân quyền, phân cấp trong lĩnh vực đất đai",
       "issueDateRaw": "28/08/2025",
       "issueDate": "2025-08-28",
-      "effectiveDateRaw": "",
-      "effectiveDate": "",
+      "effectiveDateRaw": "15/08/2025",
+      "effectiveDate": "2025-08-15",
       "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-632.htm",
       "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/632/50-VBHN-BNNMT.pdf",
       "docType": "Văn bản hợp nhất (VBHN)",
       "topic": "Chuyển mục đích & Đất lâm nghiệp",
       "id": "mae-79",
-      "effectiveStatus": "unknown",
+      "effectiveStatus": "active",
       "pageCount": 217,
       "hasFullText": true,
       "replacesCodes": [
-        "226/2025/NĐ-CP"
+        "226/2025/NĐ-CP",
+        "151/2025/NĐ-CP"
       ]
     },
     {
@@ -1421,7 +1459,10 @@
       "id": "mae-80",
       "effectiveStatus": "active",
       "pageCount": 180,
-      "hasFullText": true
+      "hasFullText": true,
+      "replacesCodes": [
+        "23/2025/TT-BNNMT"
+      ]
     },
     {
       "code": "227/2025/NĐ-CP",
@@ -1503,8 +1544,8 @@
       "pageCount": 65,
       "hasFullText": true,
       "replacesCodes": [
-        "23/2025/TT",
-        "23/2025/TT-BNNMT"
+        "23/2025/TT-BNNMT",
+        "23/2025/TT"
       ]
     },
     {
@@ -1590,7 +1631,7 @@
       "replacesCodes": [
         "34/2024/TT-BTNMT",
         "46/2017/TT-BTNMT",
-        "24/2018/TT"
+        "24/2018/TT-BTNMT"
       ]
     },
     {
@@ -1608,7 +1649,10 @@
       "effectiveStatus": "active",
       "expireDate": "2027-01-15",
       "pageCount": 51,
-      "hasFullText": true
+      "hasFullText": true,
+      "replacesCodes": [
+        "05/2024/TT-BNNPTNT"
+      ]
     },
     {
       "code": "17/2025/TT-BNNMT",
@@ -1722,8 +1766,8 @@
       "pageCount": 226,
       "hasFullText": true,
       "replacesCodes": [
-        "05/2006/QĐ",
-        "15/2024/TT"
+        "05/2006/QĐ-BTNMT",
+        "15/2024/TT-BTNMT"
       ]
     },
     {
@@ -1742,7 +1786,7 @@
       "pageCount": 70,
       "hasFullText": true,
       "replacesCodes": [
-        "15/2024/TT"
+        "15/2024/TT-BTNMT"
       ]
     },
     {
@@ -1761,7 +1805,7 @@
       "pageCount": 26,
       "hasFullText": true,
       "replacesCodes": [
-        "15/2024/TT"
+        "15/2024/TT-BTNMT"
       ]
     },
     {
@@ -1797,7 +1841,7 @@
       "hasFullText": true,
       "replacesCodes": [
         "23/2009/TT-BTNMT",
-        "15/2024/TT"
+        "15/2024/TT-BTNMT"
       ]
     },
     {
@@ -1816,7 +1860,7 @@
       "pageCount": 45,
       "hasFullText": true,
       "replacesCodes": [
-        "15/2024/TT"
+        "15/2024/TT-BTNMT"
       ]
     },
     {
@@ -1835,12 +1879,11 @@
       "pageCount": 78,
       "hasFullText": true,
       "replacesCodes": [
-        "19/2024/TT",
+        "19/2024/TT-BTNMT",
         "63/2015/TT-BTNMT",
         "46/2017/TT-BTNMT",
-        "17/2018/TT",
-        "07/2021/TT",
-        "19/2024/TT-BTNMT"
+        "17/2018/TT-BTNMT",
+        "07/2021/TT-BTNMT"
       ]
     },
     {
@@ -1908,7 +1951,8 @@
       "hasFullText": true,
       "replacesCodes": [
         "24/2019/TT",
-        "19/2023/TT"
+        "11/2022/TT-BTNMT",
+        "19/2023/TT-BTNMT"
       ]
     },
     {
@@ -1971,7 +2015,7 @@
       "docType": "Thông tư",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-112",
-      "effectiveStatus": "unknown",
+      "effectiveStatus": "expired",
       "pageCount": 23,
       "hasFullText": true
     },
@@ -2466,8 +2510,8 @@
       "pageCount": 26,
       "hasFullText": true,
       "replacesCodes": [
-        "04/2022/NĐ",
-        "84/2017/NĐ"
+        "04/2022/NĐ-CP",
+        "84/2017/NĐ-CP"
       ]
     },
     {
@@ -2484,7 +2528,10 @@
       "id": "mae-143",
       "effectiveStatus": "active",
       "pageCount": 92,
-      "hasFullText": true
+      "hasFullText": true,
+      "replacesCodes": [
+        "136/2021/NĐ-CP"
+      ]
     },
     {
       "code": "02/VBHN-BTNMT",
@@ -2534,6 +2581,7 @@
       "pageCount": 41,
       "hasFullText": true,
       "replacesCodes": [
+        "02/2015/TT-BTNMT",
         "61/2015/TT-BTNMT"
       ]
     },
@@ -2569,7 +2617,10 @@
       "pageCount": 72,
       "hasFullText": true,
       "replacesCodes": [
-        "09/2021/TT-BTNMT"
+        "09/2021/TT-BTNMT",
+        "23/2014/TT-BTNMT",
+        "37/2014/TT-BTNMT",
+        "61/2015/TT-BTNMT"
       ]
     },
     {
@@ -2600,7 +2651,7 @@
       "docType": "Nghị định",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-150",
-      "effectiveStatus": "unknown",
+      "effectiveStatus": "expired",
       "pageCount": 46,
       "hasFullText": false
     },
@@ -2732,7 +2783,6 @@
       "pageCount": 14,
       "hasFullText": true,
       "replacesCodes": [
-        "24/2019/TT",
         "24/2019/TT-BTNMT"
       ]
     },
@@ -2848,7 +2898,8 @@
       "pageCount": 73,
       "hasFullText": true,
       "replacesCodes": [
-        "42/2014/TT-BTNMT"
+        "42/2014/TT-BTNMT",
+        "02/2015/TT-BTNMT"
       ]
     },
     {
@@ -3199,7 +3250,7 @@
       "docType": "Thông tư",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-187",
-      "effectiveStatus": "unknown",
+      "effectiveStatus": "expired",
       "pageCount": 65,
       "hasFullText": false
     },
@@ -3471,7 +3522,7 @@
       "docType": "Nghị định",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-204",
-      "effectiveStatus": "unknown",
+      "effectiveStatus": "expired",
       "pageCount": 20,
       "hasFullText": false
     },
@@ -3557,5 +3608,5 @@
     }
   ],
   "fullTextCount": 149,
-  "expiredCount": 12
+  "expiredCount": 16
 }
