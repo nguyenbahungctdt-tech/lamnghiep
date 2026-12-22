@@ -29,7 +29,8 @@ import {
   VolumeX,
   ListChecks,
   CalendarClock,
-  FileSignature
+  FileSignature,
+  Upload
 } from 'lucide-react';
 import { NavLegalIcon, LegalSealIcon } from './ForestryIcons';
 import {
@@ -99,11 +100,19 @@ interface StudioNote {
 
 type StudioTab = 'reader' | 'workflows' | 'tools';
 
+function getTodayIso(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
 const MILESTONES = [
-  { id: '2026-12-22', label: '22/12/2026 (Hiện tại)' },
-  { id: '2027-01-01', label: '01/01/2027 (NĐ 372 Truy xuất)' },
-  { id: '2027-01-15', label: '15/01/2027 (Bộ TT 63–67/2026)' },
-  { id: '2027-07-01', label: '01/07/2027 (Luật Đất đai 2026)' }
+  { id: getTodayIso(), label: `${formatDateVi(getTodayIso())} (Hôm nay)` },
+  { id: '2027-01-01', label: '01/01/2027 (Khi NĐ 372 có HL)' },
+  { id: '2027-01-15', label: '15/01/2027 (Khi TT 63–67 có HL)' },
+  { id: '2027-07-01', label: '01/07/2027 (Khi Luật Đất đai 2026 có HL)' }
 ];
 
 const STARTER_PROMPTS = [
@@ -142,12 +151,15 @@ export default function LegalHandbook({
 }: {
   onTriggerToast?: (msg: string) => void;
 }) {
-  const [milestoneDate, setMilestoneDate] = useState<string>('2026-12-22');
+  const [milestoneDate, setMilestoneDate] = useState<string>(getTodayIso);
   const [showSourcesPanel, setShowSourcesPanel] = useState(true);
   const [studioTab, setStudioTab] = useState<StudioTab>('reader');
   const [showCatalogModal, setShowCatalogModal] = useState(false);
-  const [sourceListMode, setSourceListMode] = useState<'catalog114' | 'files72'>('catalog114');
-  const [activeCatalogDoc, setActiveCatalogDoc] = useState<LegalDocItem | null>(LEGAL_DOCUMENTS[0]);
+  const [sourceDomainFilter, setSourceDomainFilter] = useState<'Tất cả' | LegalDomain>('Tất cả');
+  const [activeCatalogDoc, setActiveCatalogDoc] = useState<LegalDocItem | null>(() => {
+    const today = getTodayIso();
+    return LEGAL_DOCUMENTS.find((d) => getEffectiveStatus(d, today) === 'active') || null;
+  });
 
   // Nguồn dữ liệu toàn văn (72 file từ notebook-kb.json) + Nguồn người dùng tự dán (kiểu NotebookLM)
   const [kb, setKb] = useState<KBPayload | null>(null);
@@ -359,20 +371,30 @@ export default function LegalHandbook({
     [selectedWorkflowId]
   );
 
+  // Chỉ áp dụng các văn bản ĐANG CÓ HIỆU LỰC từ kho 114 văn bản (loại bỏ hết hiệu lực & ẩn văn bản chưa đến ngày)
+  const { activeEffectiveDocs, hiddenExpiredCount, hiddenUpcomingCount } = useMemo(() => {
+    const active: LegalDocItem[] = [];
+    let expired = 0;
+    let upcoming = 0;
+    for (const d of LEGAL_DOCUMENTS) {
+      const st = getEffectiveStatus(d, milestoneDate);
+      if (st === 'active') active.push(d);
+      else if (st === 'expired') expired++;
+      else upcoming++;
+    }
+    return { activeEffectiveDocs: active, hiddenExpiredCount: expired, hiddenUpcomingCount: upcoming };
+  }, [milestoneDate]);
+
   const filteredCatalogDocs = useMemo(() => {
     const q = normalizeVi(docSearch);
-    return LEGAL_DOCUMENTS.filter((item) => {
+    return activeEffectiveDocs.filter((item) => {
       if (domainFilter !== 'Tất cả' && item.domain !== domainFilter) return false;
       if (typeFilter !== 'Tất cả' && item.docType !== typeFilter) return false;
-      const st = getEffectiveStatus(item, milestoneDate);
-      if (statusFilter === 'active' && st !== 'active') return false;
-      if (statusFilter === 'upcoming' && st !== 'upcoming') return false;
-      if (statusFilter === 'expired' && st !== 'expired') return false;
       if (statusFilter === 'vbhn' && item.docType !== 'Văn bản hợp nhất (VBHN)') return false;
       if (!q) return true;
       return normalizeVi(`${item.code} ${item.title} ${item.summary} ${item.domain}`).includes(q);
     });
-  }, [docSearch, domainFilter, typeFilter, statusFilter, milestoneDate]);
+  }, [activeEffectiveDocs, docSearch, domainFilter, typeFilter, statusFilter]);
 
   const patrolTotalDays = useMemo(
     () => Math.round(patrolArea * patrolBaseNorm * patrolKi * patrolKj * 100) / 100,
@@ -409,17 +431,37 @@ export default function LegalHandbook({
     onTriggerToast?.(`Đã thêm nguồn "${item.name}" vào Sổ tay tra cứu.`);
   };
 
+  const handleLocalFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const baseName = file.name.replace(/\.[^.]+$/, '');
+    if (!newSourceTitle.trim()) setNewSourceTitle(file.name);
+    if (/\.(txt|md|csv|json|xml|html)$/i.test(file.name)) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        setNewSourceBody(String(reader.result || '').slice(0, 60000));
+        onTriggerToast?.(`Đã nạp nội dung từ file máy "${file.name}". Bấm "Thêm vào Nguồn" để lưu.`);
+      };
+      reader.readAsText(file, 'utf-8');
+    } else {
+      setNewSourceBody(
+        `[Tài liệu đính kèm từ máy: ${file.name} (${Math.round(file.size / 1024)} KB)]\nTiêu đề gợi ý: ${baseName}\n(Để AI phân tích chi tiết từng điều khoản bên trong file PDF/Word scan, bạn có thể dán thêm đoạn nội dung cần hỏi vào đây.)`
+      );
+      onTriggerToast?.(`Đã đính kèm file "${file.name}". Bạn có thể bổ sung tóm tắt nếu cần.`);
+    }
+    e.target.value = '';
+  };
+
   const retrieveGroundedContext = (question: string) => {
     const normQ = normalizeVi(question);
     const stop = new Set(['la', 'va', 'cua', 'cho', 'trong', 'theo', 'voi', 'cac', 'nhung', 'duoc', 'co', 'khong', 'khi', 'nao', 'nhu', 'the', 'tai', 'tu', 'den', 'de', 'gi', 'sao', 'bao', 'nhieu', 'hay', 'hoac', 've', 'can', 'lam']);
     const tokens = Array.from(new Set(normQ.split(' ').filter((w) => w.length >= 2 && !stop.has(w))));
 
-    const matchedDocs = LEGAL_DOCUMENTS.map((doc) => {
+    const matchedDocs = activeEffectiveDocs.map((doc) => {
       const hay = normalizeVi(`${doc.code} ${doc.title} ${doc.summary} ${doc.domain}`);
       let sc = 0;
       if (normQ.includes(normalizeVi(doc.code.split('/')[0]))) sc += 14;
       for (const t of tokens) if (hay.includes(t)) sc += 3;
-      if (getEffectiveStatus(doc, milestoneDate) === 'active') sc += 1;
       return { doc, sc };
     })
       .filter((x) => x.sc >= 3)
@@ -791,7 +833,7 @@ ${chunkCtx || '(Không có)'}`;
                 Sổ Tay Nghiên Cứu Pháp Luật Lâm Nghiệp (Notebook Studio)
               </div>
               <div className="text-[11px] text-emerald-200">
-                Đang bật {selectedKbIds.size} nguồn toàn văn • {LEGAL_DOCUMENTS.length} văn bản pháp quy • Đối chiếu trích dẫn tức thì
+                Áp dụng {activeEffectiveDocs.length} văn bản đang hiệu lực (+{customSources.length} file riêng) • Đã tự loại {hiddenExpiredCount} hết HL &amp; ẩn {hiddenUpcomingCount} chưa đến ngày
               </div>
             </div>
           </div>
@@ -803,7 +845,7 @@ ${chunkCtx || '(Không có)'}`;
                 value={milestoneDate}
                 onChange={(e) => {
                   setMilestoneDate(e.target.value);
-                  onTriggerToast?.(`Mốc hiệu lực: ${formatDateVi(e.target.value)}`);
+                  onTriggerToast?.(`Đang áp dụng các văn bản có hiệu lực tại ngày ${formatDateVi(e.target.value)}`);
                 }}
                 className="bg-transparent font-bold text-amber-300 focus:outline-none cursor-pointer"
               >
@@ -821,7 +863,7 @@ ${chunkCtx || '(Không có)'}`;
               className="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold flex items-center gap-1.5"
             >
               <BookOpen className="w-3.5 h-3.5 text-amber-300" />
-              Kho {LEGAL_DOCUMENTS.length} VB
+              Danh mục ({activeEffectiveDocs.length} VB)
             </button>
 
             <button
@@ -848,36 +890,14 @@ ${chunkCtx || '(Không có)'}`;
               <div className="p-3.5 border-b border-slate-100 space-y-2.5 bg-slate-50/80">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-extrabold text-xs uppercase tracking-wider text-slate-700">
-                    Nguồn Pháp luật ({sourceListMode === 'catalog114' ? LEGAL_DOCUMENTS.length : `${selectedKbIds.size}/${allReadableDocs.length}`})
+                    Văn bản hiệu lực ({activeEffectiveDocs.length + customSources.length})
                   </span>
                   <button
                     type="button"
                     onClick={() => setShowAddSourceModal(true)}
                     className="px-2.5 py-1 rounded-lg bg-[#0d3b2e] hover:bg-[#145543] text-white text-[11px] font-bold flex items-center gap-1"
                   >
-                    <Plus className="w-3 h-3" /> Thêm
-                  </button>
-                </div>
-
-                {/* Chuyển đổi giữa 114 Văn bản chuẩn & 72 File toàn văn */}
-                <div className="grid grid-cols-2 gap-1 bg-slate-200/70 p-0.5 rounded-xl text-[11px] font-bold">
-                  <button
-                    type="button"
-                    onClick={() => setSourceListMode('catalog114')}
-                    className={`py-1 rounded-lg transition ${
-                      sourceListMode === 'catalog114' ? 'bg-white text-[#0d3b2e] shadow-sm' : 'text-slate-600'
-                    }`}
-                  >
-                    114 VB Pháp quy
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setSourceListMode('files72')}
-                    className={`py-1 rounded-lg transition ${
-                      sourceListMode === 'files72' ? 'bg-white text-[#0d3b2e] shadow-sm' : 'text-slate-600'
-                    }`}
-                  >
-                    {allReadableDocs.length} File gốc
+                    <Upload className="w-3 h-3" /> File máy
                   </button>
                 </div>
 
@@ -887,50 +907,67 @@ ${chunkCtx || '(Không có)'}`;
                     type="text"
                     value={sourceSearch}
                     onChange={(e) => setSourceSearch(e.target.value)}
-                    placeholder={sourceListMode === 'catalog114' ? 'Tìm số hiệu, tên VB...' : 'Lọc tên file nguồn...'}
+                    placeholder="Tìm số hiệu, tên văn bản..."
                     className="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#24a77e]"
                   />
                 </div>
 
-                {sourceListMode === 'files72' && (
-                <div className="flex items-center justify-between gap-2">
-                  <select
-                    value={sourceCatFilter}
-                    onChange={(e) => setSourceCatFilter(e.target.value)}
-                    className="flex-1 px-2 py-1 text-[11px] bg-white border border-slate-200 rounded-lg truncate"
-                  >
-                    {sourceCategories.map((c) => (
-                      <option key={c} value={c}>
-                        {c}
-                      </option>
-                    ))}
-                  </select>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedKbIds(new Set(filteredSourceDocs.map((d) => d.id)))}
-                    className="text-[11px] font-bold text-[#0d3b2e] hover:underline shrink-0"
-                  >
-                    Chọn hết
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedKbIds(new Set())}
-                    className="text-[11px] text-slate-500 hover:underline shrink-0"
-                  >
-                    Bỏ
-                  </button>
-                </div>
-                )}
+                <select
+                  value={sourceDomainFilter}
+                  onChange={(e) => setSourceDomainFilter(e.target.value as 'Tất cả' | LegalDomain)}
+                  className="w-full px-2.5 py-1.5 text-[11px] font-semibold bg-white border border-slate-200 rounded-lg"
+                >
+                  <option value="Tất cả">Tất cả 3 lĩnh vực ({activeEffectiveDocs.length})</option>
+                  <option value="Lâm nghiệp">Lâm nghiệp</option>
+                  <option value="Đất đai & Đất rừng">Đất đai &amp; Đất rừng</option>
+                  <option value="PCCC, CNCH & Cháy rừng">PCCC, CNCH &amp; Cháy rừng</option>
+                </select>
               </div>
 
               <div className="flex-1 overflow-y-auto p-2 space-y-1">
-                {sourceListMode === 'catalog114' ? (
-                  LEGAL_DOCUMENTS.filter((d) => {
+                {customSources.length > 0 && (
+                  <div className="space-y-1 pb-2 mb-2 border-b border-slate-100">
+                    <div className="text-[10px] font-bold uppercase text-amber-800 px-1">
+                      Tài liệu từ máy bạn ({customSources.length})
+                    </div>
+                    {customSources.map((cs) => (
+                      <div
+                        key={cs.id}
+                        className="p-2 rounded-xl bg-amber-50/70 border border-amber-200 text-xs flex items-start justify-between gap-2"
+                      >
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setActiveCatalogDoc(null);
+                            setActiveReaderDocId(cs.id);
+                            setActiveReaderChunkIdx(0);
+                            setStudioTab('reader');
+                          }}
+                          className="text-left min-w-0 flex-1"
+                        >
+                          <div className="font-bold text-slate-900 truncate">{cs.name}</div>
+                          <div className="text-[10px] text-amber-800">Thêm ngày {cs.createdAt}</div>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setCustomSources((p) => p.filter((x) => x.id !== cs.id))}
+                          className="text-rose-600 text-[10px] font-bold shrink-0"
+                        >
+                          Xóa
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {activeEffectiveDocs
+                  .filter((d) => {
+                    if (sourceDomainFilter !== 'Tất cả' && d.domain !== sourceDomainFilter) return false;
                     const q = normalizeVi(sourceSearch);
                     if (!q) return true;
                     return normalizeVi(`${d.code} ${d.title} ${d.domain} ${d.summary}`).includes(q);
-                  }).map((doc) => {
-                    const st = getEffectiveStatus(doc, milestoneDate);
+                  })
+                  .map((doc) => {
                     const isSelected = activeCatalogDoc?.id === doc.id;
                     return (
                       <button
@@ -954,7 +991,7 @@ ${chunkCtx || '(Không có)'}`;
                       >
                         <div className="flex items-center justify-between gap-1.5">
                           <span className="font-extrabold text-[#0d3b2e] text-[11px] truncate">{doc.code}</span>
-                          {statusBadge(st)}
+                          {statusBadge('active')}
                         </div>
                         <div className="font-semibold text-slate-800 line-clamp-2 leading-snug mt-1 text-[11px]">
                           {doc.title}
@@ -965,47 +1002,7 @@ ${chunkCtx || '(Không có)'}`;
                         </div>
                       </button>
                     );
-                  })
-                ) : kbLoading ? (
-                  <div className="py-10 text-center text-xs text-slate-500">Đang nạp nguồn...</div>
-                ) : (
-                  filteredSourceDocs.map((doc) => {
-                    const checked = selectedKbIds.has(doc.id);
-                    const isReading = activeReaderDoc?.id === doc.id;
-                    return (
-                      <div
-                        key={doc.id}
-                        className={`flex items-start gap-2 p-2 rounded-xl border text-xs transition cursor-pointer ${
-                          isReading
-                            ? 'bg-emerald-50 border-emerald-300'
-                            : 'bg-white border-transparent hover:bg-slate-50 hover:border-slate-200'
-                        }`}
-                      >
-                        <button
-                          type="button"
-                          onClick={() => toggleSourceCheck(doc.id)}
-                          className="mt-0.5 text-[#0d3b2e] shrink-0"
-                        >
-                          {checked ? <CheckSquare className="w-4 h-4" /> : <Square className="w-4 h-4 text-slate-300" />}
-                        </button>
-                        <div
-                          onClick={() => {
-                            setActiveReaderDocId(doc.id);
-                            setActiveReaderChunkIdx(0);
-                            setStudioTab('reader');
-                          }}
-                          className="flex-1 min-w-0"
-                        >
-                          <div className="font-semibold text-slate-800 line-clamp-2 leading-snug">{doc.name}</div>
-                          <div className="text-[10px] text-slate-500 mt-0.5 flex justify-between">
-                            <span className="truncate">{doc.category}</span>
-                            <span className="shrink-0 ml-1">{doc.totalChunks} tr</span>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })
-                )}
+                  })}
               </div>
             </aside>
           )}
@@ -1226,7 +1223,7 @@ ${chunkCtx || '(Không có)'}`;
             {/* STUDIO TAB 1: TRÌNH ĐỌC NGUỒN GỐC & PHÂN TÍCH VĂN BẢN */}
             {studioTab === 'reader' && (
               <div className="flex-1 flex flex-col overflow-hidden">
-                {sourceListMode === 'catalog114' && activeCatalogDoc && (
+                {activeCatalogDoc && (
                   <div className="p-3 border-b border-emerald-200 bg-emerald-50/60 space-y-1.5 text-xs">
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-extrabold text-[#0d3b2e]">{activeCatalogDoc.code}</span>
@@ -1541,9 +1538,11 @@ ${chunkCtx || '(Không có)'}`;
             <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between gap-3 bg-slate-50">
               <div>
                 <h3 className="font-extrabold text-base text-slate-900">
-                  Kho {LEGAL_DOCUMENTS.length} Văn bản Pháp quy (Mốc {formatDateVi(milestoneDate)})
+                  Danh mục {activeEffectiveDocs.length} Văn bản đang có hiệu lực (Ngày {formatDateVi(milestoneDate)})
                 </h3>
-                <p className="text-xs text-slate-500">Lâm nghiệp (67) • Đất đai &amp; Đất rừng (29) • PCCC &amp; Cháy rừng (18)</p>
+                <p className="text-xs text-slate-500">
+                  Từ kho 114 văn bản chuẩn — đã tự động loại bỏ {hiddenExpiredCount} văn bản hết hiệu lực &amp; ẩn {hiddenUpcomingCount} văn bản chưa đến ngày hiệu lực.
+                </p>
               </div>
               <button type="button" onClick={() => setShowCatalogModal(false)} className="p-2 rounded-xl hover:bg-slate-200">
                 <X className="w-5 h-5" />
@@ -1607,11 +1606,22 @@ ${chunkCtx || '(Không có)'}`;
         <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
           <form onSubmit={handleAddCustomSource} className="bg-white rounded-2xl max-w-lg w-full p-5 shadow-2xl border border-slate-200 space-y-3">
             <div className="flex justify-between items-center">
-              <h3 className="font-bold text-slate-900 text-base">Thêm nguồn văn bản riêng vào Sổ tay</h3>
+              <h3 className="font-bold text-slate-900 text-base">Thêm nguồn từ file máy hoặc dán văn bản</h3>
               <button type="button" onClick={() => setShowAddSourceModal(false)} className="p-1 rounded-lg hover:bg-slate-100">
                 <X className="w-4 h-4" />
               </button>
             </div>
+            <label className="block w-full p-4 rounded-xl border-2 border-dashed border-emerald-300 bg-emerald-50/50 hover:bg-emerald-50 cursor-pointer text-center space-y-1 transition">
+              <Upload className="w-6 h-6 text-[#0d3b2e] mx-auto" />
+              <div className="text-xs font-bold text-[#0d3b2e]">Chọn file từ máy tính</div>
+              <div className="text-[11px] text-slate-500">Hỗ trợ đọc trực tiếp .TXT, .MD, .CSV, .JSON và đính kèm .PDF, .DOC, .DOCX</div>
+              <input
+                type="file"
+                accept=".txt,.md,.csv,.json,.xml,.html,.pdf,.doc,.docx"
+                onChange={handleLocalFileChange}
+                className="hidden"
+              />
+            </label>
             <input
               type="text"
               required
