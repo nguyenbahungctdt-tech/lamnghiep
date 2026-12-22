@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   Search,
   ExternalLink,
@@ -14,10 +14,12 @@ import {
   Copy,
   Calculator,
   GitBranch,
-  Layers,
   BookOpen,
   RotateCcw,
-  Loader2
+  Loader2,
+  Send,
+  Key,
+  Trash2
 } from 'lucide-react';
 import { NavLegalIcon, LegalSealIcon, ForestryCompassIcon } from './ForestryIcons';
 import {
@@ -51,7 +53,35 @@ interface KBPayload {
   documents: KBDocument[];
 }
 
-type SubTab = 'overview' | 'catalog' | 'fulltext' | 'lineage' | 'advisor';
+type SubTab = 'overview' | 'ai' | 'catalog' | 'fulltext' | 'lineage' | 'advisor';
+
+interface GroundedCitation {
+  index: number;
+  docId: string;
+  docName: string;
+  category: string;
+  page: number;
+  heading: string;
+  text: string;
+  chunkIdx: number;
+}
+
+interface LegalAIMessage {
+  id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  mode?: 'gemini' | 'local';
+  citations?: GroundedCitation[];
+  matchedDocs?: LegalDocItem[];
+  timestamp: string;
+}
+
+const AI_QUICK_QUESTIONS = [
+  'Thủ tục chuyển mục đích sử dụng rừng sang mục đích khác và trồng rừng thay thế quy định thế nào?',
+  'Mức xử phạt vi phạm hành chính về phá rừng, khai thác gỗ trái phép theo NĐ 146/2026 và ngưỡng hình sự?',
+  'Từ 15/01/2027, bộ Thông tư 63–67/2026/TT-BNNMT thay đổi gì về quản lý lâm sản và định mức tuần tra BVR?',
+  'Quy định về chi trả dịch vụ môi trường rừng (DVMTR) và tín chỉ các-bon rừng theo NĐ 180/2026?'
+];
 
 const MILESTONES = [
   { id: '2026-12-22', label: '22/12/2026 (Hiện tại)' },
@@ -131,6 +161,25 @@ export default function LegalHandbook({
   const [patrolKi, setPatrolKi] = useState<number>(1.0);
   const [patrolKj, setPatrolKj] = useState<number>(1.0);
   const [patrolUnitPrice, setPatrolUnitPrice] = useState<number>(320000);
+
+  // Hỏi đáp AI Pháp lý (Theo nguồn 114 văn bản + 72 file toàn văn + Gemini API tùy chọn)
+  const [aiInput, setAiInput] = useState('');
+  const [aiMessages, setAiMessages] = useState<LegalAIMessage[]>([]);
+  const [isAnswering, setIsAnswering] = useState(false);
+  const [geminiKey, setGeminiKey] = useState<string>(() => {
+    try {
+      return localStorage.getItem('bvr_gemini_api_key') || '';
+    } catch {
+      return '';
+    }
+  });
+  const [showKeyModal, setShowKeyModal] = useState(false);
+  const [tempKey, setTempKey] = useState(geminiKey);
+  const aiEndRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    aiEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [aiMessages, isAnswering]);
 
   useEffect(() => {
     let cancelled = false;
@@ -343,6 +392,208 @@ export default function LegalHandbook({
   );
   const patrolMaterialCap = useMemo(() => Math.round(patrolLaborCost * 0.05), [patrolLaborCost]);
 
+  // Truy xuất đồng thời nguồn 114 văn bản & kho 5.814 đoạn toàn văn theo câu hỏi
+  const retrieveGroundedContext = (question: string) => {
+    const normQ = normalizeVi(question);
+    const stop = new Set(['la', 'va', 'cua', 'cho', 'trong', 'theo', 'voi', 'cac', 'nhung', 'duoc', 'co', 'khong', 'khi', 'nao', 'nhu', 'the', 'tai', 'tu', 'den', 'de', 'gi', 'sao', 'bao', 'nhieu', 'hay', 'hoac', 've']);
+    const tokens = Array.from(new Set(normQ.split(' ').filter((w) => w.length >= 2 && !stop.has(w))));
+
+    const scoredDocs = LEGAL_DOCUMENTS.map((doc) => {
+      const hay = normalizeVi(`${doc.code} ${doc.title} ${doc.summary} ${doc.domain} ${doc.transitionalNote || ''}`);
+      let sc = 0;
+      if (normQ.includes(normalizeVi(doc.code.split('/')[0]))) sc += 14;
+      for (const t of tokens) {
+        if (hay.includes(t)) sc += 3;
+      }
+      if (getEffectiveStatus(doc, milestoneDate) === 'active') sc += 1;
+      return { doc, sc };
+    })
+      .filter((x) => x.sc >= 3)
+      .sort((a, b) => b.sc - a.sc)
+      .slice(0, 5)
+      .map((x) => x.doc);
+
+    const scoredChunks: (typeof indexedKbChunks[number] & { sc: number })[] = [];
+    for (const ch of indexedKbChunks) {
+      let sc = 0;
+      let hits = 0;
+      if (normQ.length >= 4 && ch.normText.includes(normQ)) sc += 14;
+      for (const t of tokens) {
+        if (ch.normText.includes(t)) {
+          hits++;
+          sc += 2.5;
+        }
+        if (ch.normDoc.includes(t)) sc += 2;
+      }
+      if (hits >= 2) sc += hits * 1.5;
+      if (hits > 0 && sc > 2) {
+        scoredChunks.push({ ...ch, sc });
+      }
+    }
+    scoredChunks.sort((a, b) => b.sc - a.sc);
+
+    const citations: GroundedCitation[] = [];
+    const perDoc: Record<string, number> = {};
+    for (const ch of scoredChunks) {
+      if ((perDoc[ch.docId] || 0) >= 2) continue;
+      perDoc[ch.docId] = (perDoc[ch.docId] || 0) + 1;
+      citations.push({
+        index: citations.length + 1,
+        docId: ch.docId,
+        docName: ch.docName,
+        category: ch.category,
+        page: ch.page,
+        heading: ch.heading,
+        text: ch.text,
+        chunkIdx: ch.chunkIdx
+      });
+      if (citations.length >= 6) break;
+    }
+
+    return { matchedDocs: scoredDocs, citations };
+  };
+
+  const buildLocalExpertAnswer = (
+    question: string,
+    matchedDocs: LegalDocItem[],
+    citations: GroundedCitation[]
+  ): string => {
+    if (matchedDocs.length === 0 && citations.length === 0) {
+      return `I. KẾT QUẢ TRA CỨU\nChưa tìm thấy điều khoản khớp trực tiếp cho câu hỏi: "${question}" tại mốc ${formatDateVi(milestoneDate)}.\n\nII. GỢI Ý\n• Dùng từ khóa chuyên ngành rõ hơn (VD: "trồng rừng thay thế", "NĐ 146/2026", "tuần tra bảo vệ rừng", "chuyển mục đích sử dụng rừng").\n• Hoặc gắn Gemini API Key miễn phí để AI tổng hợp và giải đáp rộng hơn kèm nguồn tham chiếu.`;
+    }
+
+    const lines: string[] = [
+      `I. CĂN CỨ PHÁP LÝ ÁP DỤNG (TẠI MỐC ${formatDateVi(milestoneDate)})`
+    ];
+    if (matchedDocs.length > 0) {
+      matchedDocs.forEach((doc) => {
+        const st = getEffectiveStatus(doc, milestoneDate);
+        const stText = st === 'active' ? 'Đang hiệu lực' : st === 'upcoming' ? 'Sắp hiệu lực' : 'Hết HL / Chuyển tiếp';
+        lines.push(`• ${doc.code} — ${doc.title} [${stText}]`);
+      });
+    } else {
+      lines.push(`• Đối chiếu trực tiếp từ ${Array.from(new Set(citations.map((c) => c.docName))).join('; ')}`);
+    }
+
+    lines.push(`\nII. NỘI DUNG QUY ĐỊNH & HƯỚNG DẪN THỰC HIỆN`);
+    if (citations.length > 0) {
+      citations.slice(0, 4).forEach((c) => {
+        const snippet = c.text.replace(/\s+/g, ' ').slice(0, 280).trim();
+        lines.push(`• [${c.index}] ${c.docName} (Trang ${c.page}): ${snippet}...`);
+      });
+    } else {
+      matchedDocs.forEach((doc) => {
+        lines.push(`• ${doc.code}: ${doc.summary}${doc.transitionalNote ? ` (${doc.transitionalNote})` : ''}`);
+      });
+    }
+
+    lines.push(`\nIII. NGUỒN TIN CẬY ĐỂ ĐỐI CHIẾU`);
+    lines.push(`• Bấm trực tiếp các thẻ trích dẫn [1]..[${citations.length}] bên dưới để mở đúng trang văn bản gốc trong Kho toàn văn.`);
+    lines.push(`• Nguồn xác thực chính thức: Cổng TTĐT Chính phủ (vanban.chinhphu.vn), CSDL Quốc gia VBPL (vbpl.vn), Cục Lâm nghiệp & Kiểm lâm (vnforest.gov.vn).`);
+    return lines.join('\n');
+  };
+
+  const callGeminiLegalAI = async (
+    question: string,
+    matchedDocs: LegalDocItem[],
+    citations: GroundedCitation[],
+    apiKey: string
+  ): Promise<string> => {
+    const docContext = matchedDocs
+      .map((doc) => {
+        const st = getEffectiveStatus(doc, milestoneDate);
+        const stText = st === 'active' ? 'Đang hiệu lực' : st === 'upcoming' ? 'Sắp hiệu lực' : 'Hết hiệu lực/Chuyển tiếp';
+        return `- ${doc.code} | ${doc.title} | Trạng thái tại ${formatDateVi(milestoneDate)}: ${stText} | Tóm tắt: ${doc.summary} ${doc.transitionalNote || ''}`;
+      })
+      .join('\n');
+
+    const chunkContext = citations
+      .map((c) => `[${c.index}] ${c.docName} (${c.category}, Trang ${c.page}):\n${c.text}`)
+      .join('\n\n---\n\n');
+
+    const prompt = `Bạn là Chuyên gia Pháp luật Lâm nghiệp – Đất đai – PCCCR Việt Nam.
+Hãy trả lời chính xác, rõ ràng, có cấu trúc cho câu hỏi sau tại mốc hiệu lực ${formatDateVi(milestoneDate)}.
+
+NGUYÊN TẮC BẮT BUỘC:
+1. Ưu tiên trả lời dựa trên CÁC NGUỒN VĂN BẢN CÓ SẴN dưới đây (trích dẫn rõ [1], [2]... và số hiệu văn bản).
+2. Được phép sử dụng kiến thức chuyên môn rộng hơn của bạn để giải thích quy trình thực tế, điều kiện, thẩm quyền, biểu mẫu, lưu ý hiện trường cho cán bộ kiểm lâm / chủ rừng / tư vấn — nhưng KHÔNG được bịa đặt số hiệu văn bản hoặc điều khoản sai sự thật.
+3. Cuối câu trả lời PHẢI có mục "NGUỒN TIN CẬY THAM CHIẾU" liệt kê chính xác tên/số hiệu văn bản đã dùng và cổng thông tin chính thống (vanban.chinhphu.vn, vbpl.vn, vnforest.gov.vn, mae.gov.vn).
+
+CÂU HỎI: ${question}
+
+DANH MỤC VĂN BẢN LIÊN QUAN TRONG HỆ THỐNG:
+${docContext || '(Không có văn bản trùng khớp trực tiếp trong danh mục 114 VB)'}
+
+TRÍCH ĐOẠN TOÀN VĂN TỪ KHO TÀI LIỆU GỐC:
+${chunkContext || '(Chưa có đoạn toàn văn khớp trực tiếp — hãy giải đáp theo kiến thức pháp luật Việt Nam hiện hành và nêu rõ nguồn cần tra cứu thêm)'}`;
+
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: { temperature: 0.2 }
+        })
+      }
+    );
+    if (!res.ok) {
+      const errData = await res.json().catch(() => ({}));
+      throw new Error(errData?.error?.message || `HTTP ${res.status}`);
+    }
+    const data = await res.json();
+    const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+    if (!txt) throw new Error('Không nhận được phản hồi từ Gemini.');
+    return txt;
+  };
+
+  const handleAskAI = async (customQ?: string) => {
+    const q = (customQ ?? aiInput).trim();
+    if (!q || isAnswering) return;
+    if (!customQ) setAiInput('');
+    setActiveTab('ai');
+
+    const userMsg: LegalAIMessage = {
+      id: `u-${Date.now()}`,
+      role: 'user',
+      content: q,
+      timestamp: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
+    };
+    setAiMessages((prev) => [...prev, userMsg]);
+    setIsAnswering(true);
+
+    const { matchedDocs, citations } = retrieveGroundedContext(q);
+    let content = '';
+    let mode: 'gemini' | 'local' = 'local';
+
+    if (geminiKey.trim()) {
+      try {
+        content = await callGeminiLegalAI(q, matchedDocs, citations, geminiKey.trim());
+        mode = 'gemini';
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Lỗi kết nối Gemini';
+        onTriggerToast?.(`Gemini tạm gián đoạn (${msg}), đã tự động đối chiếu từ nguồn cục bộ.`);
+        content = buildLocalExpertAnswer(q, matchedDocs, citations);
+        mode = 'local';
+      }
+    } else {
+      content = buildLocalExpertAnswer(q, matchedDocs, citations);
+    }
+
+    const botMsg: LegalAIMessage = {
+      id: `a-${Date.now()}`,
+      role: 'assistant',
+      content,
+      mode,
+      citations,
+      matchedDocs,
+      timestamp: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
+    };
+    setAiMessages((prev) => [...prev, botMsg]);
+    setIsAnswering(false);
+  };
+
   const statusBadge = (st: 'active' | 'upcoming' | 'expired') => {
     if (st === 'active') {
       return (
@@ -419,6 +670,22 @@ export default function LegalHandbook({
 
               <button
                 type="button"
+                onClick={() => {
+                  setTempKey(geminiKey);
+                  setShowKeyModal(true);
+                }}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 border transition ${
+                  geminiKey
+                    ? 'bg-emerald-50 text-[#16654c] border-emerald-300'
+                    : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200'
+                }`}
+              >
+                <Key className="w-3.5 h-3.5" />
+                {geminiKey ? 'Gemini AI: Đang bật' : 'Gắn Gemini AI'}
+              </button>
+
+              <button
+                type="button"
                 onClick={() => window.print()}
                 className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold flex items-center gap-1.5"
               >
@@ -428,10 +695,11 @@ export default function LegalHandbook({
             </div>
           </div>
 
-          {/* 5 TAB CHUYÊN ĐỀ RÕ RÀNG */}
+          {/* 6 TAB CHUYÊN ĐỀ RÕ RÀNG */}
           <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-100">
             {[
               { id: 'overview' as SubTab, label: 'Tổng quan & Điểm mới', icon: ForestryCompassIcon },
+              { id: 'ai' as SubTab, label: 'Hỏi đáp AI Pháp lý', icon: LegalSealIcon },
               { id: 'catalog' as SubTab, label: `Kho Văn bản (${LEGAL_DOCUMENTS.length})`, icon: BookOpen },
               { id: 'fulltext' as SubTab, label: `Tra cứu Toàn văn (${kb?.stats.withText || 72} file)`, icon: Search },
               { id: 'lineage' as SubTab, label: 'Phả hệ & Hợp nhất', icon: GitBranch },
@@ -479,10 +747,17 @@ export default function LegalHandbook({
                 <div className="flex flex-wrap gap-2.5 pt-1">
                   <button
                     type="button"
-                    onClick={() => setActiveTab('catalog')}
+                    onClick={() => setActiveTab('ai')}
                     className="px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs sm:text-sm shadow transition"
                   >
-                    Mở Kho {LEGAL_DOCUMENTS.length} Văn bản →
+                    Hỏi đáp AI Pháp lý →
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('catalog')}
+                    className="px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/25 font-semibold text-xs sm:text-sm transition"
+                  >
+                    Mở Kho {LEGAL_DOCUMENTS.length} Văn bản
                   </button>
                   <button
                     type="button"
@@ -615,6 +890,224 @@ export default function LegalHandbook({
                     <div className="text-xs font-semibold text-slate-800">{m.label}</div>
                     <p className="text-[11px] text-slate-600 leading-relaxed">{m.detail}</p>
                   </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ============================================================ */}
+        {/* TAB 2 (MỚI): HỎI ĐÁP AI PHÁP LÝ THEO NGUỒN TIN CẬY */}
+        {/* ============================================================ */}
+        {activeTab === 'ai' && (
+          <div className="grid lg:grid-cols-12 gap-5 items-start">
+            <div className="lg:col-span-8 bg-white rounded-2xl border border-[#dfd9c8] shadow-sm flex flex-col h-[660px] overflow-hidden">
+              <div className="px-5 py-3.5 border-b border-slate-100 bg-[#f7f4ec]/60 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <LegalSealIcon className="w-5 h-5 text-[#16654c]" />
+                  <div>
+                    <h3 className="font-extrabold text-sm text-slate-900">
+                      Trợ lý AI Pháp luật Lâm nghiệp (Có kiểm chứng nguồn)
+                    </h3>
+                    <div className="text-[11px] text-slate-500">
+                      {geminiKey
+                        ? 'Chế độ Gemini AI + Đối chiếu 114 văn bản & 72 file gốc'
+                        : 'Chế độ Đối chiếu cục bộ (Gắn Gemini API Key để phân tích rộng hơn)'}
+                    </div>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  {aiMessages.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setAiMessages([])}
+                      className="px-2.5 py-1 rounded-lg text-xs text-slate-500 hover:text-rose-600 flex items-center gap-1"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      Xóa hội thoại
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex-1 overflow-y-auto p-5 space-y-4">
+                {aiMessages.length === 0 ? (
+                  <div className="py-6 space-y-5">
+                    <div className="text-center max-w-lg mx-auto space-y-2">
+                      <div className="w-12 h-12 rounded-2xl bg-emerald-50 border border-emerald-200 text-[#16654c] flex items-center justify-center mx-auto">
+                        <NavLegalIcon className="w-6 h-6" />
+                      </div>
+                      <h4 className="font-extrabold text-slate-900 text-base">
+                        Đặt bất kỳ câu hỏi nào về Lâm nghiệp, Đất rừng &amp; PCCCR
+                      </h4>
+                      <p className="text-xs text-slate-600 leading-relaxed">
+                        Hệ thống tự động truy xuất từ <strong>114 văn bản pháp quy</strong> và <strong>{kb?.stats.totalChunks.toLocaleString('vi-VN') || '5.814'} đoạn toàn văn</strong>, kết hợp <strong>Gemini AI</strong> (khi bật) để giải đáp rộng và trích dẫn nguồn tin cậy.
+                      </p>
+                    </div>
+
+                    <div className="space-y-2">
+                      <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                        Câu hỏi gợi ý
+                      </div>
+                      {AI_QUICK_QUESTIONS.map((q) => (
+                        <button
+                          key={q}
+                          type="button"
+                          onClick={() => handleAskAI(q)}
+                          className="w-full text-left px-4 py-2.5 rounded-xl bg-[#f7f4ec]/70 hover:bg-emerald-50 border border-[#dfd9c8] hover:border-[#24a77e] text-xs font-medium text-slate-800 flex items-center justify-between gap-2 transition"
+                        >
+                          <span>{q}</span>
+                          <ChevronRight className="w-4 h-4 text-[#16654c] shrink-0" />
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ) : (
+                  aiMessages.map((msg) => (
+                    <div key={msg.id} className={`flex flex-col ${msg.role === 'user' ? 'items-end' : 'items-start'}`}>
+                      <div
+                        className={`max-w-[95%] rounded-2xl px-4 py-3 text-xs sm:text-sm leading-relaxed ${
+                          msg.role === 'user'
+                            ? 'bg-[#16654c] text-white rounded-br-sm'
+                            : 'bg-[#f7f4ec]/80 border border-[#dfd9c8] text-slate-800 rounded-bl-sm'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-3 mb-1.5 text-[10px] opacity-75">
+                          <span className="font-bold">
+                            {msg.role === 'user'
+                              ? 'Câu hỏi của bạn'
+                              : msg.mode === 'gemini'
+                              ? 'Gemini AI (Đã đối chiếu nguồn)'
+                              : 'Trợ lý Pháp lý (Đối chiếu cục bộ)'}
+                          </span>
+                          <span>{msg.timestamp}</span>
+                        </div>
+
+                        <div className="whitespace-pre-line">{msg.content}</div>
+
+                        {msg.matchedDocs && msg.matchedDocs.length > 0 && (
+                          <div className="mt-3 pt-2.5 border-t border-[#dfd9c8] space-y-1.5">
+                            <div className="text-[11px] font-bold text-[#16654c]">
+                              Văn bản pháp quy liên quan ({msg.matchedDocs.length}):
+                            </div>
+                            <div className="flex flex-wrap gap-1.5">
+                              {msg.matchedDocs.map((d) => (
+                                <button
+                                  key={d.id}
+                                  type="button"
+                                  onClick={() => setSelectedDoc(d)}
+                                  className="px-2.5 py-1 rounded-lg bg-white hover:bg-emerald-50 border border-emerald-200 text-[11px] font-bold text-[#16654c]"
+                                >
+                                  {d.code}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+
+                        {msg.citations && msg.citations.length > 0 && (
+                          <div className="mt-2.5 pt-2.5 border-t border-[#dfd9c8] space-y-1.5">
+                            <div className="text-[11px] font-bold text-slate-700">
+                              Trích dẫn toàn văn (Bấm để mở đúng trang gốc):
+                            </div>
+                            {msg.citations.map((c) => (
+                              <button
+                                key={`${c.docId}-${c.chunkIdx}`}
+                                type="button"
+                                onClick={() => {
+                                  setSelectedKbDocId(c.docId);
+                                  setSelectedChunkIdx(c.chunkIdx);
+                                  setActiveTab('fulltext');
+                                }}
+                                className="w-full text-left px-2.5 py-1.5 rounded-lg bg-white hover:bg-emerald-50 border border-slate-200 text-[11px] flex items-center justify-between gap-2"
+                              >
+                                <span className="truncate font-semibold text-slate-800">
+                                  [{c.index}] {c.docName}
+                                </span>
+                                <span className="text-[#16654c] font-bold shrink-0">Trang {c.page} →</span>
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  ))
+                )}
+                {isAnswering && (
+                  <div className="flex items-center gap-2 text-xs text-slate-600 bg-[#f7f4ec] border border-[#dfd9c8] rounded-xl px-3.5 py-2.5 w-fit">
+                    <Loader2 className="w-4 h-4 animate-spin text-[#16654c]" />
+                    Đang truy xuất nguồn văn bản và tổng hợp câu trả lời...
+                  </div>
+                )}
+                <div ref={aiEndRef} />
+              </div>
+
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  handleAskAI();
+                }}
+                className="p-3.5 border-t border-slate-100 bg-white flex items-center gap-2"
+              >
+                <input
+                  type="text"
+                  value={aiInput}
+                  onChange={(e) => setAiInput(e.target.value)}
+                  placeholder="Nhập câu hỏi pháp luật lâm nghiệp, đất rừng, xử phạt, định mức..."
+                  className="flex-1 px-3.5 py-2.5 text-xs sm:text-sm bg-[#f7f4ec]/60 border border-[#dfd9c8] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#24a77e]"
+                />
+                <button
+                  type="submit"
+                  disabled={isAnswering || !aiInput.trim()}
+                  className="px-4 py-2.5 rounded-xl bg-[#16654c] hover:bg-[#124e3b] disabled:bg-slate-300 text-white text-xs sm:text-sm font-bold flex items-center gap-1.5 shrink-0"
+                >
+                  <Send className="w-4 h-4" />
+                  Hỏi đáp
+                </button>
+              </form>
+            </div>
+
+            {/* Cột phải: Nguồn tin cậy & Trạng thái Gemini */}
+            <div className="lg:col-span-4 space-y-4">
+              <div className="bg-white rounded-2xl border border-[#dfd9c8] p-5 shadow-sm space-y-3">
+                <h4 className="font-extrabold text-sm text-slate-900 flex items-center gap-2">
+                  <Key className="w-4 h-4 text-[#16654c]" />
+                  Cấu hình Gemini AI (Mở rộng)
+                </h4>
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  Mặc định hệ thống đã tự động đối chiếu trên <strong>114 văn bản</strong> và <strong>72 file gốc</strong>. Khi gắn <strong>Gemini API Key</strong> miễn phí, AI sẽ tổng hợp sâu rộng hơn và luôn giữ nguyên danh sách nguồn trích dẫn tin cậy.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTempKey(geminiKey);
+                    setShowKeyModal(true);
+                  }}
+                  className="w-full py-2 rounded-xl bg-[#16654c] hover:bg-[#124e3b] text-white text-xs font-bold"
+                >
+                  {geminiKey ? 'Đổi / Xóa Gemini API Key' : 'Gắn Gemini API Key ngay'}
+                </button>
+              </div>
+
+              <div className="bg-white rounded-2xl border border-[#dfd9c8] p-5 shadow-sm space-y-2.5">
+                <h4 className="font-extrabold text-sm text-slate-900">Cổng nguồn tin cậy đối chiếu</h4>
+                {[
+                  { name: 'Cổng TTĐT Chính phủ (VBQPPL)', url: 'https://vanban.chinhphu.vn/' },
+                  { name: 'CSDL Quốc gia về Văn bản Pháp luật', url: 'https://vbpl.vn/' },
+                  { name: 'Công báo Chính phủ', url: 'https://congbao.chinhphu.vn/' },
+                  { name: 'Cục Lâm nghiệp & Kiểm lâm', url: 'https://vnforest.gov.vn/' },
+                  { name: 'Bộ Nông nghiệp và Môi trường', url: 'https://mae.gov.vn/' }
+                ].map((src) => (
+                  <a
+                    key={src.url}
+                    href={src.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center justify-between px-3 py-2 rounded-xl bg-[#f7f4ec]/70 hover:bg-emerald-50 border border-[#dfd9c8] text-xs font-semibold text-slate-800"
+                  >
+                    <span>{src.name}</span>
+                    <ExternalLink className="w-3.5 h-3.5 text-[#16654c]" />
+                  </a>
                 ))}
               </div>
             </div>
@@ -1234,6 +1727,63 @@ export default function LegalHandbook({
                 className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold"
               >
                 {savedIds.includes(selectedDoc.id) ? '★ Đã lưu' : '☆ Lưu văn bản'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {/* MODAL CẤU HÌNH GEMINI API KEY */}
+      {showKeyModal && (
+        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl border border-slate-200 space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="font-bold text-slate-900 text-base flex items-center gap-2">
+                <Key className="w-4 h-4 text-[#16654c]" />
+                Cấu hình Gemini API Key
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowKeyModal(false)}
+                className="p-1 rounded-lg hover:bg-slate-100 text-slate-500"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <p className="text-xs text-slate-600 leading-relaxed">
+              Dán Gemini API Key (miễn phí từ Google AI Studio, lưu cục bộ trên trình duyệt của bạn) để AI phân tích rộng hơn và trích dẫn chính xác từ kho văn bản pháp luật hiện có.
+            </p>
+            <input
+              type="password"
+              value={tempKey}
+              onChange={(e) => setTempKey(e.target.value)}
+              placeholder="AIzaSy..."
+              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#24a77e]"
+            />
+            <div className="flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setTempKey('')}
+                className="px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl"
+              >
+                Xóa Key
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const trimmed = tempKey.trim();
+                  setGeminiKey(trimmed);
+                  try {
+                    if (trimmed) localStorage.setItem('bvr_gemini_api_key', trimmed);
+                    else localStorage.removeItem('bvr_gemini_api_key');
+                  } catch {
+                    // ignore
+                  }
+                  setShowKeyModal(false);
+                  onTriggerToast?.(trimmed ? 'Đã bật Gemini AI cho Tra cứu văn bản!' : 'Đã tắt Gemini AI.');
+                }}
+                className="px-4 py-2 text-xs font-bold bg-[#16654c] hover:bg-[#124e3b] text-white rounded-xl"
+              >
+                Lưu cấu hình
               </button>
             </div>
           </div>
