@@ -39,9 +39,19 @@ interface MaeLegalDoc {
   fileUrl: string;
   docType: string;
   topic: string;
-  effectiveStatus: 'active' | 'upcoming' | 'unknown';
+  effectiveStatus: 'active' | 'upcoming' | 'expired' | 'unknown';
+  expireDate?: string;
+  hasFullText?: boolean;
+  pageCount?: number;
+  replacesCodes?: string[];
   isCustom?: boolean;
   customContent?: string;
+}
+
+interface MaeFullTextEntry {
+  id: string;
+  code: string;
+  chunks: { page: number; text: string }[];
 }
 
 interface MaePayload {
@@ -57,6 +67,8 @@ interface MaePayload {
 interface ChatCitation {
   index: number;
   doc: MaeLegalDoc;
+  page?: number;
+  excerpt?: string;
 }
 
 interface ChatMessage {
@@ -134,9 +146,12 @@ export default function LegalHandbook({
   const [showSourcesPanel, setShowSourcesPanel] = useState(true);
   const [studioTab, setStudioTab] = useState<StudioTab>('detail');
 
-  // Dữ liệu TỰ ĐỘNG duy nhất từ https://mae.gov.vn/van-ban-phap-luat.htm
+  // Dữ liệu TỰ ĐỘNG duy nhất từ https://mae.gov.vn/van-ban-phap-luat.htm (đã tải PDF đọc toàn văn & lọc hiệu lực)
   const [maeMeta, setMaeMeta] = useState<Omit<MaePayload, 'documents'> | null>(null);
   const [maeDocs, setMaeDocs] = useState<MaeLegalDoc[]>([]);
+  const [fullTextMap, setFullTextMap] = useState<Record<string, { page: number; text: string }[]>>({});
+  const [statusCounts, setStatusCounts] = useState({ active: 0, expired: 0, upcoming: 0, unknown: 0, withFullText: 0 });
+  const [activePageIdx, setActivePageIdx] = useState(0);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -189,16 +204,58 @@ export default function LegalHandbook({
   const loadMaeData = (isManualRefresh = false) => {
     setLoading(true);
     setLoadError(null);
-    const rawUrl = `https://raw.githubusercontent.com/nguyenbahungctdt-tech/lamnghiep/main/public/mae-legal-docs.json?t=${Date.now()}`;
-    const localUrl = new URL('mae-legal-docs.json', document.baseURI).toString();
+    const metaRaw = `https://raw.githubusercontent.com/nguyenbahungctdt-tech/lamnghiep/main/public/mae-legal-docs.json?t=${Date.now()}`;
+    const metaLocal = new URL('mae-legal-docs.json', document.baseURI).toString();
+    const kbRaw = `https://raw.githubusercontent.com/nguyenbahungctdt-tech/lamnghiep/main/public/mae-fulltext-kb.json?t=${Date.now()}`;
+    const kbLocal = new URL('mae-fulltext-kb.json', document.baseURI).toString();
 
-    fetch(rawUrl)
-      .then((r) => (r.ok ? r.json() : fetch(localUrl).then((lr) => (lr.ok ? lr.json() : null))))
-      .catch(() => fetch(localUrl).then((lr) => (lr.ok ? lr.json() : null)))
-      .then((data: MaePayload | null) => {
+    const metaReq = fetch(metaRaw)
+      .then((r) => (r.ok ? r.json() : fetch(metaLocal).then((lr) => (lr.ok ? lr.json() : null))))
+      .catch(() => fetch(metaLocal).then((lr) => (lr.ok ? lr.json() : null)));
+
+    const kbReq = fetch(kbRaw)
+      .then((r) => (r.ok ? r.json() : fetch(kbLocal).then((lr) => (lr.ok ? lr.json() : null))))
+      .catch(() => fetch(kbLocal).then((lr) => (lr.ok ? lr.json() : null)));
+
+    Promise.all([metaReq, kbReq])
+      .then(([data, kbData]: [MaePayload | null, { docs?: MaeFullTextEntry[] } | null]) => {
         if (!data || !Array.isArray(data.documents)) {
           throw new Error('Không đọc được dữ liệu mae-legal-docs.json');
         }
+        const todayIso = new Date().toISOString().slice(0, 10);
+        let activeC = 0;
+        let expiredC = 0;
+        let upcomingC = 0;
+        let unknownC = 0;
+
+        // Loại bỏ văn bản hết hiệu lực & không áp dụng văn bản chưa có hiệu lực
+        const usableDocs: MaeLegalDoc[] = [];
+        for (const d of data.documents) {
+          const isExp = d.effectiveStatus === 'expired' || (d.expireDate && todayIso >= d.expireDate);
+          const isUp = !isExp && (d.effectiveStatus === 'upcoming' || (d.effectiveDate && d.effectiveDate > todayIso));
+          if (isExp) {
+            expiredC++;
+            continue;
+          }
+          if (isUp) {
+            upcomingC++;
+            continue;
+          }
+          if (d.effectiveDate) activeC++;
+          else unknownC++;
+          usableDocs.push(d);
+        }
+
+        const ftMap: Record<string, { page: number; text: string }[]> = {};
+        if (kbData && Array.isArray(kbData.docs)) {
+          for (const entry of kbData.docs) {
+            if (entry.id && Array.isArray(entry.chunks) && entry.chunks.length > 0) {
+              ftMap[entry.id] = entry.chunks;
+            }
+          }
+        }
+        const withFT = usableDocs.filter((d) => Boolean(ftMap[d.id])).length;
+
         setMaeMeta({
           source: data.source,
           updatedAt: data.updatedAt,
@@ -207,12 +264,14 @@ export default function LegalHandbook({
           totalScanned: data.totalScanned,
           totalRelevant: data.totalRelevant
         });
-        setMaeDocs(data.documents);
-        setCheckedIds(new Set([...customDocs.map((d) => d.id), ...data.documents.map((d) => d.id)]));
-        setActiveDoc((prev) => prev || data.documents[0] || null);
+        setFullTextMap(ftMap);
+        setStatusCounts({ active: activeC, expired: expiredC, upcoming: upcomingC, unknown: unknownC, withFullText: withFT });
+        setMaeDocs(usableDocs);
+        setCheckedIds(new Set([...customDocs.map((d) => d.id), ...usableDocs.map((d) => d.id)]));
+        setActiveDoc((prev) => prev || usableDocs[0] || null);
         setLoading(false);
         if (isManualRefresh) {
-          onTriggerToast?.(`Đã đồng bộ ${data.documents.length} văn bản mới nhất từ mae.gov.vn!`);
+          onTriggerToast?.(`Đã đồng bộ ${usableDocs.length} văn bản đang áp dụng (loại ${expiredC} hết HL, giữ ${upcomingC} chưa HL).`);
         }
       })
       .catch((err) => {
@@ -358,6 +417,8 @@ export default function LegalHandbook({
         const normTopic = normalizeVi(doc.topic);
         const normBody = normalizeVi(doc.customContent || '');
         let score = 0;
+        let bestPage: number | undefined;
+        let bestExcerpt: string | undefined;
 
         if (codeMatch && doc.code.includes(codeMatch[0])) score += 35;
         if (normQ.length >= 4 && normTitle.includes(normQ)) score += 20;
@@ -380,12 +441,40 @@ export default function LegalHandbook({
           }
         }
 
+        // Quét toàn văn các trang PDF đã tải vào bộ nhớ (fullTextMap)
+        const pdfChunks = fullTextMap[doc.id] || [];
+        if (pdfChunks.length > 0 && tokens.length > 0) {
+          let bestChunkScore = 0;
+          for (const ch of pdfChunks) {
+            const normCh = normalizeVi(ch.text);
+            let chScore = 0;
+            if (normQ.length >= 5 && normCh.includes(normQ)) chScore += 18;
+            let chHits = 0;
+            for (const t of tokens) {
+              if (normCh.includes(t)) {
+                chHits++;
+                chScore += 3;
+              }
+            }
+            if (chHits >= 2) chScore += chHits * 2;
+            if (chScore > bestChunkScore) {
+              bestChunkScore = chScore;
+              bestPage = ch.page;
+              bestExcerpt = ch.text;
+            }
+          }
+          if (bestChunkScore > 0) {
+            score += Math.min(24, bestChunkScore);
+            hits += 1;
+          }
+        }
+
         // Thưởng điểm khớp nhiều từ khóa & văn bản ban hành mới hơn
         if (tokens.length >= 2 && hits >= 2) score += hits * 2;
         if (score > 0 && doc.issueDate >= '2026-01-01') score += 2;
         else if (score > 0 && doc.issueDate >= '2025-01-01') score += 1;
 
-        return { doc, score };
+        return { doc, score, bestPage, bestExcerpt };
       })
       .filter((x) => x.score >= 4)
       .sort((a, b) => {
@@ -394,7 +483,12 @@ export default function LegalHandbook({
       })
       .slice(0, 6);
 
-    const citations: ChatCitation[] = scored.map((s, idx) => ({ index: idx + 1, doc: s.doc }));
+    const citations: ChatCitation[] = scored.map((s, idx) => ({
+      index: idx + 1,
+      doc: s.doc,
+      page: s.bestPage,
+      excerpt: s.bestExcerpt
+    }));
     const topTopic = citations[0]?.doc.topic || 'lâm nghiệp';
     const followUps = [
       citations[0]
@@ -416,11 +510,13 @@ export default function LegalHandbook({
     ];
     citations.forEach((c) => {
       const d = c.doc;
-      const effText = d.effectiveDateRaw ? `Ngày HL: ${d.effectiveDateRaw}` : 'Ngày HL: Xem trong file PDF/DOC gốc';
+      const effText = d.effectiveDateRaw ? `Ngày HL: ${d.effectiveDateRaw}` : 'Ngày HL: Xem trong file PDF gốc';
       lines.push(
         `\n[${c.index}] ${d.code} — ${d.docType} (${d.topic})\n• Ngày ban hành: ${d.issueDateRaw || '—'} | ${effText}\n• Trích yếu: ${d.title}`
       );
-      if (d.isCustom && d.customContent) {
+      if (c.excerpt) {
+        lines.push(`• Trích đoạn PDF (Trang ${c.page || 1}): ${c.excerpt.slice(0, 320)}...`);
+      } else if (d.isCustom && d.customContent) {
         lines.push(`• Nội dung tệp riêng: ${d.customContent.slice(0, 280)}...`);
       }
     });
@@ -434,7 +530,7 @@ export default function LegalHandbook({
     const srcText = citations
       .map(
         (c) =>
-          `[${c.index}] Số hiệu: ${c.doc.code} | Loại: ${c.doc.docType} | Chuyên mục: ${c.doc.topic} | Ngày ban hành: ${c.doc.issueDateRaw || 'Không rõ'} | Ngày hiệu lực: ${c.doc.effectiveDateRaw || 'Xem trong file đính kèm'} | Nguồn: ${c.doc.detailUrl || 'File người dùng tải lên'}\nTrích yếu: ${c.doc.title}${c.doc.customContent ? `\nNội dung file: ${c.doc.customContent.slice(0, 4000)}` : ''}`
+          `[${c.index}] Số hiệu: ${c.doc.code} | Loại: ${c.doc.docType} | Chuyên mục: ${c.doc.topic} | Ngày ban hành: ${c.doc.issueDateRaw || 'Không rõ'} | Ngày hiệu lực: ${c.doc.effectiveDateRaw || 'Xem trong file đính kèm'} | Nguồn: ${c.doc.detailUrl || 'File người dùng tải lên'}\nTrích yếu: ${c.doc.title}${c.excerpt ? `\nToàn văn trích xuất (Trang ${c.page || 1}): ${c.excerpt}` : ''}${c.doc.customContent ? `\nNội dung file: ${c.doc.customContent.slice(0, 3500)}` : ''}`
       )
       .join('\n\n---\n\n');
 
@@ -637,8 +733,8 @@ ${srcText || '(Không có văn bản trùng khớp trực tiếp)'}`;
                 NotebookLM Văn Bản Pháp Luật Bộ NN&amp;MT (mae.gov.vn)
               </div>
               <div className="text-[11px] text-emerald-200">
-                Tự động đồng bộ: <strong>{maeDocs.length}</strong> văn bản từ mae.gov.vn (+{customDocs.length} file máy)
-                {maeMeta?.updatedAt ? ` • Cập nhật: ${maeMeta.updatedAt}` : ''}
+                Áp dụng: <strong>{maeDocs.length}</strong> VB ({statusCounts.active} có HL • {statusCounts.withFullText} đọc toàn văn PDF) • Đã loại <strong>{statusCounts.expired}</strong> hết HL • Chưa áp dụng <strong>{statusCounts.upcoming}</strong> chưa HL
+                {maeMeta?.updatedAt ? ` • ${maeMeta.updatedAt}` : ''}
               </div>
             </div>
           </div>
@@ -1049,6 +1145,42 @@ ${srcText || '(Không có văn bản trùng khớp trực tiếp)'}`;
                         {activeDoc.title}
                       </p>
                     </div>
+
+                    {fullTextMap[activeDoc.id] && fullTextMap[activeDoc.id].length > 0 && (
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="text-xs font-bold uppercase tracking-wider text-[#0d3b2e]">
+                            Toàn văn PDF đã lưu bộ nhớ ({fullTextMap[activeDoc.id].length} trang)
+                          </div>
+                          <div className="flex items-center gap-1 text-[11px]">
+                            <button
+                              type="button"
+                              disabled={activePageIdx <= 0}
+                              onClick={() => setActivePageIdx((p) => Math.max(0, p - 1))}
+                              className="px-2 py-0.5 rounded border border-slate-200 bg-white disabled:opacity-40"
+                            >
+                              ←
+                            </button>
+                            <span className="font-bold">
+                              Tr.{fullTextMap[activeDoc.id][activePageIdx]?.page || 1}
+                            </span>
+                            <button
+                              type="button"
+                              disabled={activePageIdx >= fullTextMap[activeDoc.id].length - 1}
+                              onClick={() =>
+                                setActivePageIdx((p) => Math.min(fullTextMap[activeDoc.id].length - 1, p + 1))
+                              }
+                              className="px-2 py-0.5 rounded border border-slate-200 bg-white disabled:opacity-40"
+                            >
+                              →
+                            </button>
+                          </div>
+                        </div>
+                        <div className="text-xs text-slate-700 leading-relaxed whitespace-pre-line bg-slate-50 border border-slate-200 p-3.5 rounded-2xl max-h-64 overflow-y-auto">
+                          {fullTextMap[activeDoc.id][activePageIdx]?.text || ''}
+                        </div>
+                      </div>
+                    )}
 
                     {activeDoc.customContent && (
                       <div className="space-y-1.5">

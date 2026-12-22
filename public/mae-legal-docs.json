@@ -1,55 +1,72 @@
 {
   "source": "https://mae.gov.vn/van-ban-phap-luat.htm",
-  "updatedAt": "22/12/2026 15:26 (GMT+7)",
+  "updatedAt": "22/12/2026 15:49 (GMT+7)",
   "referenceDate": "2026-12-22",
   "pagesScanned": 56,
   "totalScanned": 840,
   "totalRelevant": 209,
-  "activeCount": 0,
-  "upcomingCount": 0,
-  "unknownDateCount": 209,
+  "activeCount": 67,
+  "upcomingCount": 5,
+  "unknownDateCount": 125,
   "documents": [
     {
       "code": "125/2026/VBHN-TT-BNNMT",
       "title": "Ban hành Quy chuẩn kỹ thuật quốc gia về keo dán gỗ",
       "issueDateRaw": "17/12/2026",
       "issueDate": "2026-12-17",
-      "effectiveDateRaw": "",
-      "effectiveDate": "",
+      "effectiveDateRaw": "01/02/2024",
+      "effectiveDate": "2024-02-01",
       "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-964.htm",
       "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/964/125-2026-VBHN-TT-BNNMT.pdf",
       "docType": "Văn bản hợp nhất (VBHN)",
       "topic": "Quản lý lâm sản & Truy xuất",
       "id": "mae-1",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "active",
+      "pageCount": 12,
+      "hasFullText": true,
+      "replacesCodes": [
+        "63/2026/TT-BNNMT",
+        "63/2026/TT"
+      ]
     },
     {
       "code": "122/2026/VBHN-TT-BNNMT",
       "title": "Chính sách đặc thù về giống, vốn và công nghệ trong phát triển nuôi trồng, khai thác dược liệu",
       "issueDateRaw": "07/12/2026",
       "issueDate": "2026-12-07",
-      "effectiveDateRaw": "",
-      "effectiveDate": "",
+      "effectiveDateRaw": "05/07/2017",
+      "effectiveDate": "2017-07-05",
       "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-957.htm",
       "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/957/122-2026-VBHN-NĐ-BNNMT.pdf",
       "docType": "Văn bản hợp nhất (VBHN)",
       "topic": "Lâm sinh, Giống & Định mức KT-KT",
       "id": "mae-2",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "active",
+      "pageCount": 20,
+      "hasFullText": true,
+      "replacesCodes": [
+        "285/2025/NĐ-CP",
+        "210/2013/NĐ"
+      ]
     },
     {
       "code": "120/2026/VBHN-TL-BNNMT",
       "title": "Hướng dẫn thực hiện Quyết định số 01/2012/QĐ-TTg ngày 09/01/2012 của Thủ tướng Chính phủ về một số chính sách hỗ trợ việc áp dụng Quy trình thực hành sản xuất nông nghiệp tốt trong nông nghiệp, lâm nghiệp và thủy sản",
       "issueDateRaw": "04/12/2026",
       "issueDate": "2026-12-04",
-      "effectiveDateRaw": "",
-      "effectiveDate": "",
+      "effectiveDateRaw": "29/11/2013",
+      "effectiveDate": "2013-11-29",
       "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-953.htm",
       "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/953/120-2026-VBHN-LT-BNNMT.pdf",
       "docType": "Văn bản hợp nhất (VBHN)",
       "topic": "Chính sách chung Lâm nghiệp",
       "id": "mae-3",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "active",
+      "pageCount": 10,
+      "hasFullText": true,
+      "replacesCodes": [
+        "12/2025/TT-BNNMT"
+      ]
     },
     {
       "code": "75/2026/TT-BNNMT",
@@ -63,77 +80,89 @@
       "docType": "Thông tư",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-4",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 22,
+      "hasFullText": true
     },
     {
       "code": "63/2026/TT-BNNMT",
       "title": "Quy định chi tiết một số điều và biện pháp tổ chức thi hành Luật Lâm nghiệp",
       "issueDateRaw": "28/11/2026",
       "issueDate": "2026-11-28",
-      "effectiveDateRaw": "",
-      "effectiveDate": "",
+      "effectiveDateRaw": "15/01/2027",
+      "effectiveDate": "2027-01-15",
       "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-945.htm",
       "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/945/2.1.Phu luc TRTT.Banhanh__01122026154053_signed.pdf",
       "docType": "Thông tư",
       "topic": "Chính sách chung Lâm nghiệp",
       "id": "mae-5",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "upcoming",
+      "pageCount": 20,
+      "hasFullText": true
     },
     {
       "code": "67/2026/TT-BNNMT",
       "title": "Quy định một số định mức kinh tế - kỹ thuật trong lĩnh vực lâm nghiệp",
       "issueDateRaw": "28/11/2026",
       "issueDate": "2026-11-28",
-      "effectiveDateRaw": "",
-      "effectiveDate": "",
+      "effectiveDateRaw": "15/01/2027",
+      "effectiveDate": "2027-01-15",
       "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-947.htm",
       "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/947/2. Thong tu 67-2026-TT-BNNMT.pdf",
       "docType": "Thông tư",
       "topic": "Lâm sinh, Giống & Định mức KT-KT",
       "id": "mae-6",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "upcoming",
+      "pageCount": 8,
+      "hasFullText": true
     },
     {
       "code": "64/2026/TT-BNNMT",
       "title": "Quy định về quản lý giống cây trồng lâm nghiệp và các biện pháp lâm sinh",
       "issueDateRaw": "28/11/2026",
       "issueDate": "2026-11-28",
-      "effectiveDateRaw": "",
-      "effectiveDate": "",
+      "effectiveDateRaw": "15/01/2027",
+      "effectiveDate": "2027-01-15",
       "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-948.htm",
       "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/948/Thông tư 64-2026-TT-BNNMT.pdf",
       "docType": "Thông tư",
       "topic": "Lâm sinh, Giống & Định mức KT-KT",
       "id": "mae-7",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "upcoming",
+      "pageCount": 39,
+      "hasFullText": true
     },
     {
       "code": "66/2026/TT-BNNMT",
       "title": "Quy định về Danh mục, chế độ quản lý loài nguy cấp, quý, hiếm và thực thi Công ước về buôn bán quốc tế các loài động vật, thực vật hoang dã nguy cấp",
       "issueDateRaw": "28/11/2026",
       "issueDate": "2026-11-28",
-      "effectiveDateRaw": "",
-      "effectiveDate": "",
+      "effectiveDateRaw": "15/01/2027",
+      "effectiveDate": "2027-01-15",
       "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-949.htm",
       "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/949/2.1. Phu luc I. Danh muc loai nguy cap quy hiem_261130150210__02122026144724_signed.pdf",
       "docType": "Thông tư",
       "topic": "Đa dạng sinh học & Loài quý hiếm",
       "id": "mae-8",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "upcoming",
+      "pageCount": 35,
+      "hasFullText": true
     },
     {
       "code": "65/2026/VBHN-TT-BNNMT",
       "title": "Quy định về quản lý lâm sản; xử lý lâm sản, thủy sản là tài sản được xác lập quyền sở hữu toàn dân",
       "issueDateRaw": "28/11/2026",
       "issueDate": "2026-11-28",
-      "effectiveDateRaw": "",
-      "effectiveDate": "",
+      "effectiveDateRaw": "15/01/2027",
+      "effectiveDate": "2027-01-15",
       "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-955.htm",
       "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/955/2. Thong tu-65-2026-TT-BNNMT.pdf",
       "docType": "Văn bản hợp nhất (VBHN)",
       "topic": "Quản lý lâm sản & Truy xuất",
       "id": "mae-9",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "upcoming",
+      "pageCount": 59,
+      "hasFullText": true
     },
     {
       "code": "61/2026/TT-BNNMT",
@@ -147,7 +176,9 @@
       "docType": "Thông tư",
       "topic": "Đa dạng sinh học & Loài quý hiếm",
       "id": "mae-10",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 2,
+      "hasFullText": true
     },
     {
       "code": "60/2026/TT-BNNMT",
@@ -161,7 +192,9 @@
       "docType": "Thông tư",
       "topic": "Đa dạng sinh học & Loài quý hiếm",
       "id": "mae-11",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 9,
+      "hasFullText": true
     },
     {
       "code": "56/2026/TT-BNNMT",
@@ -175,7 +208,9 @@
       "docType": "Thông tư",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-12",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 48,
+      "hasFullText": true
     },
     {
       "code": "57/2026/TT-BNNMT",
@@ -189,21 +224,28 @@
       "docType": "Thông tư",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-13",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 48,
+      "hasFullText": true
     },
     {
       "code": "113/2026/VBHN-TT-BNNMT",
       "title": "Hướng dẫn xây dựng đề án và phương án tổng thể sắp xếp, đổi mới công ty nông, lâm nghiệp theo Nghị định số 118/2014/NĐ-CP ngày 17 tháng 12 năm 2014 của Chính phủ về sắp xếp, đổi mới và phát triển, nâng cao hiệu quả hoạt động của công ty nông, lâm nghiệp",
       "issueDateRaw": "16/11/2026",
       "issueDate": "2026-11-16",
-      "effectiveDateRaw": "",
-      "effectiveDate": "",
+      "effectiveDateRaw": "12/03/2015",
+      "effectiveDate": "2015-03-12",
       "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-926.htm",
       "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/926/113-2026-VBHN-TT-BNNMT.pdf",
       "docType": "Văn bản hợp nhất (VBHN)",
       "topic": "Chính sách chung Lâm nghiệp",
       "id": "mae-14",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "active",
+      "pageCount": 27,
+      "hasFullText": true,
+      "replacesCodes": [
+        "99/2025/TT-BNNMT"
+      ]
     },
     {
       "code": "50/2026/TT-BNNMT",
@@ -217,7 +259,9 @@
       "docType": "Thông tư",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-15",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 15,
+      "hasFullText": true
     },
     {
       "code": "102/2026/VBHN-TT-BNNMT",
@@ -231,35 +275,51 @@
       "docType": "Văn bản hợp nhất (VBHN)",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-16",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "hasFullText": false,
+      "pageCount": 0
     },
     {
       "code": "103/2026/VBHN-TT-BNNMT",
       "title": "Quy định kỹ thuật thành lập, cập nhật bộ bản đồ chuẩn biên giới quốc gia và thể hiện đường biên giới quốc gia, chủ quyền lãnh thổ quốc gia trên các sản phẩm đo đạc và bản đồ, xuất bản phẩm bản đồ",
       "issueDateRaw": "02/11/2026",
       "issueDate": "2026-11-02",
-      "effectiveDateRaw": "",
-      "effectiveDate": "",
+      "effectiveDateRaw": "01/01/2019",
+      "effectiveDate": "2019-01-01",
       "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-917.htm",
       "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/917/103-2026-VBHN-TT-BNNMT.pdf",
       "docType": "Văn bản hợp nhất (VBHN)",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-17",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "active",
+      "pageCount": 17,
+      "hasFullText": true,
+      "replacesCodes": [
+        "19/2024/TT-BTNMT",
+        "17/2018/TT-BTNMT",
+        "07/2021/TT-BTNMT"
+      ]
     },
     {
       "code": "104/2026/VBHN-TT-BNNMT",
       "title": "Quy định kỹ thuật thu nhận và xử lý dữ liệu ảnh số từ tàu bay không người lái phục vụ xây dựng, cập nhật cơ sở dữ liệu nền địa lý quốc gia tỷ lệ 1:2.000, 1:5.000 và thành lập bản đồ địa hình tỷ lệ 1:500, 1:1.000",
       "issueDateRaw": "02/11/2026",
       "issueDate": "2026-11-02",
-      "effectiveDateRaw": "",
-      "effectiveDate": "",
+      "effectiveDateRaw": "16/08/2021",
+      "effectiveDate": "2021-08-16",
       "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-918.htm",
       "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/918/104-2026-VBHN-TT-BNNMT.pdf",
       "docType": "Văn bản hợp nhất (VBHN)",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-18",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "active",
+      "pageCount": 18,
+      "hasFullText": true,
+      "replacesCodes": [
+        "19/2024/TT-BTNMT",
+        "17/2018/TT",
+        "07/2021/TT-BTNMT"
+      ]
     },
     {
       "code": "47/2026/TT-BNNMT",
@@ -273,35 +333,45 @@
       "docType": "Thông tư",
       "topic": "Đa dạng sinh học & Loài quý hiếm",
       "id": "mae-19",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 12,
+      "hasFullText": true
     },
     {
       "code": "91/2026/VBHN-TT-BNNMT",
       "title": "Ban hành Danh mục loài cây trồng biến đổi gen được phép khảo nghiệm đánh giá rủi ro đối với đa dạng sinh học và môi trường cho mục đích làm giống cây trồng ở Việt Nam",
       "issueDateRaw": "07/10/2026",
       "issueDate": "2026-10-07",
-      "effectiveDateRaw": "",
-      "effectiveDate": "",
+      "effectiveDateRaw": "01/01/2010",
+      "effectiveDate": "2010-01-01",
       "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-898.htm",
       "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/898/91-2026-VBHN-BNNMT.pdf",
       "docType": "Văn bản hợp nhất (VBHN)",
       "topic": "Đa dạng sinh học & Loài quý hiếm",
       "id": "mae-20",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "active",
+      "pageCount": 2,
+      "hasFullText": true,
+      "replacesCodes": [
+        "12/2025/TT",
+        "12/2025/TT-BNNMT"
+      ]
     },
     {
       "code": "43/2026/TT-BNNMT",
       "title": "Quy định Kiến trúc dữ liệu, Khung quản trị, quản lý dữ liệu và Từ điển dữ liệu lĩnh vực lâm nghiệp",
       "issueDateRaw": "30/09/2026",
       "issueDate": "2026-09-30",
-      "effectiveDateRaw": "",
-      "effectiveDate": "",
+      "effectiveDateRaw": "20/11/2026",
+      "effectiveDate": "2026-11-20",
       "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-895.htm",
       "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/895/1. PhuLuc_I_tu viet tat thuat ngu ky thuat va thuat ngu nghiep vu du lieu_261001102410__01102026160903_signed.pdf",
       "docType": "Thông tư",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-21",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "active",
+      "pageCount": 5,
+      "hasFullText": true
     },
     {
       "code": "40/2026/TT-BNNMT",
@@ -315,7 +385,9 @@
       "docType": "Thông tư",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-22",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 73,
+      "hasFullText": true
     },
     {
       "code": "41/2026/TT-BNNMT",
@@ -329,35 +401,48 @@
       "docType": "Thông tư",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-23",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 25,
+      "hasFullText": true
     },
     {
       "code": "89/2026/VBHN-TT-BNNMT",
       "title": "Quy định về phân cấp quản lý nhà nước trong lĩnh vực quản lý chất lượng nông lâm sản và thủy sản",
       "issueDateRaw": "21/09/2026",
       "issueDate": "2026-09-21",
-      "effectiveDateRaw": "",
-      "effectiveDate": "",
+      "effectiveDateRaw": "01/07/2025",
+      "effectiveDate": "2025-07-01",
       "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-890.htm",
       "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/890/89-VBHN-TT-BNNMT.pdf",
       "docType": "Văn bản hợp nhất (VBHN)",
       "topic": "Quản lý lâm sản & Truy xuất",
       "id": "mae-24",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "active",
+      "pageCount": 19,
+      "hasFullText": true,
+      "replacesCodes": [
+        "22/2026/TT-BNNMT",
+        "80/2025/TT-BNNMT"
+      ]
     },
     {
       "code": "83/2026/VBHN-TT-BNNMT",
       "title": "Ban hành quy định kỹ thuật và định mức kinh tế - kỹ thuật khảo sát, đo đạc tài nguyên nước và đánh giá, dự báo tài nguyên nước bằng mô hình dòng chảy",
       "issueDateRaw": "16/09/2026",
       "issueDate": "2026-09-16",
-      "effectiveDateRaw": "",
-      "effectiveDate": "",
+      "effectiveDateRaw": "03/12/2025",
+      "effectiveDate": "2025-12-03",
       "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-886.htm",
       "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/886/83-2026-VBHN-BNNMT.pdf",
       "docType": "Văn bản hợp nhất (VBHN)",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-25",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "active",
+      "pageCount": 196,
+      "hasFullText": true,
+      "replacesCodes": [
+        "10/2010/TT-BTNMT"
+      ]
     },
     {
       "code": "35/2026/TT-BNNMT",
@@ -371,7 +456,9 @@
       "docType": "Thông tư",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-26",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 27,
+      "hasFullText": true
     },
     {
       "code": "36/2026/TT-BNNMT",
@@ -385,49 +472,60 @@
       "docType": "Thông tư",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-27",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 69,
+      "hasFullText": true
     },
     {
       "code": "77/2026/VBHN-NĐ-BNNMT",
       "title": "Về hoạt động viễn thám",
       "issueDateRaw": "25/08/2026",
       "issueDate": "2026-08-25",
-      "effectiveDateRaw": "",
-      "effectiveDate": "",
+      "effectiveDateRaw": "20/02/2019",
+      "effectiveDate": "2019-02-20",
       "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-876.htm",
       "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/876/77-VBHN-NĐ-BNNMT.pdf",
       "docType": "Văn bản hợp nhất (VBHN)",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-28",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "active",
+      "pageCount": 23,
+      "hasFullText": true
     },
     {
       "code": "76/2026/VBHN-QĐ-BNNMT",
       "title": "Thành lập Quỹ Bảo vệ và phát triển rừng Việt Nam",
       "issueDateRaw": "21/08/2026",
       "issueDate": "2026-08-21",
-      "effectiveDateRaw": "",
-      "effectiveDate": "",
+      "effectiveDateRaw": "29/12/2008",
+      "effectiveDate": "2008-12-29",
       "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-872.htm",
       "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/872/76-2026-VBHN-QĐ-BNNMT.pdf",
       "docType": "Văn bản hợp nhất (VBHN)",
       "topic": "Chính sách chung Lâm nghiệp",
       "id": "mae-29",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "active",
+      "pageCount": 2,
+      "hasFullText": true,
+      "replacesCodes": [
+        "27/2019/TT-BNNPTNT"
+      ]
     },
     {
       "code": "75/2026/VBHN-QĐ-BNNMT",
       "title": "Về việc ban hành định mức kinh tế kỹ thuật trồng rừng, khoanh nuôi xúc tiến tái sinh rừng và bảo vệ rừng",
       "issueDateRaw": "20/08/2026",
       "issueDate": "2026-08-20",
-      "effectiveDateRaw": "",
-      "effectiveDate": "",
+      "effectiveDateRaw": "08/08/2005",
+      "effectiveDate": "2005-08-08",
       "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-871.htm",
       "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/871/75-VBHN-BNNMT.pdf",
       "docType": "Văn bản hợp nhất (VBHN)",
       "topic": "Lâm sinh, Giống & Định mức KT-KT",
       "id": "mae-30",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "active",
+      "pageCount": 32,
+      "hasFullText": true
     },
     {
       "code": "42/2026/QĐ-TTg",
@@ -441,63 +539,83 @@
       "docType": "Quyết định",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-31",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 155,
+      "hasFullText": false
     },
     {
       "code": "74/2026/VBHN-TT-BNNMT",
       "title": "Quy định chi tiết một số nội dung của Luật Lâm nghiệp và sửa đổi, bổ sung một số Thông tư trong lĩnh vực lâm nghiệp và kiểm lâm",
       "issueDateRaw": "04/08/2026",
       "issueDate": "2026-08-04",
-      "effectiveDateRaw": "",
-      "effectiveDate": "",
+      "effectiveDateRaw": "01/01/2026",
+      "effectiveDate": "2026-01-01",
       "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-864.htm",
       "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/864/1. VBHN TTU 84 31 282_31.7_260803164453__04082026104535_signed.pdf",
       "docType": "Văn bản hợp nhất (VBHN)",
       "topic": "Kiểm lâm, Xử phạt & Phân quyền",
       "id": "mae-32",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "active",
+      "pageCount": 37,
+      "hasFullText": true
     },
     {
       "code": "73/2026/VBHN-BNNMT",
       "title": "Quy định về xử phạt vi phạm hành chính trong lĩnh vực đất đai",
       "issueDateRaw": "27/07/2026",
       "issueDate": "2026-07-27",
-      "effectiveDateRaw": "",
-      "effectiveDate": "",
+      "effectiveDateRaw": "04/10/2024",
+      "effectiveDate": "2024-10-04",
       "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-860.htm",
       "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/860/73-2026-VBHN-BNNMT.pdf",
       "docType": "Văn bản hợp nhất (VBHN)",
       "topic": "Chuyển mục đích & Đất lâm nghiệp",
       "id": "mae-33",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "active",
+      "pageCount": 36,
+      "hasFullText": true,
+      "replacesCodes": [
+        "281/2026/NĐ",
+        "281/2026/NĐ-CP"
+      ]
     },
     {
       "code": "72/2026/VBHN-NĐ-BNNMT",
       "title": "Xử phạt vi phạm hành chính trong lĩnh vực đo đạc và bản đồ",
       "issueDateRaw": "20/07/2026",
       "issueDate": "2026-07-20",
-      "effectiveDateRaw": "",
-      "effectiveDate": "",
+      "effectiveDateRaw": "01/04/2020",
+      "effectiveDate": "2020-04-01",
       "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-859.htm",
       "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/859/72-2026-VBHN-NĐ-BNNMT.pdf",
       "docType": "Văn bản hợp nhất (VBHN)",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-34",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "active",
+      "pageCount": 25,
+      "hasFullText": true,
+      "replacesCodes": [
+        "04/2022/NĐ",
+        "04/2022/NĐ-CP",
+        "228/2026/NĐ-CP",
+        "84/2017/NĐ"
+      ]
     },
     {
       "code": "31/2026/TT-BNNMT",
       "title": "Quy định phương pháp định giá rừng, hướng dẫn định khung giá rừng và phương pháp xác định mức chi trả dịch vụ hấp thụ và lưu giữ các-bon của rừng",
       "issueDateRaw": "15/07/2026",
       "issueDate": "2026-07-15",
-      "effectiveDateRaw": "",
-      "effectiveDate": "",
+      "effectiveDateRaw": "15/07/2026",
+      "effectiveDate": "2026-07-15",
       "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-857.htm",
       "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/857/31-2026-TT-BNNMT.pdf",
       "docType": "Thông tư",
       "topic": "DVMTR, Các-bon & Định giá rừng",
       "id": "mae-35",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "active",
+      "pageCount": 46,
+      "hasFullText": true
     },
     {
       "code": "281/2026/NĐ-CP",
@@ -511,49 +629,69 @@
       "docType": "Nghị định",
       "topic": "Chuyển mục đích & Đất lâm nghiệp",
       "id": "mae-36",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "expired",
+      "pageCount": 7,
+      "hasFullText": false
     },
     {
       "code": "54/VBHN-BNNMT",
       "title": "Quy định quản lý, vận hành Hệ thống đăng ký quốc gia về hạn ngạch phát thải khí nhà kính và tín chỉ các-bon",
       "issueDateRaw": "27/05/2026",
       "issueDate": "2026-05-27",
-      "effectiveDateRaw": "",
-      "effectiveDate": "",
+      "effectiveDateRaw": "30/03/2026",
+      "effectiveDate": "2026-03-30",
       "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-830.htm",
       "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/830/54-VBHN-BNNMT.pdf",
       "docType": "Văn bản hợp nhất (VBHN)",
       "topic": "DVMTR, Các-bon & Định giá rừng",
       "id": "mae-37",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "active",
+      "pageCount": 37,
+      "hasFullText": true,
+      "replacesCodes": [
+        "22/2026/TT-BNNMT"
+      ]
     },
     {
       "code": "51/VBHN-BNNMT",
       "title": "Quy định về điều tra cơ bản đất đai; đăng ký, cấp Giấy chứng nhận quyền sử dụng đất, quyền sở hữu tài sản gắn liền với đất và Hệ thống thông tin đất đai",
       "issueDateRaw": "29/04/2026",
       "issueDate": "2026-04-29",
-      "effectiveDateRaw": "",
-      "effectiveDate": "",
+      "effectiveDateRaw": "01/08/2024",
+      "effectiveDate": "2024-08-01",
       "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-820.htm",
       "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/820/51-VBHN-BNNMT.pdf",
       "docType": "Văn bản hợp nhất (VBHN)",
       "topic": "Chuyển mục đích & Đất lâm nghiệp",
       "id": "mae-38",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "active",
+      "pageCount": 76,
+      "hasFullText": true,
+      "replacesCodes": [
+        "226/2025/NĐ-CP",
+        "151/2025/NĐ-CP"
+      ]
     },
     {
       "code": "41/VBHN-BNNMT",
       "title": "Quy định về phân định thẩm quyền của chính quyền địa phương 02 cấp, phân quyền, phân cấp trong lĩnh vực đất đai",
       "issueDateRaw": "02/04/2026",
       "issueDate": "2026-04-02",
-      "effectiveDateRaw": "",
-      "effectiveDate": "",
+      "effectiveDateRaw": "31/01/2026",
+      "effectiveDate": "2026-01-31",
       "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-807.htm",
       "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/807/41-VBHN-BNNMT.pdf",
       "docType": "Văn bản hợp nhất (VBHN)",
       "topic": "Chuyển mục đích & Đất lâm nghiệp",
       "id": "mae-39",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "active",
+      "pageCount": 81,
+      "hasFullText": true,
+      "replacesCodes": [
+        "49/2026/NĐ-CP",
+        "226/2025/NĐ-CP",
+        "151/2025/NĐ-CP"
+      ]
     },
     {
       "code": "112/2026/NĐ-CP",
@@ -567,7 +705,9 @@
       "docType": "Nghị định",
       "topic": "DVMTR, Các-bon & Định giá rừng",
       "id": "mae-40",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 60,
+      "hasFullText": false
     },
     {
       "code": "19/2026/TT-BNNMT",
@@ -581,21 +721,30 @@
       "docType": "Thông tư",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-41",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 15,
+      "hasFullText": false
     },
     {
       "code": "28/VBHN-BNNMT",
       "title": "Quy định chi tiết và hướng dẫn thi hành một số điều của Luật Đa dạng sinh học",
       "issueDateRaw": "02/03/2026",
       "issueDate": "2026-03-02",
-      "effectiveDateRaw": "",
-      "effectiveDate": "",
+      "effectiveDateRaw": "30/07/2010",
+      "effectiveDate": "2010-07-30",
       "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-783.htm",
       "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/783/28-VBHN-BNNMT.pdf",
       "docType": "Văn bản hợp nhất (VBHN)",
       "topic": "Đa dạng sinh học & Loài quý hiếm",
       "id": "mae-42",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "active",
+      "pageCount": 7,
+      "hasFullText": true,
+      "replacesCodes": [
+        "43/2026/NĐ",
+        "160/2013/NĐ-CP",
+        "59/2017/NĐ-CP"
+      ]
     },
     {
       "code": "22/VBHN-BNNMT",
@@ -609,7 +758,12 @@
       "docType": "Văn bản hợp nhất (VBHN)",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-43",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 103,
+      "hasFullText": true,
+      "replacesCodes": [
+        "39/2026/NĐ"
+      ]
     },
     {
       "code": "11/2026/TT-BNNMT",
@@ -623,133 +777,176 @@
       "docType": "Thông tư",
       "topic": "DVMTR, Các-bon & Định giá rừng",
       "id": "mae-44",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 36,
+      "hasFullText": true
     },
     {
       "code": "15/VBHN-BNNMT",
       "title": "Về một số chính sách đầu tư trong lâm nghiệp",
       "issueDateRaw": "10/02/2026",
       "issueDate": "2026-02-10",
-      "effectiveDateRaw": "",
-      "effectiveDate": "",
+      "effectiveDateRaw": "15/07/2024",
+      "effectiveDate": "2024-07-15",
       "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-773.htm",
       "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/773/15-VBHN-BNNMT.pdf",
       "docType": "Văn bản hợp nhất (VBHN)",
       "topic": "Chính sách chung Lâm nghiệp",
       "id": "mae-45",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "active",
+      "pageCount": 35,
+      "hasFullText": true,
+      "replacesCodes": [
+        "42/2026/NĐ-CP"
+      ]
     },
     {
       "code": "16/VBHN-BNNMT",
       "title": "Về Kiểm lâm và Lực lượng chuyên trách bảo vệ rừng",
       "issueDateRaw": "10/02/2026",
       "issueDate": "2026-02-10",
-      "effectiveDateRaw": "",
-      "effectiveDate": "",
+      "effectiveDateRaw": "15/02/2019",
+      "effectiveDate": "2019-02-15",
       "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-781.htm",
       "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/781/16-VBHN-BNNMT.pdf",
       "docType": "Văn bản hợp nhất (VBHN)",
       "topic": "Kiểm lâm, Xử phạt & Phân quyền",
       "id": "mae-46",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "active",
+      "pageCount": 16,
+      "hasFullText": true,
+      "replacesCodes": [
+        "42/2026/NĐ-CP",
+        "08/2017/TT"
+      ]
     },
     {
       "code": "14/VBHN-BNNMT",
       "title": "Quy định Hệ thống bảo đảm gỗ hợp pháp Việt Nam",
       "issueDateRaw": "09/02/2026",
       "issueDate": "2026-02-09",
-      "effectiveDateRaw": "",
-      "effectiveDate": "",
+      "effectiveDateRaw": "15/11/2024",
+      "effectiveDate": "2024-11-15",
       "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-771.htm",
       "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/771/14-VBHN-BNNMT.pdf",
       "docType": "Văn bản hợp nhất (VBHN)",
       "topic": "Quản lý lâm sản & Truy xuất",
       "id": "mae-47",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "active",
+      "pageCount": 64,
+      "hasFullText": true,
+      "replacesCodes": [
+        "120/2024/NĐ",
+        "120/2024/NĐ-CP",
+        "42/2026/NĐ-CP"
+      ]
     },
     {
       "code": "13/VBHN-BNNMT",
       "title": "Quy định chi tiết thi hành một số điều của Luật Lâm nghiệp",
       "issueDateRaw": "06/02/2026",
       "issueDate": "2026-02-06",
-      "effectiveDateRaw": "",
-      "effectiveDate": "",
+      "effectiveDateRaw": "16/08/2025",
+      "effectiveDate": "2025-08-16",
       "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-780.htm",
       "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/780/1.1. Phuluc_VBHN-BNNMT - Hop nhat NĐ156_NĐ91_NĐ183_NĐ227_NĐ42 fn_260204132721__06022026101710_signed.pdf",
       "docType": "Văn bản hợp nhất (VBHN)",
       "topic": "Chính sách chung Lâm nghiệp",
       "id": "mae-48",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "active",
+      "pageCount": 233,
+      "hasFullText": true,
+      "replacesCodes": [
+        "156/2018/NĐ-CP"
+      ]
     },
     {
       "code": "03/VBHN-BNNMT",
       "title": "Quy định định mức kinh tế - kỹ thuật kiểm kê rừng, theo dõi diễn biến rừng",
       "issueDateRaw": "27/01/2026",
       "issueDate": "2026-01-27",
-      "effectiveDateRaw": "",
-      "effectiveDate": "",
+      "effectiveDateRaw": "01/01/2026",
+      "effectiveDate": "2026-01-01",
       "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-738.htm",
       "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/738/2.2. Phu luc KKR_VBHN Thông tư 11_260126161226__27012026135558_signed.pdf",
       "docType": "Văn bản hợp nhất (VBHN)",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-49",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "active",
+      "pageCount": 11,
+      "hasFullText": true
     },
     {
       "code": "06/VBHN-BNNMT",
       "title": "Quy định định mức kinh tế - kỹ thuật điều tra rừng",
       "issueDateRaw": "27/01/2026",
       "issueDate": "2026-01-27",
-      "effectiveDateRaw": "",
-      "effectiveDate": "",
+      "effectiveDateRaw": "22/06/2024",
+      "effectiveDate": "2024-06-22",
       "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-739.htm",
       "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/739/2.1. VBHN TT05 voi TT84_260127132443__27012026140319_signed.pdf",
       "docType": "Văn bản hợp nhất (VBHN)",
       "topic": "Lâm sinh, Giống & Định mức KT-KT",
       "id": "mae-50",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "active",
+      "pageCount": 7,
+      "hasFullText": true
     },
     {
       "code": "05/VBHN-BNNMT",
       "title": "Quy định về các biện pháp lâm sinh",
       "issueDateRaw": "27/01/2026",
       "issueDate": "2026-01-27",
-      "effectiveDateRaw": "",
-      "effectiveDate": "",
+      "effectiveDateRaw": "01/01/2019",
+      "effectiveDate": "2019-01-01",
       "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-740.htm",
       "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/740/2. VBHN TT 29.2018 voi TT 84_260127132325__27012026140046_signed.pdf",
       "docType": "Văn bản hợp nhất (VBHN)",
       "topic": "Lâm sinh, Giống & Định mức KT-KT",
       "id": "mae-51",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "active",
+      "pageCount": 23,
+      "hasFullText": true,
+      "replacesCodes": [
+        "17/2022/TT-BNNPTNT"
+      ]
     },
     {
       "code": "04/VBHN-BNNMT",
       "title": "Quy định về quản lý lâm sản; xử lý lâm sản, thủy sản là tài sản được xác lập quyền sở hữu toàn dân",
       "issueDateRaw": "27/01/2026",
       "issueDate": "2026-01-27",
-      "effectiveDateRaw": "",
-      "effectiveDate": "",
+      "effectiveDateRaw": "01/07/2025",
+      "effectiveDate": "2025-07-01",
       "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-742.htm",
       "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/742/2. VBHN_Thong tu 26.2025.TT-BNNMT voi TT84_260127132258__27012026135706_signed.pdf",
       "docType": "Văn bản hợp nhất (VBHN)",
       "topic": "Quản lý lâm sản & Truy xuất",
       "id": "mae-52",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "active",
+      "pageCount": 114,
+      "hasFullText": true,
+      "replacesCodes": [
+        "84/2025/TT",
+        "84/2025/TT-BNNMT",
+        "84/2025/TT-BNNM"
+      ]
     },
     {
       "code": "02/VBHN-BNNMT",
       "title": "Quy định phương pháp định giá rừng; hướng dẫn định khung giá rừng",
       "issueDateRaw": "27/01/2026",
       "issueDate": "2026-01-27",
-      "effectiveDateRaw": "",
-      "effectiveDate": "",
+      "effectiveDateRaw": "01/07/2025",
+      "effectiveDate": "2025-07-01",
       "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-743.htm",
       "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/743/2. VBHN TT 20.2023_fn_260127132131__27012026135114_signed.pdf",
       "docType": "Văn bản hợp nhất (VBHN)",
       "topic": "DVMTR, Các-bon & Định giá rừng",
       "id": "mae-53",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "active",
+      "pageCount": 38,
+      "hasFullText": true
     },
     {
       "code": "42/2026/NĐ-CP",
@@ -763,35 +960,43 @@
       "docType": "Nghị định",
       "topic": "Kiểm lâm, Xử phạt & Phân quyền",
       "id": "mae-54",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "expired",
+      "pageCount": 70,
+      "hasFullText": true
     },
     {
       "code": "85/2025/TT-BNNMT",
       "title": "Quy định về quản lý loài nguy cấp, quý, hiếm, loài động vật rừng thông thường và thực thi Công ước về buôn bán quốc tế các loài động vật, thực vật hoang dã nguy cấp",
       "issueDateRaw": "31/12/2025",
       "issueDate": "2025-12-31",
-      "effectiveDateRaw": "",
-      "effectiveDate": "",
+      "effectiveDateRaw": "01/01/2026",
+      "effectiveDate": "2026-01-01",
       "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-712.htm",
       "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/712/2.1. Phu lục 1. Loai nguy cap quy hiem_251230164515__31122025175807_signed.pdf",
       "docType": "Thông tư",
       "topic": "Đa dạng sinh học & Loài quý hiếm",
       "id": "mae-55",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "active",
+      "expireDate": "2027-01-15",
+      "pageCount": 25,
+      "hasFullText": true
     },
     {
       "code": "84/2025/TT-BNNMT",
       "title": "Quy định chi tiết một số nội dung của Luật Lâm nghiệp và sửa đổi, bổ sung một số Thông tư trong lĩnh vực lâm nghiệp và kiểm lâm",
       "issueDateRaw": "31/12/2025",
       "issueDate": "2025-12-31",
-      "effectiveDateRaw": "",
-      "effectiveDate": "",
+      "effectiveDateRaw": "01/01/2026",
+      "effectiveDate": "2026-01-01",
       "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-717.htm",
       "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/717/2. Phu luc_kem theo Thong tu__08012026155205_signed.pdf",
       "docType": "Thông tư",
       "topic": "Kiểm lâm, Xử phạt & Phân quyền",
       "id": "mae-56",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "expired",
+      "expireDate": "2027-01-15",
+      "pageCount": 81,
+      "hasFullText": true
     },
     {
       "code": "83/2025/TT-BNNMT",
@@ -805,7 +1010,9 @@
       "docType": "Thông tư",
       "topic": "Đa dạng sinh học & Loài quý hiếm",
       "id": "mae-57",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 10,
+      "hasFullText": true
     },
     {
       "code": "97/2025/TT-BNNMT",
@@ -819,63 +1026,83 @@
       "docType": "Thông tư",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-58",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 38,
+      "hasFullText": true
     },
     {
       "code": "95/VBHN-BNNMT",
       "title": "Ban hành Quy chuẩn kỹ thuật quốc gia về bản đồ địa hình quốc gia tỷ lệ 1:2.000, 1:5.000",
       "issueDateRaw": "31/12/2025",
       "issueDate": "2025-12-31",
-      "effectiveDateRaw": "",
-      "effectiveDate": "",
+      "effectiveDateRaw": "01/07/2025",
+      "effectiveDate": "2025-07-01",
       "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-747.htm",
       "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/747/95__28012026083620_signed.pdf",
       "docType": "Văn bản hợp nhất (VBHN)",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-59",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "active",
+      "pageCount": 56,
+      "hasFullText": true
     },
     {
       "code": "96/VBHN-BNNMT",
       "title": "Ban hành Quy chuẩn kỹ thuật quốc gia về bản đồ địa hình quốc gia tỷ lệ 1:50.000, 1:100.000",
       "issueDateRaw": "31/12/2025",
       "issueDate": "2025-12-31",
-      "effectiveDateRaw": "",
-      "effectiveDate": "",
+      "effectiveDateRaw": "30/12/2022",
+      "effectiveDate": "2022-12-30",
       "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-748.htm",
       "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/748/96__28012026083943_signed.pdf",
       "docType": "Văn bản hợp nhất (VBHN)",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-60",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "active",
+      "pageCount": 54,
+      "hasFullText": true,
+      "replacesCodes": [
+        "24/2025/TT-BNNMT",
+        "24/2025/TT"
+      ]
     },
     {
       "code": "97/VBHN-BNNMT",
       "title": "Ban hành Quy chuẩn kỹ thuật quốc gia về bản đồ địa hình quốc gia tỷ lệ 1:250.000",
       "issueDateRaw": "31/12/2025",
       "issueDate": "2025-12-31",
-      "effectiveDateRaw": "",
-      "effectiveDate": "",
+      "effectiveDateRaw": "29/03/2024",
+      "effectiveDate": "2024-03-29",
       "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-749.htm",
       "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/749/97__28012026084123_signed.pdf",
       "docType": "Văn bản hợp nhất (VBHN)",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-61",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "active",
+      "pageCount": 40,
+      "hasFullText": true,
+      "replacesCodes": [
+        "24/2025/TT-BNNMT"
+      ]
     },
     {
       "code": "98/VBHN-BNNMT",
       "title": "Ban hành Quy chuẩn kỹ thuật quốc gia về bản đồ địa hình quốc gia tỷ lệ 1:500.000, 1:1.000.000",
       "issueDateRaw": "31/12/2025",
       "issueDate": "2025-12-31",
-      "effectiveDateRaw": "",
-      "effectiveDate": "",
+      "effectiveDateRaw": "01/07/2025",
+      "effectiveDate": "2025-07-01",
       "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-750.htm",
       "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/750/98__28012026084656_signed.pdf",
       "docType": "Văn bản hợp nhất (VBHN)",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-62",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "active",
+      "pageCount": 39,
+      "hasFullText": true,
+      "replacesCodes": [
+        "24/2025/TT-BNNMT"
+      ]
     },
     {
       "code": "99/VBHN-BNNMT",
@@ -889,7 +1116,9 @@
       "docType": "Văn bản hợp nhất (VBHN)",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-63",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 230,
+      "hasFullText": true
     },
     {
       "code": "101/VBHN-BNNMT",
@@ -903,7 +1132,9 @@
       "docType": "Văn bản hợp nhất (VBHN)",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-64",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 121,
+      "hasFullText": true
     },
     {
       "code": "103/VBHN-BNNMT",
@@ -917,7 +1148,9 @@
       "docType": "Văn bản hợp nhất (VBHN)",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-65",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 108,
+      "hasFullText": true
     },
     {
       "code": "104/VBHN-BNNMT",
@@ -931,7 +1164,9 @@
       "docType": "Văn bản hợp nhất (VBHN)",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-66",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 87,
+      "hasFullText": true
     },
     {
       "code": "105/VBHN-BNNMT",
@@ -945,35 +1180,52 @@
       "docType": "Văn bản hợp nhất (VBHN)",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-67",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 79,
+      "hasFullText": true,
+      "replacesCodes": [
+        "19/2024/TT"
+      ]
     },
     {
       "code": "90/VBHN-BNNMT",
       "title": "Quy định chi tiết thi hành một số điều của Luật Đất đai",
       "issueDateRaw": "30/12/2025",
       "issueDate": "2025-12-30",
-      "effectiveDateRaw": "",
-      "effectiveDate": "",
+      "effectiveDateRaw": "01/08/2024",
+      "effectiveDate": "2024-08-01",
       "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-704.htm",
       "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/704/2. VBHN NĐ102.2024_251230151455__30122025152907_signed.pdf",
       "docType": "Văn bản hợp nhất (VBHN)",
       "topic": "Chuyển mục đích & Đất lâm nghiệp",
       "id": "mae-68",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "active",
+      "pageCount": 136,
+      "hasFullText": true,
+      "replacesCodes": [
+        "226/2025/NĐ",
+        "226/2025/NĐ-CP",
+        "151/2025/NĐ-CP"
+      ]
     },
     {
       "code": "83/VBHN-BNNMT",
       "title": "Văn bản hợp nhất Nghị định quy định về điều tra cơ bản đất đai; đăng ký, cấp Giấy chứng nhận quyền sử dụng đất, quyền sở hữu tài sản gắn liền với đất và Hệ thống thông tin đất đai",
       "issueDateRaw": "09/12/2025",
       "issueDate": "2025-12-09",
-      "effectiveDateRaw": "",
-      "effectiveDate": "",
+      "effectiveDateRaw": "01/08/2024",
+      "effectiveDate": "2024-08-01",
       "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-692.htm",
       "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/692/83-VBHN-BNNMT Hop nhat ND 101 - 151 - 226 - RS 28.10 - trinh L2 - Format_251209105641__09122025110237_signed.pdf",
       "docType": "Văn bản hợp nhất (VBHN)",
       "topic": "Chuyển mục đích & Đất lâm nghiệp",
       "id": "mae-69",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "active",
+      "pageCount": 62,
+      "hasFullText": true,
+      "replacesCodes": [
+        "226/2025/NĐ-CP"
+      ]
     },
     {
       "code": "68/2025/TT-BNNMT",
@@ -987,63 +1239,81 @@
       "docType": "Thông tư",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-70",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 24,
+      "hasFullText": true
     },
     {
       "code": "70/2025/TT-BNNMT",
       "title": "Ban hành Định mức kinh tế - kỹ thuật đo đạc và bản đồ",
       "issueDateRaw": "28/11/2025",
       "issueDate": "2025-11-28",
-      "effectiveDateRaw": "",
-      "effectiveDate": "",
+      "effectiveDateRaw": "15/01/2026",
+      "effectiveDate": "2026-01-15",
       "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-691.htm",
       "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/691/70-2025-TT-BNNMT.pdf",
       "docType": "Thông tư",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-71",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "active",
+      "pageCount": 376,
+      "hasFullText": true
     },
     {
       "code": "58/2025/TT-BNNMT",
       "title": "Thông tư Quy định định mức kinh tế - kỹ thuật giao rừng, cho thuê rừng",
       "issueDateRaw": "12/09/2025",
       "issueDate": "2025-09-12",
-      "effectiveDateRaw": "",
-      "effectiveDate": "",
+      "effectiveDateRaw": "27/11/2025",
+      "effectiveDate": "2025-11-27",
       "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-662.htm",
       "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/662/58-2025-TT-BNNMT DT Thông tư bantrinh_250912130509__12092025135233_signed.pdf",
       "docType": "Thông tư",
       "topic": "Chuyển mục đích & Đất lâm nghiệp",
       "id": "mae-72",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "active",
+      "expireDate": "2027-01-15",
+      "pageCount": 15,
+      "hasFullText": true
     },
     {
       "code": "61/VBHN-BNNMT",
       "title": "Văn bản hợp nhất Thông tư Quy định về đo đạc, thành lập bản đồ địa hình đáy biển bằng máy đo sâu hồi âm đa tia",
       "issueDateRaw": "29/08/2025",
       "issueDate": "2025-08-29",
-      "effectiveDateRaw": "",
-      "effectiveDate": "",
+      "effectiveDateRaw": "01/01/2011",
+      "effectiveDate": "2011-01-01",
       "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-634.htm",
       "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/634/61-VBHN-BNNMT TT24.2010.TT.BTNMT_250826095648__29082025152917_signed.pdf",
       "docType": "Văn bản hợp nhất (VBHN)",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-73",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "active",
+      "pageCount": 18,
+      "hasFullText": true,
+      "replacesCodes": [
+        "15/2025/TT-BNNM",
+        "15/2025/TT"
+      ]
     },
     {
       "code": "63/VBHN-BNNMT",
       "title": "Văn bản hợp nhất Thông tư Quy định về kiểm nghiệm và hiệu chỉnh một số thiết bị đo đạc bản đồ biển",
       "issueDateRaw": "29/08/2025",
       "issueDate": "2025-08-29",
-      "effectiveDateRaw": "",
-      "effectiveDate": "",
+      "effectiveDateRaw": "01/07/2025",
+      "effectiveDate": "2025-07-01",
       "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-636.htm",
       "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/636/63-VBHN-BNNMT TT 27_2011_TT-BTNMT va TT 15.2025_250826095723__29082025153147_signed.pdf",
       "docType": "Văn bản hợp nhất (VBHN)",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-74",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "active",
+      "pageCount": 39,
+      "hasFullText": true,
+      "replacesCodes": [
+        "15/2025/TT-BNNMT"
+      ]
     },
     {
       "code": "64/VBHN-BNNMT",
@@ -1057,7 +1327,12 @@
       "docType": "Văn bản hợp nhất (VBHN)",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-75",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 42,
+      "hasFullText": true,
+      "replacesCodes": [
+        "15/2025/TT"
+      ]
     },
     {
       "code": "75/VBHN-BNNMT",
@@ -1071,35 +1346,47 @@
       "docType": "Văn bản hợp nhất (VBHN)",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-76",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 89,
+      "hasFullText": true
     },
     {
       "code": "76/VBHN-BNNMT",
       "title": "Văn bản hợp nhất Thông tư Ban hành định mức kinh tế - kỹ thuật đo vẽ bản đồ địa hình đáy biển tỷ lệ 1:5000",
       "issueDateRaw": "29/08/2025",
       "issueDate": "2025-08-29",
-      "effectiveDateRaw": "",
-      "effectiveDate": "",
+      "effectiveDateRaw": "01/07/2025",
+      "effectiveDate": "2025-07-01",
       "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-648.htm",
       "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/648/76-VBHN-BNNMT TT 22.2018.Ban hành định mức kinh tế kỹ thuật đo vẽ bản đồ_250826095425__30082025095512_signed.pdf",
       "docType": "Văn bản hợp nhất (VBHN)",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-77",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "active",
+      "pageCount": 64,
+      "hasFullText": true,
+      "replacesCodes": [
+        "15/2025/TT-BNNMT"
+      ]
     },
     {
       "code": "68/VBHN-BNNMT",
       "title": "Văn bản hợp nhất Nghị định Quy định chi tiết thi hành một số điều của Luật Lâm nghiệp",
       "issueDateRaw": "29/08/2025",
       "issueDate": "2025-08-29",
-      "effectiveDateRaw": "",
-      "effectiveDate": "",
+      "effectiveDateRaw": "16/08/2025",
+      "effectiveDate": "2025-08-16",
       "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-660.htm",
       "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/660/68 PL VBHN-BNNMT - Hop nhat NĐ156_NĐ91_NĐ183_NĐ227_250829162222__29082025170203_signed.pdf",
       "docType": "Văn bản hợp nhất (VBHN)",
       "topic": "Chính sách chung Lâm nghiệp",
       "id": "mae-78",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "active",
+      "pageCount": 157,
+      "hasFullText": true,
+      "replacesCodes": [
+        "156/2018/NĐ-CP"
+      ]
     },
     {
       "code": "50/VBHN-BNNMT",
@@ -1113,21 +1400,28 @@
       "docType": "Văn bản hợp nhất (VBHN)",
       "topic": "Chuyển mục đích & Đất lâm nghiệp",
       "id": "mae-79",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 217,
+      "hasFullText": true,
+      "replacesCodes": [
+        "226/2025/NĐ-CP"
+      ]
     },
     {
       "code": "47/VBHN-BNNMT",
       "title": "Văn bản hợp nhất Thông tư quy định kỹ thuật điều tra, đánh giá đất đai; kỹ thuật bảo vệ, cải tạo, phục hồi đất.",
       "issueDateRaw": "21/08/2025",
       "issueDate": "2025-08-21",
-      "effectiveDateRaw": "",
-      "effectiveDate": "",
+      "effectiveDateRaw": "01/08/2024",
+      "effectiveDate": "2024-08-01",
       "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-608.htm",
       "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/608/22-8-2025 VBHN Thong tu so 11.2024 BTNMT_250821141041__21082025142832_signed.pdf",
       "docType": "Văn bản hợp nhất (VBHN)",
       "topic": "Chuyển mục đích & Đất lâm nghiệp",
       "id": "mae-80",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "active",
+      "pageCount": 180,
+      "hasFullText": true
     },
     {
       "code": "227/2025/NĐ-CP",
@@ -1141,7 +1435,9 @@
       "docType": "Nghị định",
       "topic": "Chính sách chung Lâm nghiệp",
       "id": "mae-81",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 16,
+      "hasFullText": false
     },
     {
       "code": "226/2025/NĐ-CP",
@@ -1155,7 +1451,9 @@
       "docType": "Nghị định",
       "topic": "Chuyển mục đích & Đất lâm nghiệp",
       "id": "mae-82",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "expired",
+      "pageCount": 41,
+      "hasFullText": false
     },
     {
       "code": "48/2025/TT-BNNMT",
@@ -1169,7 +1467,9 @@
       "docType": "Thông tư",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-83",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 52,
+      "hasFullText": true
     },
     {
       "code": "47/2025/TT-BNNMT",
@@ -1183,21 +1483,29 @@
       "docType": "Thông tư",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-84",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 2,
+      "hasFullText": true
     },
     {
       "code": "38/VBHN-BNNMT",
       "title": "Văn bản hợp nhất Thông tư quy định về quy trình xây dựng cơ sở dữ liệu quốc gia về đất đai",
       "issueDateRaw": "11/08/2025",
       "issueDate": "2025-08-11",
-      "effectiveDateRaw": "",
-      "effectiveDate": "",
+      "effectiveDateRaw": "10/01/2025",
+      "effectiveDate": "2025-01-10",
       "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-627.htm",
       "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/627/38 VBHN Thông tư 25.2024.BTN TT ký_250811085129__11082025095530_signed.pdf",
       "docType": "Văn bản hợp nhất (VBHN)",
       "topic": "Chuyển mục đích & Đất lâm nghiệp",
       "id": "mae-85",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "active",
+      "pageCount": 65,
+      "hasFullText": true,
+      "replacesCodes": [
+        "23/2025/TT",
+        "23/2025/TT-BNNMT"
+      ]
     },
     {
       "code": "183/2025/NĐ-CP",
@@ -1211,7 +1519,9 @@
       "docType": "Nghị định",
       "topic": "Chính sách chung Lâm nghiệp",
       "id": "mae-86",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 41,
+      "hasFullText": false
     },
     {
       "code": "27/2025/TT-BNNMT",
@@ -1225,21 +1535,26 @@
       "docType": "Thông tư",
       "topic": "Đa dạng sinh học & Loài quý hiếm",
       "id": "mae-87",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 25,
+      "hasFullText": true
     },
     {
       "code": "26/2025/TT-BNNMT",
       "title": "Thông tư Quy định về quản lý lâm sản; xử lý lâm sản, thủy sản là tài sản được xác lập quyền sở hữu toàn dân",
       "issueDateRaw": "24/06/2025",
       "issueDate": "2025-06-24",
-      "effectiveDateRaw": "",
-      "effectiveDate": "",
+      "effectiveDateRaw": "01/07/2025",
+      "effectiveDate": "2025-07-01",
       "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-595.htm",
       "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/595/2.phuluc.pdf",
       "docType": "Thông tư",
       "topic": "Quản lý lâm sản & Truy xuất",
       "id": "mae-88",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "active",
+      "expireDate": "2027-01-15",
+      "pageCount": 3,
+      "hasFullText": true
     },
     {
       "code": "23/2025/TT-BNNMT",
@@ -1253,35 +1568,47 @@
       "docType": "Thông tư",
       "topic": "Chuyển mục đích & Đất lâm nghiệp",
       "id": "mae-89",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "expired",
+      "pageCount": 30,
+      "hasFullText": true
     },
     {
       "code": "24/2025/TT-BNNMT",
       "title": "Thông tư sửa đổi, bổ sung một số điều của các Thông tư trong lĩnh vực đo đạc, bản đồ và thông tin địa lý",
       "issueDateRaw": "20/06/2025",
       "issueDate": "2025-06-20",
-      "effectiveDateRaw": "",
-      "effectiveDate": "",
+      "effectiveDateRaw": "01/07/2025",
+      "effectiveDate": "2025-07-01",
       "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-591.htm",
       "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/591/24-tt-bnnmt.pdf",
       "docType": "Thông tư",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-90",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "expired",
+      "pageCount": 12,
+      "hasFullText": true,
+      "replacesCodes": [
+        "34/2024/TT-BTNMT",
+        "46/2017/TT-BTNMT",
+        "24/2018/TT"
+      ]
     },
     {
       "code": "16/2025/TT-BNNMT",
       "title": "Thông tư Quy định về phân quyền, phân cấp, phân định thẩm quyền quản lý nhà nước và một số nội dung trong lĩnh vực lâm nghiệp và kiểm lâm",
       "issueDateRaw": "19/06/2025",
       "issueDate": "2025-06-19",
-      "effectiveDateRaw": "",
-      "effectiveDate": "",
+      "effectiveDateRaw": "01/07/2025",
+      "effectiveDate": "2025-07-01",
       "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-585.htm",
       "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/585/16-tt-bnnmt.pdf",
       "docType": "Thông tư",
       "topic": "Kiểm lâm, Xử phạt & Phân quyền",
       "id": "mae-91",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "active",
+      "expireDate": "2027-01-15",
+      "pageCount": 51,
+      "hasFullText": true
     },
     {
       "code": "17/2025/TT-BNNMT",
@@ -1295,7 +1622,9 @@
       "docType": "Thông tư",
       "topic": "Quản lý lâm sản & Truy xuất",
       "id": "mae-92",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 1,
+      "hasFullText": true
     },
     {
       "code": "151/2025/NĐ-CP",
@@ -1309,7 +1638,9 @@
       "docType": "Nghị định",
       "topic": "Chuyển mục đích & Đất lâm nghiệp",
       "id": "mae-93",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "expired",
+      "pageCount": 26,
+      "hasFullText": false
     },
     {
       "code": "76/2025/NĐ-CP",
@@ -1323,7 +1654,9 @@
       "docType": "Nghị định",
       "topic": "Chuyển mục đích & Đất lâm nghiệp",
       "id": "mae-94",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 16,
+      "hasFullText": false
     },
     {
       "code": "53/2024/TT-BTNMT",
@@ -1337,7 +1670,9 @@
       "docType": "Thông tư",
       "topic": "Đa dạng sinh học & Loài quý hiếm",
       "id": "mae-95",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 33,
+      "hasFullText": false
     },
     {
       "code": "48/2024/TT-BTNMT",
@@ -1351,7 +1686,9 @@
       "docType": "Thông tư",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-96",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 43,
+      "hasFullText": false
     },
     {
       "code": "50/2024/TT-BTNMT",
@@ -1365,105 +1702,146 @@
       "docType": "Thông tư",
       "topic": "Chuyển mục đích & Đất lâm nghiệp",
       "id": "mae-97",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 105,
+      "hasFullText": false
     },
     {
       "code": "23/HNVB-BTNMT",
       "title": "Thông tư ban hành Định mức kinh tế - kỹ thuật đo đạc và bản đồ",
       "issueDateRaw": "31/12/2024",
       "issueDate": "2024-12-31",
-      "effectiveDateRaw": "",
-      "effectiveDate": "",
+      "effectiveDateRaw": "06/02/2013",
+      "effectiveDate": "2013-02-06",
       "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-543.htm",
       "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/543/23-vbhn-btnmt_Signed.pdf",
       "docType": "Thông tư",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-98",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "active",
+      "pageCount": 226,
+      "hasFullText": true,
+      "replacesCodes": [
+        "05/2006/QĐ",
+        "15/2024/TT"
+      ]
     },
     {
       "code": "26/VBHN-BTNMT",
       "title": "Thông tư ban hành Định mức kinh tế - kỹ thuật đo vẽ bản đồ địa hình đáy biển tỷ lệ 1:100 000",
       "issueDateRaw": "31/12/2024",
       "issueDate": "2024-12-31",
-      "effectiveDateRaw": "",
-      "effectiveDate": "",
+      "effectiveDateRaw": "15/02/2016",
+      "effectiveDate": "2016-02-15",
       "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-546.htm",
       "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/546/26-vbhn-btnmt_Signed.pdf",
       "docType": "Văn bản hợp nhất (VBHN)",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-99",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "active",
+      "pageCount": 70,
+      "hasFullText": true,
+      "replacesCodes": [
+        "15/2024/TT"
+      ]
     },
     {
       "code": "29/VBHN-BTNMT",
       "title": "Thông tư ban hành định mức kinh tế - kỹ thuật thành lập bản đồ hành chính các cấp",
       "issueDateRaw": "31/12/2024",
       "issueDate": "2024-12-31",
-      "effectiveDateRaw": "",
-      "effectiveDate": "",
+      "effectiveDateRaw": "01/02/2018",
+      "effectiveDate": "2018-02-01",
       "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-549.htm",
       "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/549/29-vbhn-btnmt_Signed.pdf",
       "docType": "Văn bản hợp nhất (VBHN)",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-100",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "active",
+      "pageCount": 26,
+      "hasFullText": true,
+      "replacesCodes": [
+        "15/2024/TT"
+      ]
     },
     {
       "code": "30/VBHN-BTNMT",
       "title": "Thông tư ban hành Định mức kinh tế - kỹ thuật đo vẽ bản đồ địa hình đáy biển tỷ lệ 1:5000",
       "issueDateRaw": "31/12/2024",
       "issueDate": "2024-12-31",
-      "effectiveDateRaw": "",
-      "effectiveDate": "",
+      "effectiveDateRaw": "06/11/2024",
+      "effectiveDate": "2024-11-06",
       "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-550.htm",
       "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/550/30-vbhn-btnmt_Signed.pdf",
       "docType": "Văn bản hợp nhất (VBHN)",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-101",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "active",
+      "pageCount": 62,
+      "hasFullText": true
     },
     {
       "code": "31/VBHN-BTNMT",
       "title": "Thông tư ban hành Định mức kinh tế - kỹ thuật kiểm tra, thẩm định, nghiệm thu chất lượng sản phẩm đo đạc và bản đồ",
       "issueDateRaw": "31/12/2024",
       "issueDate": "2024-12-31",
-      "effectiveDateRaw": "",
-      "effectiveDate": "",
+      "effectiveDateRaw": "01/02/2019",
+      "effectiveDate": "2019-02-01",
       "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-551.htm",
       "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/551/31-vbhn-btnmt_Signed.pdf",
       "docType": "Văn bản hợp nhất (VBHN)",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-102",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "active",
+      "pageCount": 138,
+      "hasFullText": true,
+      "replacesCodes": [
+        "23/2009/TT-BTNMT",
+        "15/2024/TT"
+      ]
     },
     {
       "code": "32/VBHN-BTNMT",
       "title": "Thông tư ban hành Định mức kinh tế - kỹ thuật đo đạc trực tiếp phục vụ thành lập bản đồ địa hình tỷ lệ 1:500, 1:1.000 và bản đồ địa hình quốc gia tỷ lệ 1:2.000, 1:5.000",
       "issueDateRaw": "31/12/2024",
       "issueDate": "2024-12-31",
-      "effectiveDateRaw": "",
-      "effectiveDate": "",
+      "effectiveDateRaw": "01/10/2019",
+      "effectiveDate": "2019-10-01",
       "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-552.htm",
       "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/552/32-vbhn-btnmt_Signed.pdf",
       "docType": "Văn bản hợp nhất (VBHN)",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-103",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "active",
+      "pageCount": 45,
+      "hasFullText": true,
+      "replacesCodes": [
+        "15/2024/TT"
+      ]
     },
     {
       "code": "33/VBHN-BTNMT",
       "title": "Quy định về kiểm tra, thẩm định, nghiệm thu chất lượng sản phẩm đo đạc và bản đồ",
       "issueDateRaw": "31/12/2024",
       "issueDate": "2024-12-31",
-      "effectiveDateRaw": "",
-      "effectiveDate": "",
+      "effectiveDateRaw": "01/01/2019",
+      "effectiveDate": "2019-01-01",
       "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-557.htm",
       "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/557/33-vbhn-btnmt_Signed.pdf",
       "docType": "Văn bản hợp nhất (VBHN)",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-104",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "active",
+      "pageCount": 78,
+      "hasFullText": true,
+      "replacesCodes": [
+        "19/2024/TT",
+        "63/2015/TT-BTNMT",
+        "46/2017/TT-BTNMT",
+        "17/2018/TT",
+        "07/2021/TT",
+        "19/2024/TT-BTNMT"
+      ]
     },
     {
       "code": "41/2024/TT-BTNMT",
@@ -1477,7 +1855,9 @@
       "docType": "Thông tư",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-105",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 36,
+      "hasFullText": true
     },
     {
       "code": "Thông tư số 42/2024/TT-BTNMT",
@@ -1491,7 +1871,9 @@
       "docType": "Thông tư",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-106",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 24,
+      "hasFullText": true
     },
     {
       "code": "24/2024/TT-BTNMT",
@@ -1505,21 +1887,29 @@
       "docType": "Thông tư",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-107",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 223,
+      "hasFullText": true
     },
     {
       "code": "20/2024/TT-BTNMT",
       "title": "Thông tư Bãi bỏ một số văn bản quy phạm pháp luật trong lĩnh vực đất đai thuộc thẩm quyền của Bộ trưởng Bộ Tài nguyên và Môi trường ban hành, liên tịch ban hành",
       "issueDateRaw": "16/11/2024",
       "issueDate": "2024-11-16",
-      "effectiveDateRaw": "",
-      "effectiveDate": "",
+      "effectiveDateRaw": "01/01/2025",
+      "effectiveDate": "2025-01-01",
       "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-497.htm",
       "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/497/20--2024-tt-btnmt_Signed.pdf",
       "docType": "Thông tư",
       "topic": "Chuyển mục đích & Đất lâm nghiệp",
       "id": "mae-108",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "active",
+      "pageCount": 5,
+      "hasFullText": true,
+      "replacesCodes": [
+        "24/2019/TT",
+        "19/2023/TT"
+      ]
     },
     {
       "code": "19/2024/TT-BTNMT",
@@ -1533,7 +1923,9 @@
       "docType": "Thông tư",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-109",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "expired",
+      "pageCount": 41,
+      "hasFullText": false
     },
     {
       "code": "07/2024/TT- BTNMT",
@@ -1547,7 +1939,9 @@
       "docType": "Thông tư",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-110",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 35,
+      "hasFullText": true
     },
     {
       "code": "123/2024/NĐ-CP",
@@ -1561,7 +1955,9 @@
       "docType": "Nghị định",
       "topic": "Chuyển mục đích & Đất lâm nghiệp",
       "id": "mae-111",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "hasFullText": false,
+      "pageCount": 0
     },
     {
       "code": "15/2024/TT-BTNMT",
@@ -1575,7 +1971,9 @@
       "docType": "Thông tư",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-112",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 23,
+      "hasFullText": true
     },
     {
       "code": "13/2024/QĐ -TTg",
@@ -1589,7 +1987,9 @@
       "docType": "Văn bản khác",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-113",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 181,
+      "hasFullText": false
     },
     {
       "code": "10/2024/TT-BTNMT",
@@ -1603,7 +2003,9 @@
       "docType": "Thông tư",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-114",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 85,
+      "hasFullText": true
     },
     {
       "code": "08/2024/TT-BTNMT",
@@ -1617,7 +2019,9 @@
       "docType": "Thông tư",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-115",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 25,
+      "hasFullText": false
     },
     {
       "code": "09/2024/TT-BTNMt",
@@ -1631,7 +2035,9 @@
       "docType": "Thông tư",
       "topic": "Chuyển mục đích & Đất lâm nghiệp",
       "id": "mae-116",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 337,
+      "hasFullText": true
     },
     {
       "code": "11/2024/TT-BTNMT",
@@ -1645,7 +2051,9 @@
       "docType": "Thông tư",
       "topic": "Chuyển mục đích & Đất lâm nghiệp",
       "id": "mae-117",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 38,
+      "hasFullText": false
     },
     {
       "code": "102/2024/NĐ-CP",
@@ -1659,7 +2067,9 @@
       "docType": "Nghị định",
       "topic": "Chuyển mục đích & Đất lâm nghiệp",
       "id": "mae-118",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 187,
+      "hasFullText": false
     },
     {
       "code": "101/2024/NĐ - CP",
@@ -1673,7 +2083,9 @@
       "docType": "Nghị định",
       "topic": "Chuyển mục đích & Đất lâm nghiệp",
       "id": "mae-119",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 137,
+      "hasFullText": false
     },
     {
       "code": "43/2024/QH15",
@@ -1687,7 +2099,9 @@
       "docType": "Luật / Nghị quyết QH",
       "topic": "Chuyển mục đích & Đất lâm nghiệp",
       "id": "mae-120",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 2,
+      "hasFullText": false
     },
     {
       "code": "12/2024/NĐ-CP",
@@ -1701,7 +2115,9 @@
       "docType": "Nghị định",
       "topic": "Chuyển mục đích & Đất lâm nghiệp",
       "id": "mae-121",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "hasFullText": false,
+      "pageCount": 0
     },
     {
       "code": "31/2024/QH15",
@@ -1715,7 +2131,9 @@
       "docType": "Luật / Nghị quyết QH",
       "topic": "Chuyển mục đích & Đất lâm nghiệp",
       "id": "mae-122",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 214,
+      "hasFullText": false
     },
     {
       "code": "04/2024/NĐ-CP",
@@ -1729,7 +2147,9 @@
       "docType": "Nghị định",
       "topic": "Chính sách chung Lâm nghiệp",
       "id": "mae-123",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 7,
+      "hasFullText": false
     },
     {
       "code": "26/2023/TT-BTNMT",
@@ -1743,7 +2163,9 @@
       "docType": "Thông tư",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-124",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 13,
+      "hasFullText": true
     },
     {
       "code": "25/2023/TT-BTNMT",
@@ -1757,7 +2179,9 @@
       "docType": "Thông tư",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-125",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 2,
+      "hasFullText": true
     },
     {
       "code": "28/2023/TT-BTNMT",
@@ -1771,7 +2195,9 @@
       "docType": "Thông tư",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-126",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 52,
+      "hasFullText": false
     },
     {
       "code": "17/2023/TT-BTNMT",
@@ -1785,7 +2211,9 @@
       "docType": "Thông tư",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-127",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 2,
+      "hasFullText": true
     },
     {
       "code": "16/2023/TT-BTNMT",
@@ -1799,7 +2227,9 @@
       "docType": "Thông tư",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-128",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 8,
+      "hasFullText": true
     },
     {
       "code": "14/2023/TT-BTNMT",
@@ -1813,7 +2243,12 @@
       "docType": "Thông tư",
       "topic": "Chuyển mục đích & Đất lâm nghiệp",
       "id": "mae-129",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 11,
+      "hasFullText": true,
+      "replacesCodes": [
+        "09/2021/TT-BTNMT"
+      ]
     },
     {
       "code": "12/2023/TT-BTNMT",
@@ -1827,7 +2262,9 @@
       "docType": "Thông tư",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-130",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 12,
+      "hasFullText": true
     },
     {
       "code": "11/2023/TT-BTNMT",
@@ -1841,7 +2278,9 @@
       "docType": "Thông tư",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-131",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 2,
+      "hasFullText": true
     },
     {
       "code": "03/2023/TT-BTNMT",
@@ -1855,7 +2294,9 @@
       "docType": "Thông tư",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-132",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 2,
+      "hasFullText": true
     },
     {
       "code": "39/2023/TT-BTC",
@@ -1869,7 +2310,9 @@
       "docType": "Thông tư",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-133",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 7,
+      "hasFullText": false
     },
     {
       "code": "02/2023/TT-BTNMT",
@@ -1883,35 +2326,49 @@
       "docType": "Thông tư",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-134",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 9,
+      "hasFullText": true,
+      "replacesCodes": [
+        "02/2015/TT-BTNMT",
+        "33/2017/TT-BTNMT"
+      ]
     },
     {
       "code": "10/2023/NĐ-CP",
       "title": "Sửa đổi, bổ sung một số điều của các nghị định hướng dẫn thi hành Luật Đất đai",
       "issueDateRaw": "03/04/2023",
       "issueDate": "2023-04-03",
-      "effectiveDateRaw": "",
-      "effectiveDate": "",
+      "effectiveDateRaw": "20/05/2023",
+      "effectiveDate": "2023-05-20",
       "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-357.htm",
       "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/357/15_08_2024_10_15_14_10_2023_ND-CP_03042023_1-signed.pdf",
       "docType": "Nghị định",
       "topic": "Chuyển mục đích & Đất lâm nghiệp",
       "id": "mae-135",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "active",
+      "pageCount": 12,
+      "hasFullText": true,
+      "replacesCodes": [
+        "43/2014/NĐ-CP",
+        "148/2020/NĐ"
+      ]
     },
     {
       "code": "17/2022/TT-BTNMT",
       "title": "Quy định kỹ thuật đo đạc, báo cáo, thẩm định giảm nhẹ phát thải khí nhà kính và kiểm kê khí nhà kính lĩnh vực quản lý chất thải",
       "issueDateRaw": "15/11/2022",
       "issueDate": "2022-11-15",
-      "effectiveDateRaw": "",
-      "effectiveDate": "",
+      "effectiveDateRaw": "15/02/2023",
+      "effectiveDate": "2023-02-15",
       "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-341.htm",
       "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/341/15_08_2024_10_14_57_17-2022-tt-btnmt_Signed.pdf",
       "docType": "Thông tư",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-136",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "active",
+      "pageCount": 109,
+      "hasFullText": true
     },
     {
       "code": "16/2022/TT-BTNMT",
@@ -1925,7 +2382,9 @@
       "docType": "Thông tư",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-137",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 2,
+      "hasFullText": true
     },
     {
       "code": "13/2022/TT-BTNMT",
@@ -1939,7 +2398,9 @@
       "docType": "Thông tư",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-138",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 39,
+      "hasFullText": true
     },
     {
       "code": "10/2022/TT-BTNMT",
@@ -1953,7 +2414,9 @@
       "docType": "Thông tư",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-139",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 338,
+      "hasFullText": true
     },
     {
       "code": "05/2022/TT-BTNMT",
@@ -1967,7 +2430,9 @@
       "docType": "Thông tư",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-140",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 41,
+      "hasFullText": true
     },
     {
       "code": "05/2022/TT-BTNMT",
@@ -1981,105 +2446,131 @@
       "docType": "Thông tư",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-141",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 41,
+      "hasFullText": true
     },
     {
       "code": "16/VBHN-BTNMT",
       "title": "Về việc Ban hành Văn bản hợp nhất Nghị định Xử phạt vi phạm hành chính trong lĩnh vực đo đạc và bản đồ",
       "issueDateRaw": "09/06/2022",
       "issueDate": "2022-06-09",
-      "effectiveDateRaw": "",
-      "effectiveDate": "",
+      "effectiveDateRaw": "01/04/2020",
+      "effectiveDate": "2020-04-01",
       "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-320.htm",
       "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/320/15_08_2024_10_14_33_16-vbhn-btnmt_Signed.pdf",
       "docType": "Văn bản hợp nhất (VBHN)",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-142",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "active",
+      "pageCount": 26,
+      "hasFullText": true,
+      "replacesCodes": [
+        "04/2022/NĐ",
+        "84/2017/NĐ"
+      ]
     },
     {
       "code": "15/VBHN-BTNMT",
       "title": "Về việc ban hành Văn bản hợp nhất về Nghị định Quy định chi tiết một số điều của Luật Đo đạc và bản đồ",
       "issueDateRaw": "07/06/2022",
       "issueDate": "2022-06-07",
-      "effectiveDateRaw": "",
-      "effectiveDate": "",
+      "effectiveDateRaw": "01/05/2019",
+      "effectiveDate": "2019-05-01",
       "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-319.htm",
       "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/319/15_08_2024_10_14_32_15-vbhn-btnmt_Signed.pdf",
       "docType": "Văn bản hợp nhất (VBHN)",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-143",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "active",
+      "pageCount": 92,
+      "hasFullText": true
     },
     {
       "code": "02/VBHN-BTNMT",
       "title": "Văn bản hợp nhất Thông tư quy định về hồ sơ địa chính",
       "issueDateRaw": "28/02/2022",
       "issueDate": "2022-02-28",
-      "effectiveDateRaw": "",
-      "effectiveDate": "",
+      "effectiveDateRaw": "05/07/2014",
+      "effectiveDate": "2014-07-05",
       "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-305.htm",
       "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/305/15_08_2024_10_14_20_02-vbhn-btnmt_Signed.pdf",
       "docType": "Văn bản hợp nhất (VBHN)",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-144",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "active",
+      "pageCount": 109,
+      "hasFullText": true
     },
     {
       "code": "03/VBHN-BTNMT",
       "title": "Văn bản hợp nhất Thông tư quy định về bản đồ địa chính",
       "issueDateRaw": "28/02/2022",
       "issueDate": "2022-02-28",
-      "effectiveDateRaw": "",
-      "effectiveDate": "",
+      "effectiveDateRaw": "05/07/2014",
+      "effectiveDate": "2014-07-05",
       "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-306.htm",
       "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/306/15_08_2024_10_14_21_03-vbhn-btnmt_Signed.pdf",
       "docType": "Văn bản hợp nhất (VBHN)",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-145",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "active",
+      "pageCount": 97,
+      "hasFullText": true
     },
     {
       "code": "06/VBHN-BTNMT",
       "title": "Văn bản hợp nhất Thông tư quy định việc lập phương án sử dụng đất; lập hồ sơ ranh giới sử dụng đất; đo đạc, lập bản đồ địa chính; xác định giá thuê đất; giao đất, cho thuê đất và cấp giấy chứng nhận quyền sử dụng đất, quyền sở hữu nhà ở và tài sản khác gắn liền với đất đối với công ty nông, lâm nghiệp",
       "issueDateRaw": "28/02/2022",
       "issueDate": "2022-02-28",
-      "effectiveDateRaw": "",
-      "effectiveDate": "",
+      "effectiveDateRaw": "15/04/2015",
+      "effectiveDate": "2015-04-15",
       "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-309.htm",
       "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/309/15_08_2024_10_14_23_06-vbhn-btnmt_Signed.pdf",
       "docType": "Văn bản hợp nhất (VBHN)",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-146",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "active",
+      "pageCount": 41,
+      "hasFullText": true,
+      "replacesCodes": [
+        "61/2015/TT-BTNMT"
+      ]
     },
     {
       "code": "07/VBHN-BTNMT",
       "title": "Văn bản hợp nhất Thông tư quy định về thống kê, kiểm kê đất đai và lập bản đồ hiện trạng sử dụng đất",
       "issueDateRaw": "28/02/2022",
       "issueDate": "2022-02-28",
-      "effectiveDateRaw": "",
-      "effectiveDate": "",
+      "effectiveDateRaw": "01/03/2019",
+      "effectiveDate": "2019-03-01",
       "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-310.htm",
       "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/310/15_08_2024_10_14_24_07-vbhn-btnmnt_Signed.pdf",
       "docType": "Văn bản hợp nhất (VBHN)",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-147",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "active",
+      "pageCount": 135,
+      "hasFullText": true
     },
     {
       "code": "10/VBHN-BTNMT",
       "title": "Văn bản hợp nhất Thông tư quy định chi tiết Nghị định số 01/2017/NĐ-CP ngày 06 tháng 01 năm 2017 của Chính phủ sửa đổi, bổ sung một số Nghị định quy định chi tiết thi hành Luật Đất đai và sửa đổi, bổ sung một số điều của các Thông tư hướng dẫn thi hành Luật Đất đai",
       "issueDateRaw": "28/02/2022",
       "issueDate": "2022-02-28",
-      "effectiveDateRaw": "",
-      "effectiveDate": "",
+      "effectiveDateRaw": "05/12/2017",
+      "effectiveDate": "2017-12-05",
       "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-313.htm",
       "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/313/15_08_2024_10_14_27_10-vbhn-btnmt_Signed.pdf",
       "docType": "Văn bản hợp nhất (VBHN)",
       "topic": "Chuyển mục đích & Đất lâm nghiệp",
       "id": "mae-148",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "active",
+      "pageCount": 72,
+      "hasFullText": true,
+      "replacesCodes": [
+        "09/2021/TT-BTNMT"
+      ]
     },
     {
       "code": "04/2022/NĐ-CP",
@@ -2093,7 +2584,9 @@
       "docType": "Nghị định",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-149",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "expired",
+      "pageCount": 57,
+      "hasFullText": false
     },
     {
       "code": "136/2021/NĐ-CP",
@@ -2107,7 +2600,9 @@
       "docType": "Nghị định",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-150",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 46,
+      "hasFullText": false
     },
     {
       "code": "20/2021/TT-BTNMT",
@@ -2121,7 +2616,9 @@
       "docType": "Thông tư",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-151",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 204,
+      "hasFullText": true
     },
     {
       "code": "07/2021/TT-BTNMT",
@@ -2135,7 +2632,9 @@
       "docType": "Thông tư",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-152",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "expired",
+      "pageCount": 17,
+      "hasFullText": true
     },
     {
       "code": "09/2021/TT-BTNMT",
@@ -2149,7 +2648,9 @@
       "docType": "Thông tư",
       "topic": "Chuyển mục đích & Đất lâm nghiệp",
       "id": "mae-153",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "expired",
+      "pageCount": 47,
+      "hasFullText": false
     },
     {
       "code": "06/2021/TT-BTNMT",
@@ -2163,7 +2664,9 @@
       "docType": "Thông tư",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-154",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 93,
+      "hasFullText": true
     },
     {
       "code": "04/2021/TT-BTNMT",
@@ -2177,7 +2680,9 @@
       "docType": "Thông tư",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-155",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 173,
+      "hasFullText": true
     },
     {
       "code": "02/2021/TT-BTNMT",
@@ -2191,7 +2696,9 @@
       "docType": "Thông tư",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-156",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 136,
+      "hasFullText": true
     },
     {
       "code": "148/2020/NĐ-CP",
@@ -2205,35 +2712,45 @@
       "docType": "Nghị định",
       "topic": "Chuyển mục đích & Đất lâm nghiệp",
       "id": "mae-157",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 53,
+      "hasFullText": false
     },
     {
       "code": "Văn bản hợp nhất số 06/VBHN",
       "title": "Quy định về xây dựng, quản lý, khai thác hệ thống thông tin đất đai",
       "issueDateRaw": "07/08/2020",
       "issueDate": "2020-08-07",
-      "effectiveDateRaw": "",
-      "effectiveDate": "",
+      "effectiveDateRaw": "13/08/2014",
+      "effectiveDate": "2014-08-13",
       "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-242.htm",
       "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/242/15_08_2024_10_12_18_06-vbhn-btnmt_Signed.pdf",
       "docType": "Văn bản hợp nhất (VBHN)",
       "topic": "Chuyển mục đích & Đất lâm nghiệp",
       "id": "mae-158",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "active",
+      "pageCount": 14,
+      "hasFullText": true,
+      "replacesCodes": [
+        "24/2019/TT",
+        "24/2019/TT-BTNMT"
+      ]
     },
     {
       "code": "03/VBHN",
       "title": "Về tiêu chí xác định loài và chế độ quản lý loài thuộc Danh mục loài nguy cấp, quý, hiếm được ưu tiên bảo vệ",
       "issueDateRaw": "11/05/2020",
       "issueDate": "2020-05-11",
-      "effectiveDateRaw": "",
-      "effectiveDate": "",
+      "effectiveDateRaw": "05/09/2019",
+      "effectiveDate": "2019-09-05",
       "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-235.htm",
       "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/235/15_08_2024_10_12_12_03-vbhn-btnmt_Signed.pdf",
       "docType": "Văn bản hợp nhất (VBHN)",
       "topic": "Đa dạng sinh học & Loài quý hiếm",
       "id": "mae-159",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "active",
+      "pageCount": 41,
+      "hasFullText": true
     },
     {
       "code": "02/2020/TT-BTNMT",
@@ -2247,7 +2764,9 @@
       "docType": "Thông tư",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-160",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 76,
+      "hasFullText": true
     },
     {
       "code": "18/2020/NĐ-CP",
@@ -2261,7 +2780,9 @@
       "docType": "Nghị định",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-161",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 21,
+      "hasFullText": false
     },
     {
       "code": "91/2019/NĐ-CP",
@@ -2275,7 +2796,9 @@
       "docType": "Nghị định",
       "topic": "Chuyển mục đích & Đất lâm nghiệp",
       "id": "mae-162",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 49,
+      "hasFullText": false
     },
     {
       "code": "14/2019/TT-BTNMT",
@@ -2289,7 +2812,9 @@
       "docType": "Thông tư",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-163",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 52,
+      "hasFullText": true
     },
     {
       "code": "14/2019/TT-BTNMT",
@@ -2303,7 +2828,9 @@
       "docType": "Thông tư",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-164",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 52,
+      "hasFullText": true
     },
     {
       "code": "13/2019/TT-BTNMT",
@@ -2317,7 +2844,12 @@
       "docType": "Thông tư",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-165",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 73,
+      "hasFullText": true,
+      "replacesCodes": [
+        "42/2014/TT-BTNMT"
+      ]
     },
     {
       "code": "12/2019/TT-BTNMT",
@@ -2331,7 +2863,9 @@
       "docType": "Thông tư",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-166",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 17,
+      "hasFullText": true
     },
     {
       "code": "11/2019/TT-BTNMT",
@@ -2345,7 +2879,9 @@
       "docType": "Thông tư",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-167",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 118,
+      "hasFullText": true
     },
     {
       "code": "64/2019/NĐ-CP",
@@ -2359,7 +2895,9 @@
       "docType": "Nghị định",
       "topic": "Đa dạng sinh học & Loài quý hiếm",
       "id": "mae-168",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 13,
+      "hasFullText": false
     },
     {
       "code": "10/2019/TT-BTNMT",
@@ -2373,7 +2911,9 @@
       "docType": "Thông tư",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-169",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 71,
+      "hasFullText": true
     },
     {
       "code": "09/2019/TT-BTNMT",
@@ -2387,7 +2927,9 @@
       "docType": "Thông tư",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-170",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 29,
+      "hasFullText": true
     },
     {
       "code": "08/2019-TT-BTNMT",
@@ -2401,7 +2943,9 @@
       "docType": "Thông tư",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-171",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 37,
+      "hasFullText": true
     },
     {
       "code": "07/2019/TT-BTNMT",
@@ -2415,7 +2959,9 @@
       "docType": "Thông tư",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-172",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 24,
+      "hasFullText": true
     },
     {
       "code": "06/2019/TT-BTNMT",
@@ -2429,7 +2975,9 @@
       "docType": "Thông tư",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-173",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 111,
+      "hasFullText": true
     },
     {
       "code": "05/2019/TT-BTNMT",
@@ -2443,7 +2991,9 @@
       "docType": "Thông tư",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-174",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 180,
+      "hasFullText": true
     },
     {
       "code": "82/2019/QH14",
@@ -2457,7 +3007,9 @@
       "docType": "Luật / Nghị quyết QH",
       "topic": "Chuyển mục đích & Đất lâm nghiệp",
       "id": "mae-175",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "hasFullText": false,
+      "pageCount": 0
     },
     {
       "code": "04/2019/TT-BTNMT",
@@ -2471,7 +3023,9 @@
       "docType": "Thông tư",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-176",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 148,
+      "hasFullText": true
     },
     {
       "code": "03/2019/TT-BTNMT",
@@ -2485,7 +3039,9 @@
       "docType": "Thông tư",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-177",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 3,
+      "hasFullText": true
     },
     {
       "code": "02/2019/TT-BTNMT",
@@ -2499,7 +3055,9 @@
       "docType": "Thông tư",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-178",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 193,
+      "hasFullText": false
     },
     {
       "code": "27/2019/NĐ-CP",
@@ -2513,7 +3071,9 @@
       "docType": "Nghị định",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-179",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 74,
+      "hasFullText": false
     },
     {
       "code": "149/QĐ-TTg",
@@ -2527,7 +3087,9 @@
       "docType": "Quyết định",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-180",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 7,
+      "hasFullText": false
     },
     {
       "code": "03/2019/NĐ-CP",
@@ -2541,7 +3103,9 @@
       "docType": "Nghị định",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-181",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 23,
+      "hasFullText": false
     },
     {
       "code": "27/2018/TT-BTNMT",
@@ -2555,7 +3119,9 @@
       "docType": "Thông tư",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-182",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 116,
+      "hasFullText": false
     },
     {
       "code": "25/2018/TT-BTNMT",
@@ -2569,7 +3135,9 @@
       "docType": "Thông tư",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-183",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 129,
+      "hasFullText": false
     },
     {
       "code": "27/2018/TT-BTNMT",
@@ -2583,7 +3151,9 @@
       "docType": "Thông tư",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-184",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 116,
+      "hasFullText": false
     },
     {
       "code": "27/2018/TT-BTNMT",
@@ -2597,7 +3167,9 @@
       "docType": "Thông tư",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-185",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 116,
+      "hasFullText": false
     },
     {
       "code": "22/2018/TT-BTNMT",
@@ -2611,7 +3183,9 @@
       "docType": "Thông tư",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-186",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 58,
+      "hasFullText": false
     },
     {
       "code": "24/2018/TT-BTNMT",
@@ -2625,7 +3199,9 @@
       "docType": "Thông tư",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-187",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 65,
+      "hasFullText": false
     },
     {
       "code": "17/2018/TT-BTNMT",
@@ -2639,7 +3215,9 @@
       "docType": "Thông tư",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-188",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "expired",
+      "pageCount": 16,
+      "hasFullText": false
     },
     {
       "code": "13/2018/TT-BTNMT",
@@ -2653,7 +3231,9 @@
       "docType": "Thông tư",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-189",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 10,
+      "hasFullText": false
     },
     {
       "code": "12/2018/TT-BTNMT",
@@ -2667,7 +3247,9 @@
       "docType": "Thông tư",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-190",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 95,
+      "hasFullText": false
     },
     {
       "code": "11/2018/TT-BTNMT",
@@ -2681,7 +3263,9 @@
       "docType": "Thông tư",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-191",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 85,
+      "hasFullText": false
     },
     {
       "code": "10/2018/TT-BTNMT",
@@ -2695,7 +3279,9 @@
       "docType": "Thông tư",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-192",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 140,
+      "hasFullText": false
     },
     {
       "code": "07/2018/TT-BTNMT",
@@ -2709,7 +3295,9 @@
       "docType": "Thông tư",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-193",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 74,
+      "hasFullText": false
     },
     {
       "code": "06/2018/TT-BTNMT",
@@ -2723,7 +3311,9 @@
       "docType": "Thông tư",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-194",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 94,
+      "hasFullText": false
     },
     {
       "code": "05/2018/TT-BTNMT",
@@ -2737,7 +3327,9 @@
       "docType": "Thông tư",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-195",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 88,
+      "hasFullText": false
     },
     {
       "code": "04/2018/TT-BTNMT",
@@ -2751,7 +3343,9 @@
       "docType": "Thông tư",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-196",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 100,
+      "hasFullText": false
     },
     {
       "code": "02/2018/QĐ-TTG",
@@ -2765,7 +3359,9 @@
       "docType": "Quyết định",
       "topic": "Chuyển mục đích & Đất lâm nghiệp",
       "id": "mae-197",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 8,
+      "hasFullText": false
     },
     {
       "code": "68/2017/TT-BTNMT",
@@ -2779,7 +3375,9 @@
       "docType": "Thông tư",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-198",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 91,
+      "hasFullText": true
     },
     {
       "code": "68/2017/TT-BTNMT",
@@ -2793,7 +3391,9 @@
       "docType": "Thông tư",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-199",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 91,
+      "hasFullText": true
     },
     {
       "code": "62/2017/TT-BTNMT",
@@ -2807,7 +3407,9 @@
       "docType": "Thông tư",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-200",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 67,
+      "hasFullText": false
     },
     {
       "code": "56/2017/TT-BTNMT",
@@ -2821,7 +3423,9 @@
       "docType": "Thông tư",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-201",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 24,
+      "hasFullText": true
     },
     {
       "code": "53/2017/TT-BTNMT",
@@ -2835,7 +3439,9 @@
       "docType": "Thông tư",
       "topic": "Chuyển mục đích & Đất lâm nghiệp",
       "id": "mae-202",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 2,
+      "hasFullText": true
     },
     {
       "code": "33/2017/TT-BTNMT",
@@ -2849,7 +3455,9 @@
       "docType": "Thông tư",
       "topic": "Chuyển mục đích & Đất lâm nghiệp",
       "id": "mae-203",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 62,
+      "hasFullText": true
     },
     {
       "code": "84/2017/NĐ-CP",
@@ -2863,7 +3471,9 @@
       "docType": "Nghị định",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-204",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 20,
+      "hasFullText": false
     },
     {
       "code": "01/2017/NĐ-CP",
@@ -2877,7 +3487,9 @@
       "docType": "Nghị định",
       "topic": "Chuyển mục đích & Đất lâm nghiệp",
       "id": "mae-205",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 51,
+      "hasFullText": false
     },
     {
       "code": "112/2015/QH13",
@@ -2891,7 +3503,9 @@
       "docType": "Luật / Nghị quyết QH",
       "topic": "Chuyển mục đích & Đất lâm nghiệp",
       "id": "mae-206",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 5,
+      "hasFullText": false
     },
     {
       "code": "24/2014/TT-BTNMT",
@@ -2905,7 +3519,9 @@
       "docType": "Thông tư",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-207",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 89,
+      "hasFullText": false
     },
     {
       "code": "25/2014/TT-BTNMT",
@@ -2919,21 +3535,27 @@
       "docType": "Thông tư",
       "topic": "Kiểm kê rừng & Bản đồ GIS",
       "id": "mae-208",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "unknown",
+      "pageCount": 90,
+      "hasFullText": false
     },
     {
       "code": "45/2013/QH13",
       "title": "Luật Đất đai",
       "issueDateRaw": "29/11/2013",
       "issueDate": "2013-11-29",
-      "effectiveDateRaw": "",
-      "effectiveDate": "",
+      "effectiveDateRaw": "01/07/2014",
+      "effectiveDate": "2014-07-01",
       "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-81.htm",
       "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/81/15_08_2024_10_09_54_VanBanGoc_45.2013.QH13.pdf",
       "docType": "Luật / Nghị quyết QH",
       "topic": "Chuyển mục đích & Đất lâm nghiệp",
       "id": "mae-209",
-      "effectiveStatus": "unknown"
+      "effectiveStatus": "active",
+      "pageCount": 118,
+      "hasFullText": true
     }
-  ]
+  ],
+  "fullTextCount": 149,
+  "expiredCount": 12
 }

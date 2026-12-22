@@ -17,17 +17,21 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Install pypdf for MAE PDF full-text analysis
+        run: pip install pypdf
       - name: Fetch latest forestry news & policies from 5 sources
         run: python scripts/fetch_forestry_news.py
       - name: Fetch latest forestry & land legal documents from mae.gov.vn
         run: python scripts/fetch_mae_legal_docs.py
-      - name: Commit & push updated auto-news.json and mae-legal-docs.json
+      - name: Download & extract full-text + effective dates from mae.gov.vn PDFs
+        run: python -u scripts/download_and_parse_mae.py
+      - name: Commit & push updated auto-news.json and mae legal data
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add public/auto-news.json public/mae-legal-docs.json
+          git add public/auto-news.json public/mae-legal-docs.json public/mae-fulltext-kb.json
           if ! git diff --cached --quiet; then
-            git commit -m "Tu dong cap nhat tin tuc & van ban phap luat tu mae.gov.vn"
+            git commit -m "Tu dong cap nhat tin tuc & toan van van ban phap luat tu mae.gov.vn"
             git push
           else
             echo "No new articles or legal docs to update."
