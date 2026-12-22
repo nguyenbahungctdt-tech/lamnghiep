@@ -1,1 +1,72 @@
 @import "tailwindcss";
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+/* Gemini-inspired shimmer & micro-animations for Legal Lookup */
+@keyframes geminiShimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+@keyframes geminiFadeUp {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes geminiSparklePulse {
+  0%, 100% {
+    transform: scale(1) rotate(0deg);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.08) rotate(12deg);
+    opacity: 0.85;
+  }
+}
+
+.gemini-shimmer {
+  background: linear-gradient(90deg, #eef3f1 25%, #e1ece8 50%, #eef3f1 75%);
+  background-size: 200% 100%;
+  animation: geminiShimmer 1.5s ease-in-out infinite;
+}
+
+.gemini-fade-up {
+  animation: geminiFadeUp 0.24s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.gemini-sparkle-spin {
+  animation: geminiSparklePulse 1.6s ease-in-out infinite;
+}
+
+/* Subtle refined scrollbars inside workspace drawers */
+.legal-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.legal-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.legal-scroll::-webkit-scrollbar-thumb {
+  background: rgba(15, 23, 42, 0.14);
+  border-radius: 9999px;
+}
+
+.legal-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(15, 23, 42, 0.26);
+}

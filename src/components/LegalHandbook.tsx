@@ -5,13 +5,12 @@ import {
   X,
   Download,
   Printer,
-  ChevronRight,
   FileText,
   Copy,
+  Check,
   Loader2,
   Send,
   Key,
-  Trash2,
   Upload,
   CheckSquare,
   Square,
@@ -19,13 +18,33 @@ import {
   FileDown,
   PanelLeftClose,
   PanelLeftOpen,
+  PanelRightClose,
+  PanelRightOpen,
   Volume2,
   VolumeX,
   FileSignature,
   BarChart3,
-  RefreshCw
+  RefreshCw,
+  ChevronDown,
+  ChevronUp,
+  RotateCcw,
+  Plus,
+  BookOpen,
+  ShieldCheck,
+  ArrowUpRight,
+  Compass,
+  Scale,
+  Trees,
+  Calculator,
+  Sparkles,
+  CheckCircle2
 } from 'lucide-react';
-import { NavLegalIcon, LegalSealIcon } from './ForestryIcons';
+import {
+  GeminiMarkdown,
+  cleanVietnamesePdfText,
+  markdownToExportHtml,
+  type MarkdownCitationMeta
+} from './GeminiMarkdown';
 
 interface MaeLegalDoc {
   id: string;
@@ -71,6 +90,7 @@ interface ChatCitation {
   excerpt?: string;
   keyPoints?: string[];
   actionSteps?: string[];
+  score?: number;
 }
 
 interface ChatMessage {
@@ -80,6 +100,9 @@ interface ChatMessage {
   mode?: 'gemini' | 'local';
   citations?: ChatCitation[];
   followUps?: string[];
+  queryTokens?: string[];
+  searchedCount?: number;
+  isStreaming?: boolean;
   timestamp: string;
 }
 
@@ -92,12 +115,57 @@ interface StudioNote {
 
 type StudioTab = 'detail' | 'studio';
 
-const STARTER_PROMPTS = [
-  'Các văn bản mới nhất năm 2026 về kiểm kê rừng, diễn biến rừng và bản đồ GIS?',
-  'Tra cứu thông tư về quản lý lâm sản, gỗ hợp pháp và truy xuất nguồn gốc?',
-  'Văn bản nào quy định về loài nguy cấp, quý, hiếm và đa dạng sinh học?',
-  'Quy định về định mức kinh tế - kỹ thuật lâm sinh và giống cây trồng lâm nghiệp?'
+const STARTER_CARDS = [
+  {
+    category: 'Kiểm kê & GIS',
+    icon: Compass,
+    prompt: 'Các văn bản mới nhất năm 2026 về kiểm kê rừng, diễn biến rừng và bản đồ GIS?'
+  },
+  {
+    category: 'Lâm sản & Gỗ hợp pháp',
+    icon: Scale,
+    prompt: 'Tra cứu thông tư về quản lý lâm sản, gỗ hợp pháp và truy xuất nguồn gốc?'
+  },
+  {
+    category: 'Bảo tồn & Sách Đỏ',
+    icon: Trees,
+    prompt: 'Văn bản nào quy định về loài nguy cấp, quý, hiếm và đa dạng sinh học?'
+  },
+  {
+    category: 'Định mức KT-KT',
+    icon: Calculator,
+    prompt: 'Quy định về định mức kinh tế - kỹ thuật lâm sinh và giống cây trồng lâm nghiệp?'
+  }
 ];
+
+function GeminiForestSparkle({
+  className = 'w-5 h-5',
+  animated = false
+}: {
+  className?: string;
+  animated?: boolean;
+}) {
+  return (
+    <svg
+      viewBox="0 0 28 28"
+      fill="none"
+      className={`${className} ${animated ? 'gemini-sparkle-spin' : ''}`}
+      aria-hidden="true"
+    >
+      <defs>
+        <linearGradient id="geminiForestGrad" x1="2" y1="2" x2="26" y2="26" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#0d3b2e" />
+          <stop offset="52%" stopColor="#1e8e68" />
+          <stop offset="100%" stopColor="#34d399" />
+        </linearGradient>
+      </defs>
+      <path
+        d="M14 2C14.65 8.85 19.15 13.35 26 14C19.15 14.65 14.65 19.15 14 26C13.35 19.15 8.85 14.65 2 14C8.85 13.35 13.35 8.85 14 2Z"
+        fill="url(#geminiForestGrad)"
+      />
+    </svg>
+  );
+}
 
 function normalizeVi(str: string): string {
   return str
@@ -127,11 +195,21 @@ function buildNgrams(tokens: string[], n: number): string[] {
   return out;
 }
 
+function getEffectiveLabel(doc: MaeLegalDoc): string {
+  if (doc.isCustom) return 'Tài liệu riêng';
+  const todayIso = new Date().toISOString().slice(0, 10);
+  if (doc.effectiveDate) {
+    if (doc.effectiveDate > todayIso) return `Chưa HL (${doc.effectiveDateRaw || doc.effectiveDate})`;
+    return `Hiệu lực ${doc.effectiveDateRaw || doc.effectiveDate}`;
+  }
+  return 'Xem trong file PDF';
+}
+
 function getEffectiveBadge(doc: MaeLegalDoc) {
   if (doc.isCustom) {
     return (
-      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900">
-        File riêng
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-semibold bg-amber-50 text-amber-800 border border-amber-200/80">
+        Tài liệu riêng
       </span>
     );
   }
@@ -139,21 +217,39 @@ function getEffectiveBadge(doc: MaeLegalDoc) {
   if (doc.effectiveDate) {
     if (doc.effectiveDate > todayIso) {
       return (
-        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900">
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-semibold bg-amber-50 text-amber-800 border border-amber-200/80">
           Chưa HL ({doc.effectiveDateRaw || doc.effectiveDate})
         </span>
       );
     }
     return (
-      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-[#0d3b2e]">
-        Có hiệu lực
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-semibold bg-emerald-50 text-[#0d5940] border border-emerald-200/90">
+        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+        Còn hiệu lực
       </span>
     );
   }
   return (
-    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700">
+    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-medium bg-slate-100 text-slate-600 border border-slate-200/80">
       Xem ngày HL trong file
     </span>
+  );
+}
+
+/** Highlights matched Vietnamese keywords inside the full-text PDF viewer */
+function renderHighlightedText(text: string, terms: string[]): React.ReactNode {
+  const validTerms = terms.filter((t) => t.trim().length >= 2).slice(0, 8);
+  if (!validTerms.length) return text;
+  const pattern = new RegExp(`(${validTerms.map(escapeRegExp).join('|')})`, 'gi');
+  const segments = text.split(pattern);
+  return segments.map((seg, i) =>
+    i % 2 === 1 ? (
+      <mark key={i} className="bg-amber-200/80 text-slate-950 rounded px-0.5 font-medium">
+        {seg}
+      </mark>
+    ) : (
+      <React.Fragment key={i}>{seg}</React.Fragment>
+    )
   );
 }
 
@@ -163,14 +259,24 @@ export default function LegalHandbook({
   onTriggerToast?: (msg: string) => void;
 }) {
   const [showSourcesPanel, setShowSourcesPanel] = useState(true);
+  const [showRightPanel, setShowRightPanel] = useState(true);
   const [studioTab, setStudioTab] = useState<StudioTab>('detail');
 
-  // Dữ liệu TỰ ĐỘNG duy nhất từ https://mae.gov.vn/van-ban-phap-luat.htm (đã tải PDF đọc toàn văn & lọc hiệu lực)
+  // Dữ liệu tự động từ https://mae.gov.vn/van-ban-phap-luat.htm
   const [maeMeta, setMaeMeta] = useState<Omit<MaePayload, 'documents'> | null>(null);
   const [maeDocs, setMaeDocs] = useState<MaeLegalDoc[]>([]);
   const [fullTextMap, setFullTextMap] = useState<Record<string, { page: number; text: string }[]>>({});
-  const [statusCounts, setStatusCounts] = useState({ active: 0, expired: 0, upcoming: 0, unknown: 0, withFullText: 0 });
+  const [statusCounts, setStatusCounts] = useState({
+    active: 0,
+    expired: 0,
+    upcoming: 0,
+    unknown: 0,
+    withFullText: 0
+  });
   const [activePageIdx, setActivePageIdx] = useState(0);
+  const [citedPageNotice, setCitedPageNotice] = useState<number | null>(null);
+  const [highlightTerms, setHighlightTerms] = useState<string[]>([]);
+  const [docPageSearch, setDocPageSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -194,10 +300,14 @@ export default function LegalHandbook({
   const [checkedIds, setCheckedIds] = useState<Set<string>>(new Set());
   const [activeDoc, setActiveDoc] = useState<MaeLegalDoc | null>(null);
 
-  // Hỏi đáp NotebookLM
+  // Hỏi đáp kiểu Gemini
   const [aiInput, setAiInput] = useState('');
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [isAnswering, setIsAnswering] = useState(false);
+  const [thinkingStage, setThinkingStage] = useState('');
+  const [expandedTraces, setExpandedTraces] = useState<Record<string, boolean>>({});
+  const [copiedMsgId, setCopiedMsgId] = useState<string | null>(null);
+  const [speakingMsgId, setSpeakingMsgId] = useState<string | null>(null);
   const [geminiKey, setGeminiKey] = useState<string>(() => {
     try {
       return localStorage.getItem('bvr_gemini_api_key') || '';
@@ -207,8 +317,8 @@ export default function LegalHandbook({
   });
   const [showKeyModal, setShowKeyModal] = useState(false);
   const [tempKey, setTempKey] = useState(geminiKey);
-  const [isSpeaking, setIsSpeaking] = useState(false);
-  const chatEndRef = useRef<HTMLDivElement>(null);
+  const chatScrollRef = useRef<HTMLDivElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   // Studio Notes
   const [studioNotes, setStudioNotes] = useState<StudioNote[]>(() => {
@@ -247,7 +357,7 @@ export default function LegalHandbook({
         let upcomingC = 0;
         let unknownC = 0;
 
-        // Loại bỏ văn bản hết hiệu lực & không áp dụng văn bản chưa có hiệu lực
+        // Loại bỏ văn bản hết hiệu lực & tạm giữ văn bản chưa có hiệu lực
         const usableDocs: MaeLegalDoc[] = [];
         for (const d of data.documents) {
           const isExp = d.effectiveStatus === 'expired' || (d.expireDate && todayIso >= d.expireDate);
@@ -284,13 +394,21 @@ export default function LegalHandbook({
           totalRelevant: data.totalRelevant
         });
         setFullTextMap(ftMap);
-        setStatusCounts({ active: activeC, expired: expiredC, upcoming: upcomingC, unknown: unknownC, withFullText: withFT });
+        setStatusCounts({
+          active: activeC,
+          expired: expiredC,
+          upcoming: upcomingC,
+          unknown: unknownC,
+          withFullText: withFT
+        });
         setMaeDocs(usableDocs);
         setCheckedIds(new Set([...customDocs.map((d) => d.id), ...usableDocs.map((d) => d.id)]));
         setActiveDoc((prev) => prev || usableDocs[0] || null);
         setLoading(false);
         if (isManualRefresh) {
-          onTriggerToast?.(`Đã đồng bộ ${usableDocs.length} văn bản đang áp dụng (loại ${expiredC} hết HL, giữ ${upcomingC} chưa HL).`);
+          onTriggerToast?.(
+            `Đã đồng bộ ${usableDocs.length} văn bản đang áp dụng (loại ${expiredC} hết HL, giữ ${upcomingC} chưa HL).`
+          );
         }
       })
       .catch((err) => {
@@ -304,8 +422,10 @@ export default function LegalHandbook({
   }, []);
 
   useEffect(() => {
-    chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages, isAnswering]);
+    const el = chatScrollRef.current;
+    if (!el || messages.length === 0) return;
+    el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
+  }, [messages.length, isAnswering]);
 
   useEffect(() => {
     try {
@@ -331,6 +451,14 @@ export default function LegalHandbook({
     };
   }, []);
 
+  // Auto-resize prompt textarea
+  useEffect(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${Math.min(el.scrollHeight, 148)}px`;
+  }, [aiInput]);
+
   const allDocs = useMemo(() => [...customDocs, ...maeDocs], [customDocs, maeDocs]);
 
   const topics = useMemo(
@@ -352,7 +480,6 @@ export default function LegalHandbook({
       if (!q) return true;
       const metaBlob = `${d.code} ${d.title} ${d.topic} ${d.docType} ${d.customContent || ''}`;
       if (metaBlob.toLowerCase().includes(qRaw) || normalizeVi(metaBlob).includes(q)) return true;
-      // Tìm cả bên trong toàn văn các trang PDF đã tải vào bộ nhớ
       const chunks = fullTextMap[d.id];
       if (chunks && q.length >= 3) {
         return chunks.some((ch) => ch.text.toLowerCase().includes(qRaw) || normalizeVi(ch.text).includes(q));
@@ -368,6 +495,40 @@ export default function LegalHandbook({
     });
     return Object.entries(map).sort((a, b) => b[1] - a[1]);
   }, [maeDocs]);
+
+  // Helper to open a specific document & optionally jump directly to a cited PDF page
+  const openDocumentInspector = (doc: MaeLegalDoc, targetPage?: number, terms?: string[]) => {
+    setActiveDoc(doc);
+    setStudioTab('detail');
+    setShowRightPanel(true);
+    setDocPageSearch('');
+    const chunks = fullTextMap[doc.id] || [];
+    if (typeof targetPage === 'number' && chunks.length > 0) {
+      const foundIdx = chunks.findIndex((c) => c.page === targetPage);
+      setActivePageIdx(foundIdx >= 0 ? foundIdx : 0);
+      setCitedPageNotice(targetPage);
+    } else {
+      setActivePageIdx(0);
+      setCitedPageNotice(null);
+    }
+    if (terms) {
+      setHighlightTerms(terms);
+    }
+  };
+
+  // In-document page matches for the active PDF
+  const activeDocChunks = activeDoc ? fullTextMap[activeDoc.id] || [] : [];
+  const activeDocMatchingPages = useMemo(() => {
+    const q = normalizeVi(docPageSearch);
+    if (!q || q.length < 2 || activeDocChunks.length === 0) return [];
+    const matches: number[] = [];
+    activeDocChunks.forEach((ch, idx) => {
+      if (normalizeVi(cleanVietnamesePdfText(ch.text, ch.page)).includes(q)) {
+        matches.push(idx);
+      }
+    });
+    return matches;
+  }, [activeDocChunks, docPageSearch]);
 
   const toggleCheck = (id: string) => {
     setCheckedIds((prev) => {
@@ -390,7 +551,9 @@ export default function LegalHandbook({
       };
       reader.readAsText(file, 'utf-8');
     } else {
-      setNewBody(`[File đính kèm từ máy: ${file.name} (${Math.round(file.size / 1024)} KB)]\nDán thêm nội dung điều khoản cần hỏi để AI phân tích sâu hơn.`);
+      setNewBody(
+        `[File đính kèm từ máy: ${file.name} (${Math.round(file.size / 1024)} KB)]\nDán thêm nội dung điều khoản cần hỏi để hệ thống phân tích sâu hơn.`
+      );
     }
     e.target.value = '';
   };
@@ -417,16 +580,17 @@ export default function LegalHandbook({
     };
     setCustomDocs((prev) => [doc, ...prev]);
     setCheckedIds((prev) => new Set(prev).add(doc.id));
-    setActiveDoc(doc);
-    setStudioTab('detail');
+    openDocumentInspector(doc);
     setNewTitle('');
     setNewBody('');
     setShowAddModal(false);
-    onTriggerToast?.(`Đã thêm "${doc.title}" vào nguồn NotebookLM.`);
+    onTriggerToast?.(`Đã thêm "${doc.title}" vào kho nguồn tra cứu.`);
   };
 
-  // Truy xuất chính xác cao (IDF + khớp cụm từ bigram/trigram + ranh giới từ + ưu tiên dấu tiếng Việt)
-  const retrieveBestDocs = (question: string): { citations: ChatCitation[]; followUps: string[] } => {
+  // Truy xuất chính xác cao (IDF + khớp cụm từ bigram/trigram + ranh giới từ + làm sạch toàn văn PDF)
+  const retrieveBestDocs = (
+    question: string
+  ): { citations: ChatCitation[]; followUps: string[]; rawTerms: string[] } => {
     const qLower = question.toLowerCase().replace(/\s+/g, ' ').trim();
     const normQ = normalizeVi(question);
     const stop = new Set([
@@ -435,10 +599,14 @@ export default function LegalHandbook({
       'hay', 'hoac', 've', 'can', 'lam', 'van', 'ban', 'quy', 'dinh', 'moi', 'nhat', 'nam',
       'cai', 'nay', 'kia', 'mot', 'nha', 'chi', 'ti', 'tiet', 'cu', 'hoi', 'xem', 'tim', 'tra', 'cuu'
     ]);
-    const rawWords = qLower
-      .replace(/[?,.;:!()[\]"]/g, ' ')
-      .split(/\s+/)
-      .filter((w) => w.length >= 2 && !stop.has(normalizeVi(w)));
+    const rawWords = Array.from(
+      new Set(
+        qLower
+          .replace(/[?,.;:!()[\]"]/g, ' ')
+          .split(/\s+/)
+          .filter((w) => w.length >= 2 && !stop.has(normalizeVi(w)))
+      )
+    );
     const tokens = Array.from(new Set(normQ.split(' ').filter((w) => w.length >= 2 && !stop.has(w))));
     const normBigrams = buildNgrams(normQ.split(' ').filter((w) => w.length >= 2), 2);
     const normTrigrams = buildNgrams(normQ.split(' ').filter((w) => w.length >= 2), 3);
@@ -492,11 +660,9 @@ export default function LegalHandbook({
           if (hasExactWord(normTopic, t)) score += 2.5 * w;
           if (normBody && hasExactWord(normBody, t)) score += 3.5 * w;
         }
-        // Thưởng khớp chính xác dấu tiếng Việt trong tiêu đề
         for (const rw of rawWords) {
           if (titleLower.includes(rw)) score += 2.5;
         }
-        // Thưởng cụm từ bigram / trigram trong tiêu đề
         for (const bg of normBigrams) {
           if (normTitle.includes(bg)) score += 9;
         }
@@ -504,7 +670,6 @@ export default function LegalHandbook({
           if (normTitle.includes(tg)) score += 14;
         }
 
-        // Quét toàn văn các trang PDF đã tải vào bộ nhớ (fullTextMap)
         const pdfChunks = fullTextMap[doc.id] || [];
         const extractedKeyPoints: string[] = [];
         const extractedActionSteps: string[] = [];
@@ -514,8 +679,9 @@ export default function LegalHandbook({
           const scoredClauses: { text: string; page: number; score: number; isAction: boolean }[] = [];
 
           for (const ch of pdfChunks) {
-            const rawChLower = ch.text.toLowerCase();
-            const normCh = normalizeVi(ch.text);
+            const cleanedText = cleanVietnamesePdfText(ch.text, ch.page);
+            const rawChLower = cleanedText.toLowerCase();
+            const normCh = normalizeVi(cleanedText);
             let chScore = 0;
             if (normQ.length >= 6 && normCh.includes(normQ)) chScore += 28;
             let chHits = 0;
@@ -538,16 +704,15 @@ export default function LegalHandbook({
             if (chScore > bestChunkScore) {
               bestChunkScore = chScore;
               bestPage = ch.page;
-              bestExcerpt = ch.text;
+              bestExcerpt = cleanedText;
             }
 
-            // Tách câu / điều khoản cụ thể để trích xuất hướng dẫn chi tiết
             if (chHits >= 1) {
-              const parts = ch.text
+              const parts = cleanedText
                 .replace(/\s+/g, ' ')
                 .split(/(?<=[.;:])\s+(?=[A-ZĐ0-9a-z]\)|[0-9]+\.|Điều\s+\d+|Khoản\s+\d+|[A-ZĐ])/)
                 .map((s) => s.trim())
-                .filter((s) => s.length >= 35 && s.length <= 360);
+                .filter((s) => s.length >= 38 && s.length <= 360);
               for (const p of parts) {
                 const pl = p.toLowerCase();
                 const np = normalizeVi(p);
@@ -569,7 +734,11 @@ export default function LegalHandbook({
                 const isAct = actionRegex.test(p);
                 if (isAct) ps += 3;
                 if (/\d/.test(p)) ps += 1.2;
-                if (/^(căn cứ|số:|hà nội|cộng hòa|độc lập|nơi nhận|kt\. bộ trưởng|thứ trưởng|bộ trưởng)/i.test(p)) {
+                if (
+                  /^(căn cứ|số:|hà nội|cộng hòa|độc lập|nơi nhận|kt\. bộ trưởng|thứ trưởng|bộ trưởng|phụ lục|mẫu số)/i.test(
+                    p
+                  )
+                ) {
                   ps -= 10;
                 }
                 if (ps >= 4.5) {
@@ -585,7 +754,7 @@ export default function LegalHandbook({
             const key = sc.text.slice(0, 55).toLowerCase();
             if (seenClause.has(key)) continue;
             seenClause.add(key);
-            const labeled = `(Tr.${sc.page}) ${sc.text}`;
+            const labeled = `**Tr.${sc.page}:** ${sc.text}`;
             if (sc.isAction && extractedActionSteps.length < 5) {
               extractedActionSteps.push(labeled);
             } else if (extractedKeyPoints.length < 4) {
@@ -599,7 +768,6 @@ export default function LegalHandbook({
           }
         }
 
-        // Thưởng văn bản có tiêu đề khớp nhiều từ khóa và ban hành mới hơn
         if (tokens.length >= 2 && titleHits >= 2) score += titleHits * 2.5;
         if (score > 0 && doc.issueDate >= '2026-01-01') score += 2.5;
         else if (score > 0 && doc.issueDate >= '2025-01-01') score += 1.2;
@@ -619,22 +787,34 @@ export default function LegalHandbook({
       page: s.bestPage,
       excerpt: s.bestExcerpt,
       keyPoints: s.extractedKeyPoints,
-      actionSteps: s.extractedActionSteps
+      actionSteps: s.extractedActionSteps,
+      score: Math.round(s.score)
     }));
+
     const topTopic = citations[0]?.doc.topic || 'lâm nghiệp';
     const followUps = [
       citations[0]
         ? `Tóm tắt điểm chính và lưu ý khi áp dụng văn bản ${citations[0].doc.code}?`
         : 'Các văn bản mới nhất năm 2026 của Bộ NN&MT?',
-      `Liệt kê thêm các thông tư khác thuộc chuyên mục "${topTopic}"?`,
+      `Liệt kê các văn bản hiệu lực thuộc chuyên mục "${topTopic}"?`,
       'So sánh những văn bản mới ban hành trong năm 2025–2026 về chủ đề này?'
     ];
-    return { citations, followUps };
+    return { citations, followUps, rawTerms: rawWords };
   };
 
+  // Tổng hợp câu trả lời chuẩn Markdown phong cách Gemini khi không dùng API Key
   const buildLocalAccurateAnswer = (question: string, citations: ChatCitation[]): string => {
     if (citations.length === 0) {
-      return `Chưa tìm thấy điều khoản khớp trực tiếp trong ${checkedIds.size} nguồn Bộ NN&MT đang chọn cho câu hỏi: "${question}".\n\nHướng dẫn xử lý nhanh:\n1. Bấm "Chọn hết" ở cột Nguồn bên trái để bật toàn bộ văn bản còn hiệu lực.\n2. Nhập ngắn gọn theo từ khóa nghiệp vụ (VD: "quy trình giao rừng", "định mức tuần tra", "truy xuất gỗ", "kiểm kê rừng", "hệ số K") hoặc số hiệu văn bản.\n3. Gắn Gemini API Key để AI tổng hợp, giải thích tình huống sâu hơn từ toàn văn PDF.`;
+      return [
+        `Chưa tìm thấy điều khoản khớp trực tiếp trong **${checkedIds.size} nguồn đang chọn** cho truy vấn *"${question}"*.`,
+        '',
+        '### Gợi ý mở rộng tra cứu',
+        '1. Nhấn **Chọn hết** ở cột **Kho nguồn** bên trái để bật toàn bộ văn bản còn hiệu lực của Bộ NN&MT.',
+        '2. Thử từ khóa nghiệp vụ ngắn gọn hơn (ví dụ: `kiểm kê rừng`, `truy xuất gỗ`, `định mức tuần tra`, `loài nguy cấp`, hoặc số hiệu như `63/2026`).',
+        '3. Kết nối **Gemini AI** ở góc trên để AI tổng hợp, phân tích sâu tình huống pháp lý từ toàn văn PDF.',
+        '',
+        '> [!TIP] Bạn cũng có thể tải thêm văn bản riêng từ máy tính (`.TXT`, `.MD`, `.CSV`...) để tra cứu song song cùng kho Bộ NN&MT.'
+      ].join('\n');
     }
 
     const top = citations[0];
@@ -643,110 +823,195 @@ export default function LegalHandbook({
 
     citations.slice(0, 4).forEach((c) => {
       if (c.keyPoints && c.keyPoints.length > 0) {
-        c.keyPoints.slice(0, 2).forEach((kp) => directPoints.push(`• [${c.index}] ${c.doc.code} ${kp}`));
+        c.keyPoints.slice(0, 2).forEach((kp) => {
+          const pMatch = kp.match(/Tr\.(\d+)/);
+          const citeTag = pMatch ? `[${c.index}#p${pMatch[1]}]` : `[${c.index}]`;
+          directPoints.push(`- **${c.doc.code}** (${kp}) ${citeTag}`);
+        });
       } else if (c.excerpt) {
-        directPoints.push(
-          `• [${c.index}] ${c.doc.code} (Tr.${c.page || 1}): ${c.excerpt.replace(/\s+/g, ' ').slice(0, 260)}...`
-        );
+        const snippet = c.excerpt.replace(/\s+/g, ' ').slice(0, 250).trim();
+        const pTag = c.page ? `[${c.index}#p${c.page}]` : `[${c.index}]`;
+        directPoints.push(`- **${c.doc.code}** (**Tr.${c.page || 1}:** ${snippet}...) ${pTag}`);
       } else if (c.doc.isCustom && c.doc.customContent) {
-        directPoints.push(`• [${c.index}] ${c.doc.title}: ${c.doc.customContent.slice(0, 260)}...`);
+        directPoints.push(
+          `- **${c.doc.title}**: ${c.doc.customContent.replace(/\s+/g, ' ').slice(0, 240).trim()}... [${c.index}]`
+        );
+      } else {
+        directPoints.push(`- **${c.doc.code}**: ${c.doc.title} [${c.index}]`);
       }
 
       if (c.actionSteps && c.actionSteps.length > 0) {
-        c.actionSteps.slice(0, 2).forEach((st) => stepItems.push(`${st} [${c.index}]`));
+        c.actionSteps.slice(0, 2).forEach((st) => {
+          const pMatch = st.match(/Tr\.(\d+)/);
+          const citeTag = pMatch ? `[${c.index}#p${pMatch[1]}]` : `[${c.index}]`;
+          stepItems.push(`${st} — *theo ${c.doc.code}* ${citeTag}`);
+        });
       }
     });
 
-    const lines: string[] = [];
-    lines.push(`I. TRẢ LỜI TRỰC TIẾP & NỘI DUNG QUY ĐỊNH CỤ THỂ`);
-    lines.push(
-      `Với câu hỏi "${question}", quy định hiện hành tập trung trực tiếp tại ${top.doc.code} (${top.doc.docType} về ${top.doc.topic})${
-        citations.length > 1 ? ` và ${citations.length - 1} văn bản liên quan dưới đây` : ''
-      }:`
-    );
-    if (directPoints.length > 0) {
-      lines.push(directPoints.join('\n'));
-    } else {
-      lines.push(`• [${top.index}] ${top.doc.code}: ${top.doc.title} (bấm tải PDF để xem đầy đủ các bảng biểu/phụ lục).`);
-    }
-
-    lines.push(`\nII. HƯỚNG DẪN THỰC HIỆN CHI TIẾT (CẦN LÀM GÌ)`);
-    if (stepItems.length > 0) {
-      stepItems.slice(0, 6).forEach((st, idx) => {
-        lines.push(`${idx + 1}. ${st}`);
-      });
-    } else {
-      lines.push(
-        `1. Xác định đúng đối tượng, phạm vi và loại hình nghiệp vụ thuộc ${top.doc.topic} theo ${top.doc.code} [${top.index}].`
-      );
-      lines.push(
-        `2. Mở toàn văn văn bản gốc (cột bên phải) để kiểm tra Phụ lục, biểu mẫu, định mức hoặc trình tự hồ sơ kèm theo.`
-      );
-      lines.push(
-        `3. Áp dụng đồng bộ các quy định kỹ thuật/đơn giá địa phương khi lập hồ sơ trình cấp có thẩm quyền phê duyệt.`
-      );
-    }
-
-    lines.push(`\nIII. LƯU Ý ÁP DỤNG & HIỆU LỰC`);
     const activeCount = citations.filter((c) => c.doc.effectiveStatus === 'active').length;
     const unknownCount = citations.filter((c) => c.doc.effectiveStatus === 'unknown').length;
-    lines.push(
-      `• Tình trạng hiệu lực trong kết quả: ${activeCount} văn bản đã xác nhận còn hiệu lực${
-        unknownCount > 0 ? `, ${unknownCount} văn bản cần đối chiếu thêm ngày hiệu lực trong file PDF gốc` : ''
-      }.`
-    );
-    lines.push(
-      `• Hệ thống đã tự động loại bỏ các văn bản hết hiệu lực và tạm giữ các văn bản chưa đến ngày hiệu lực khỏi kết quả trả lời trực tiếp.`
-    );
 
-    lines.push(`\nIV. CĂN CỨ PHÁP LÝ ĐỐI CHIẾU`);
-    citations.forEach((c) => {
+    const tableRows = citations.map((c) => {
       const d = c.doc;
-      const eff = d.effectiveDateRaw ? `HL: ${d.effectiveDateRaw}` : 'HL: xem PDF gốc';
-      lines.push(`[${c.index}] ${d.code} (${d.issueDateRaw || '—'} | ${eff}) — ${d.title}`);
+      const eff = d.effectiveDateRaw ? d.effectiveDateRaw : 'Xem PDF gốc';
+      const safeTitle = d.title.replace(/\|/g, ' - ').slice(0, 105) + (d.title.length > 105 ? '…' : '');
+      return `| [${c.index}] | \`${d.code}\` | ${d.issueDateRaw || '—'} | ${eff} | ${safeTitle} |`;
     });
 
-    return lines.join('\n');
+    const sections: string[] = [];
+
+    sections.push(
+      `Đối với câu hỏi về **${question.replace(/[?]+$/, '')}**, quy định hiện hành tập trung trực tiếp tại văn bản \`${top.doc.code}\` (*${top.doc.docType} — ${top.doc.topic}*) [${top.index}]${
+        citations.length > 1
+          ? ` cùng **${citations.length - 1} văn bản liên quan** đang có hiệu lực dưới đây.`
+          : '.'
+      }`
+    );
+
+    sections.push('\n### Nội dung quy định trọng tâm');
+    sections.push(directPoints.join('\n'));
+
+    sections.push('\n### Hướng dẫn áp dụng & thực hiện');
+    if (stepItems.length > 0) {
+      stepItems.slice(0, 5).forEach((st, idx) => {
+        sections.push(`${idx + 1}. ${st}`);
+      });
+    } else {
+      sections.push(
+        `1. **Xác định phạm vi & đối tượng áp dụng:** Đối chiếu đúng chuyên mục *${top.doc.topic}* theo \`${top.doc.code}\` [${top.index}].`,
+        `2. **Kiểm tra biểu mẫu & phụ lục kỹ thuật:** Nhấn trực tiếp vào thẻ trích dẫn [${top.index}] để mở toàn văn và tải file gốc PDF/DOC ở bảng Chi tiết bên phải.`,
+        `3. **Áp dụng đồng bộ tại địa phương:** Kết hợp quy chuẩn kỹ thuật Bộ NN&MT với đơn giá, hướng dẫn triển khai hiện hành khi lập hồ sơ trình phê duyệt.`
+      );
+    }
+
+    sections.push('\n### Bảng đối chiếu căn cứ pháp lý');
+    sections.push('| Nguồn | Số hiệu | Ban hành | Hiệu lực | Trích yếu nội dung |');
+    sections.push('| --- | --- | --- | --- | --- |');
+    sections.push(...tableRows);
+
+    sections.push(
+      `\n> [!NOTE] **Xác thực hiệu lực:** Trong ${citations.length} văn bản đối chiếu có **${activeCount} văn bản xác nhận còn hiệu lực**${
+        unknownCount > 0 ? ` và ${unknownCount} văn bản cần đối chiếu thêm ngày hiệu lực trong tệp PDF gốc` : ''
+      }. Hệ thống đã tự động loại trừ các văn bản hết hiệu lực và tạm giữ văn bản chưa đến ngày hiệu lực.`
+    );
+
+    return sections.join('\n');
   };
 
-  const callGeminiStrict = async (question: string, citations: ChatCitation[], apiKey: string): Promise<string> => {
+  // Gọi Gemini 2.5 Flash với hỗ trợ streaming SSE + ngữ cảnh đa lượt + chuẩn Markdown
+  const callGeminiStream = async (
+    question: string,
+    citations: ChatCitation[],
+    apiKey: string,
+    history: ChatMessage[],
+    onChunk: (accumulated: string) => void
+  ): Promise<string> => {
     const srcText = citations
       .map((c) => {
-        const bullets = [...(c.actionSteps || []), ...(c.keyPoints || [])].slice(0, 6).join('\n  - ');
-        return `[${c.index}] Số hiệu: ${c.doc.code} | Loại: ${c.doc.docType} | Chuyên mục: ${c.doc.topic} | Ngày ban hành: ${c.doc.issueDateRaw || 'Không rõ'} | Ngày hiệu lực: ${c.doc.effectiveDateRaw || 'Xem trong file đính kèm'} | Nguồn: ${c.doc.detailUrl || 'File người dùng tải lên'}\nTrích yếu: ${c.doc.title}${bullets ? `\nĐiều khoản trích xuất cụ thể:\n  - ${bullets}` : ''}${c.excerpt ? `\nToàn văn trích xuất (Trang ${c.page || 1}): ${c.excerpt}` : ''}${c.doc.customContent ? `\nNội dung file: ${c.doc.customContent.slice(0, 3500)}` : ''}`;
+        const bullets = [...(c.actionSteps || []), ...(c.keyPoints || [])]
+          .slice(0, 6)
+          .map((b) => b.replace(/\*\*/g, ''))
+          .join('\n  - ');
+        return `[${c.index}] Số hiệu: ${c.doc.code} | Loại: ${c.doc.docType} | Chuyên mục: ${c.doc.topic} | Ngày ban hành: ${c.doc.issueDateRaw || 'Không rõ'} | Ngày hiệu lực: ${c.doc.effectiveDateRaw || 'Xem trong file đính kèm'} | Nguồn: ${c.doc.detailUrl || 'File người dùng tải lên'}\nTrích yếu: ${c.doc.title}${
+          bullets ? `\nĐiều khoản trích xuất cụ thể:\n  - ${bullets}` : ''
+        }${c.excerpt ? `\nToàn văn trích xuất (Trang ${c.page || 1}): ${c.excerpt.slice(0, 2200)}` : ''}${
+          c.doc.customContent ? `\nNội dung file: ${c.doc.customContent.slice(0, 3500)}` : ''
+        }`;
       })
       .join('\n\n---\n\n');
 
+    const recentHistory = history
+      .slice(-4)
+      .map((m) => `${m.role === 'user' ? 'Người dùng' : 'Trợ lý'}: ${m.content.slice(0, 600)}`)
+      .join('\n');
+
     const prompt = `Bạn là Chuyên gia Pháp luật & Nghiệp vụ Lâm nghiệp của Bộ Nông nghiệp và Môi trường (mae.gov.vn).
-NHIỆM VỤ: Trả lời CỤ THỂ, RÕ RÀNG, DỄ HIỂU và HƯỚNG DẪN CHI TIẾT CÁCH THỰC HIỆN cho câu hỏi của người dùng dựa trên các NGUỒN VĂN BẢN DƯỚI ĐÂY.
+Hãy trả lời câu hỏi của người dùng thật CHUYÊN NGHIỆP, SÚC TÍCH, DỄ ĐỌC và TRỰC DIỆN theo đúng phong cách trình bày của Google Gemini.
 
-NGUYÊN TẮC BẮT BUỘC:
-1. KHÔNG chỉ liệt kê tên/số hiệu văn bản hay "căn cứ". Phải TRẢ LỜI THẲNG vào vấn đề, giải thích cụ thể từng quy định, con số, tỷ lệ, hệ số, thời hạn, hồ sơ, thẩm quyền có trong nguồn.
-2. Trình bày theo đúng 4 phần rõ ràng:
-   I. Trả lời trực tiếp & Kết luận cụ thể
-   II. Hướng dẫn thực hiện chi tiết (từng bước cần làm, hồ sơ/thủ tục, công thức/định mức nếu có)
-   III. Lưu ý thực tiễn & Điều kiện hiệu lực (cần tránh sai sót gì, mốc thời gian nào phải chú ý)
-   IV. Căn cứ pháp lý đối chiếu (ngắn gọn ở cuối, gắn ký hiệu [1], [2]...)
-3. Gắn ký hiệu trích dẫn [1], [2]... ngay sau mỗi ý quan trọng.
-4. TUYỆT ĐỐI KHÔNG bịa đặt số hiệu, ngày hiệu lực hoặc con số không có trong nguồn.
+QUY TẮC TRÌNH BÀY MARKDOWN BẮT BUỘC:
+1. Mở đầu bằng **1 đoạn tóm tắt kết luận trực tiếp** (2–3 câu) trả lời thẳng trọng tâm, gắn ký hiệu nguồn [1], [2] ngay cuối ý.
+2. Dùng tiêu đề Markdown rõ ràng (###), gạch đầu dòng có **từ khóa in đậm ở đầu ý**, danh sách đánh số (1., 2., 3.) cho trình tự/thủ tục/hồ sơ cần thực hiện.
+3. Nêu cụ thể con số, tỷ lệ, hệ số, thời hạn, thẩm quyền, điều khoản có trong nguồn — KHÔNG nói chung chung.
+4. Khi có từ 2 văn bản trở lên, tạo **1 bảng Markdown tóm tắt đối chiếu** (cột: Nguồn | Số hiệu | Ban hành | Hiệu lực | Điểm chính áp dụng).
+5. Dùng 1 hộp lưu ý blockquote bắt đầu bằng \`> [!WARNING]\` hoặc \`> [!NOTE]\` cho các lưu ý quan trọng về hiệu lực hoặc sai sót cần tránh.
+6. Đặt số hiệu văn bản trong dấu backtick (ví dụ: \`63/2026/TT-BNNMT\`) và gắn trích dẫn dạng [1], [2] ngay sau mỗi ý quan trọng.
+7. TUYỆT ĐỐI KHÔNG bịa đặt số hiệu, ngày hiệu lực, điều khoản hoặc con số không có trong nguồn cung cấp.
 
-CÂU HỎI: ${question}
+${recentHistory ? `NGỮ CẢNH HỘI THOẠI GẦN NHẤT:\n${recentHistory}\n\n` : ''}CÂU HỎI HIỆN TẠI: ${question}
 
-CÁC NGUỒN ĐÃ CHỌN TỪ mae.gov.vn:
-${srcText || '(Không có văn bản trùng khớp trực tiếp)'}`;
+CÁC NGUỒN VĂN BẢN ĐÃ TRÍCH XUẤT TỪ mae.gov.vn:
+${srcText || '(Không có văn bản trùng khớp trực tiếp trong phạm vi nguồn đang chọn)'}`;
+
+    const bodyPayload = JSON.stringify({
+      contents: [{ parts: [{ text: prompt }] }],
+      generationConfig: { temperature: 0.18 }
+    });
+
+    // Thử SSE streaming trước để hiển thị mượt như Gemini
+    try {
+      const streamRes = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:streamGenerateContent?alt=sse&key=${encodeURIComponent(
+          apiKey
+        )}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: bodyPayload
+        }
+      );
+
+      if (streamRes.ok && streamRes.body) {
+        const reader = streamRes.body.getReader();
+        const decoder = new TextDecoder('utf-8');
+        let buffer = '';
+        let fullText = '';
+
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split('\n');
+          buffer = lines.pop() || '';
+
+          for (const rawLine of lines) {
+            const trimmed = rawLine.trim();
+            if (!trimmed.startsWith('data:')) continue;
+            const jsonStr = trimmed.slice(5).trim();
+            if (!jsonStr || jsonStr === '[DONE]') continue;
+            try {
+              const parsed = JSON.parse(jsonStr);
+              const piece = parsed?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+              if (piece) {
+                fullText += piece;
+                onChunk(fullText);
+              }
+            } catch {
+              // ignore partial JSON frames
+            }
+          }
+        }
+        if (fullText.trim()) return fullText;
+      }
+    } catch {
+      // Fallback sang non-streaming bên dưới
+    }
 
     const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(
+        apiKey
+      )}`,
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { temperature: 0.15 } })
+        body: bodyPayload
       }
     );
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
     const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text;
     if (!txt) throw new Error('Phản hồi rỗng');
+    onChunk(txt);
     return txt;
   };
 
@@ -755,81 +1020,168 @@ ${srcText || '(Không có văn bản trùng khớp trực tiếp)'}`;
     if (!q || isAnswering) return;
     if (!customQ) setAiInput('');
 
-    setMessages((prev) => [
-      ...prev,
-      {
-        id: `u-${Date.now()}`,
-        role: 'user',
-        content: q,
-        timestamp: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
-      }
-    ]);
-    setIsAnswering(true);
+    const timestamp = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+    const userMsg: ChatMessage = {
+      id: `u-${Date.now()}`,
+      role: 'user',
+      content: q,
+      timestamp
+    };
 
-    const { citations, followUps } = retrieveBestDocs(q);
+    const currentHistory = [...messages, userMsg];
+    setMessages(currentHistory);
+    setIsAnswering(true);
+    setThinkingStage(`Đang phân tích câu hỏi & quét ${checkedIds.size} văn bản hiệu lực...`);
+
+    // Cho UI cập nhật trạng thái phân tích mượt trước khi chạy retrieval
+    await new Promise((r) => setTimeout(r, 120));
+
+    const { citations, followUps, rawTerms } = retrieveBestDocs(q);
     if (citations.length > 0) {
       setActiveDoc(citations[0].doc);
-      setStudioTab('detail');
+      const topChunks = fullTextMap[citations[0].doc.id] || [];
+      if (citations[0].page && topChunks.length > 0) {
+        const pIdx = topChunks.findIndex((c) => c.page === citations[0].page);
+        setActivePageIdx(pIdx >= 0 ? pIdx : 0);
+        setCitedPageNotice(citations[0].page);
+      } else {
+        setActivePageIdx(0);
+        setCitedPageNotice(null);
+      }
+      setHighlightTerms(rawTerms);
     }
 
-    let content = '';
-    let mode: 'gemini' | 'local' = 'local';
-    if (geminiKey.trim()) {
+    const assistantId = `a-${Date.now() + 1}`;
+    const hasGemini = Boolean(geminiKey.trim());
+    const searchedCount = checkedIds.size;
+
+    if (hasGemini) {
+      setThinkingStage(`Đã chọn ${citations.length} căn cứ liên quan · Đang tổng hợp bằng Gemini 2.5 Flash...`);
+      // Chèn tin nhắn trợ lý ở trạng thái đang stream
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: assistantId,
+          role: 'assistant',
+          content: '',
+          mode: 'gemini',
+          citations,
+          followUps,
+          queryTokens: rawTerms,
+          searchedCount,
+          isStreaming: true,
+          timestamp
+        }
+      ]);
+
       try {
-        content = await callGeminiStrict(q, citations, geminiKey.trim());
-        mode = 'gemini';
+        const finalTxt = await callGeminiStream(q, citations, geminiKey.trim(), messages, (acc) => {
+          setMessages((prev) =>
+            prev.map((m) => (m.id === assistantId ? { ...m, content: acc, isStreaming: true } : m))
+          );
+        });
+        setMessages((prev) =>
+          prev.map((m) => (m.id === assistantId ? { ...m, content: finalTxt, isStreaming: false } : m))
+        );
       } catch {
-        content = buildLocalAccurateAnswer(q, citations);
-        onTriggerToast?.('Gemini tạm gián đoạn, đã trả lời chính xác từ danh mục nguồn mae.gov.vn.');
+        const fallbackContent = buildLocalAccurateAnswer(q, citations);
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === assistantId
+              ? { ...m, content: fallbackContent, mode: 'local', isStreaming: false }
+              : m
+          )
+        );
+        onTriggerToast?.('Gemini API tạm gián đoạn, đã tự động chuyển sang chế độ phân tích toàn văn mae.gov.vn.');
       }
     } else {
-      content = buildLocalAccurateAnswer(q, citations);
+      setThinkingStage(`Tìm thấy ${citations.length} văn bản liên quan · Đang định dạng kết quả...`);
+      const fullLocal = buildLocalAccurateAnswer(q, citations);
+
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: assistantId,
+          role: 'assistant',
+          content: '',
+          mode: 'local',
+          citations,
+          followUps,
+          queryTokens: rawTerms,
+          searchedCount,
+          isStreaming: true,
+          timestamp
+        }
+      ]);
+
+      // Hiển thị dần mượt mà kiểu Gemini (~320ms tổng)
+      const lines = fullLocal.split('\n');
+      const stepSize = Math.max(2, Math.ceil(lines.length / 8));
+      for (let cursor = stepSize; cursor < lines.length; cursor += stepSize) {
+        const partial = lines.slice(0, cursor).join('\n');
+        setMessages((prev) =>
+          prev.map((m) => (m.id === assistantId ? { ...m, content: partial, isStreaming: true } : m))
+        );
+        await new Promise((r) => setTimeout(r, 38));
+      }
+
+      setMessages((prev) =>
+        prev.map((m) => (m.id === assistantId ? { ...m, content: fullLocal, isStreaming: false } : m))
+      );
     }
 
-    setMessages((prev) => [
-      ...prev,
-      {
-        id: `a-${Date.now()}`,
-        role: 'assistant',
-        content,
-        mode,
-        citations,
-        followUps,
-        timestamp: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
-      }
-    ]);
     setIsAnswering(false);
+    setThinkingStage('');
   };
 
-  const toggleSpeak = () => {
+  const handleRegenerate = (assistantMsgIndex: number) => {
+    if (isAnswering) return;
+    // Tìm câu hỏi user ngay trước câu trả lời này
+    for (let idx = assistantMsgIndex - 1; idx >= 0; idx--) {
+      if (messages[idx].role === 'user') {
+        handleAsk(messages[idx].content);
+        break;
+      }
+    }
+  };
+
+  const handleSpeakText = (msgId: string, text: string) => {
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
       onTriggerToast?.('Trình duyệt không hỗ trợ đọc giọng nói.');
       return;
     }
-    if (isSpeaking) {
+    if (speakingMsgId === msgId) {
       window.speechSynthesis.cancel();
-      setIsSpeaking(false);
+      setSpeakingMsgId(null);
       return;
     }
-    const lastAi = [...messages].reverse().find((m) => m.role === 'assistant');
-    const txt = (lastAi?.content || activeDoc?.title || 'Chưa có nội dung để đọc.').replace(/[#*`\[\]]/g, ' ').slice(0, 1800);
-    const u = new SpeechSynthesisUtterance(txt);
+    const cleanTxt = text
+      .replace(/#p\d+/g, '')
+      .replace(/\[!?(NOTE|WARNING|TIP)\]/gi, '')
+      .replace(/[#*`>|[\]]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 2200);
+    const u = new SpeechSynthesisUtterance(cleanTxt || 'Chưa có nội dung để đọc.');
     u.lang = 'vi-VN';
-    u.onend = () => setIsSpeaking(false);
-    u.onerror = () => setIsSpeaking(false);
+    u.onend = () => setSpeakingMsgId(null);
+    u.onerror = () => setSpeakingMsgId(null);
     window.speechSynthesis.cancel();
-    setIsSpeaking(true);
+    setSpeakingMsgId(msgId);
     window.speechSynthesis.speak(u);
   };
 
   const generateBriefing = () => {
-    const lines = topicStats.map(([t, c]) => `• ${t}: ${c} văn bản`).join('\n');
-    const newest = maeDocs.slice(0, 5).map((d) => `• ${d.code} (${d.issueDateRaw}): ${d.title}`).join('\n');
+    const lines = topicStats.map(([t, c]) => `- **${t}:** ${c} văn bản`).join('\n');
+    const newest = maeDocs
+      .slice(0, 5)
+      .map((d) => `- \`${d.code}\` (${d.issueDateRaw}): ${d.title}`)
+      .join('\n');
     setStudioNotes((p) => [
       {
         id: `br-${Date.now()}`,
         title: `Tóm tắt Kho Bộ NN&MT (${maeDocs.length} VB)`,
-        content: `THỐNG KÊ CHUYÊN MỤC:\n${lines}\n\n5 VĂN BẢN MỚI NHẤT:\n${newest}`,
+        content: `### Thống kê chuyên mục\n${lines}\n\n### 5 văn bản mới nhất\n${newest}`,
         createdAt: new Date().toLocaleDateString('vi-VN')
       },
       ...p
@@ -837,45 +1189,63 @@ ${srcText || '(Không có văn bản trùng khớp trực tiếp)'}`;
     onTriggerToast?.('Đã tạo Tóm tắt điều hành trong Studio!');
   };
 
-  const exportWord = () => {
-    const htmlBody =
-      studioNotes.length > 0
-        ? studioNotes.map((n) => `<h3>${n.title}</h3><p style="white-space:pre-line">${n.content}</p><hr/>`).join('')
-        : messages
-            .filter((m) => m.role === 'assistant')
-            .map((m) => `<p style="white-space:pre-line">${m.content}</p><hr/>`)
-            .join('') || '<p>Chưa có nội dung tổng hợp.</p>';
-    const html = `<html><head><meta charset="utf-8"><title>Tổng hợp văn bản Bộ NN&MT</title></head><body style="font-family:Times New Roman,serif;padding:24px;line-height:1.5"><h2 style="text-align:center">TỔNG HỢP VĂN BẢN PHÁP LUẬT BỘ NN&amp;MT (mae.gov.vn)</h2>${htmlBody}</body></html>`;
+  const exportWord = (singleContent?: string, title = 'Tổng hợp văn bản Bộ NN&MT') => {
+    const htmlBody = singleContent
+      ? markdownToExportHtml(singleContent)
+      : studioNotes.length > 0
+      ? studioNotes
+          .map((n) => `<h3>${n.title}</h3>${markdownToExportHtml(n.content)}<hr/>`)
+          .join('')
+      : messages
+          .filter((m) => m.role === 'assistant')
+          .map((m) => `${markdownToExportHtml(m.content)}<hr/>`)
+          .join('') || '<p>Chưa có nội dung tổng hợp.</p>';
+
+    const html = `<html><head><meta charset="utf-8"><title>${title}</title></head><body style="font-family:'Times New Roman',serif;padding:28px;line-height:1.55;color:#0f172a"><h2 style="text-align:center;color:#0d3b2e;margin-bottom:16px">TỔNG HỢP TRA CỨU VĂN BẢN PHÁP LUẬT BỘ NN&amp;MT (mae.gov.vn)</h2>${htmlBody}</body></html>`;
     const blob = new Blob(['\ufeff', html], { type: 'application/msword' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `Tong_hop_Van_ban_Bo_NNMT.doc`;
+    a.download = `Tra_cuu_Van_ban_Bo_NNMT.doc`;
     a.click();
-    onTriggerToast?.('Đã xuất file Word (.doc).');
+    onTriggerToast?.('Đã xuất file Word (.doc) định dạng chuẩn.');
   };
 
-  const exportPdf = () => {
-    const items =
-      studioNotes.length > 0
-        ? studioNotes.map((n) => `<h3>${n.title}</h3><p style="white-space:pre-line">${n.content}</p><hr/>`).join('')
-        : messages
-            .filter((m) => m.role === 'assistant')
-            .map((m) => `<p style="white-space:pre-line">${m.content}</p><hr/>`)
-            .join('') || '<p>Chưa có nội dung tổng hợp.</p>';
-    const win = window.open('', '_blank', 'width=900,height=700');
+  const exportPdf = (singleContent?: string) => {
+    const items = singleContent
+      ? markdownToExportHtml(singleContent)
+      : studioNotes.length > 0
+      ? studioNotes
+          .map((n) => `<h3>${n.title}</h3>${markdownToExportHtml(n.content)}<hr/>`)
+          .join('')
+      : messages
+          .filter((m) => m.role === 'assistant')
+          .map((m) => `${markdownToExportHtml(m.content)}<hr/>`)
+          .join('') || '<p>Chưa có nội dung tổng hợp.</p>';
+
+    const win = window.open('', '_blank', 'width=920,height=720');
     if (!win) {
       window.print();
       return;
     }
     win.document.write(
-      `<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>Báo cáo Văn bản Bộ NN&MT</title><style>body{font-family:"Times New Roman",serif;padding:28px;line-height:1.55}h2{text-align:center}hr{border:none;border-top:1px solid #ddd;margin:14px 0}</style></head><body><h2>TỔNG HỢP VĂN BẢN BỘ NN&amp;MT (mae.gov.vn)</h2>${items}</body></html>`
+      `<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>Báo cáo Tra cứu Văn bản Bộ NN&MT</title><style>body{font-family:"Times New Roman",serif;padding:30px;line-height:1.6;color:#0f172a}h2{text-align:center;color:#0d3b2e}hr{border:none;border-top:1px solid #cbd5e1;margin:16px 0}</style></head><body><h2>TỔNG HỢP TRA CỨU VĂN BẢN PHÁP LUẬT BỘ NN&amp;MT (mae.gov.vn)</h2>${items}</body></html>`
     );
     win.document.close();
     setTimeout(() => win.print(), 300);
   };
 
   const exportExcel = () => {
-    const header = ['STT', 'Số hiệu', 'Loại', 'Chuyên mục', 'Ngày ban hành', 'Ngày hiệu lực', 'Trích yếu', 'Link tải file', 'Link mae.gov.vn'];
+    const header = [
+      'STT',
+      'Số hiệu',
+      'Loại',
+      'Chuyên mục',
+      'Ngày ban hành',
+      'Ngày hiệu lực',
+      'Trích yếu',
+      'Link tải file',
+      'Link mae.gov.vn'
+    ];
     const rows = filteredDocs.map((d, i) =>
       [
         i + 1,
@@ -897,115 +1267,183 @@ ${srcText || '(Không có văn bản trùng khớp trực tiếp)'}`;
     onTriggerToast?.(`Đã xuất ${filteredDocs.length} văn bản Bộ NN&MT ra Excel (.csv).`);
   };
 
+  const activeCleanedPageText = useMemo(() => {
+    const current = activeDocChunks[activePageIdx];
+    if (!current) return '';
+    return cleanVietnamesePdfText(current.text, current.page);
+  }, [activeDocChunks, activePageIdx]);
+
+  const effectiveHighlightTerms = useMemo(() => {
+    if (docPageSearch.trim().length >= 2) return [docPageSearch.trim()];
+    return highlightTerms;
+  }, [docPageSearch, highlightTerms]);
+
   return (
-    <div className="bg-gradient-to-br from-[#e6efe9] via-[#f2f6f3] to-[#ebe6da] min-h-screen py-5">
-      <div className="max-w-[1520px] mx-auto px-3 sm:px-6 space-y-4">
-        {/* TOP HEADER BAR */}
-        <div className="bg-gradient-to-r from-[#0a2e23] via-[#114637] to-[#1b6950] text-white rounded-3xl px-5 py-4 shadow-lg border border-emerald-400/20 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
+    <div className="bg-[#f4f7f6] min-h-[calc(100vh-120px)] py-3 sm:py-4">
+      <div className="max-w-[1560px] mx-auto px-2.5 sm:px-5 space-y-3">
+        {/* SLIM EXECUTIVE WORKSPACE BAR */}
+        <div className="bg-white rounded-2xl border border-slate-200/90 px-3.5 sm:px-5 py-2.5 shadow-[0_1px_3px_rgba(15,23,42,0.04)] flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
               onClick={() => setShowSourcesPanel((p) => !p)}
-              className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-emerald-100"
-              title="Ẩn/hiện cột Nguồn"
+              className={`p-2 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition ${
+                showSourcesPanel
+                  ? 'bg-[#edf5f2] border-[#c4e3d7] text-[#0d3b2e]'
+                  : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+              }`}
+              title="Ẩn/hiện Kho nguồn văn bản"
             >
               {showSourcesPanel ? <PanelLeftClose className="w-4 h-4" /> : <PanelLeftOpen className="w-4 h-4" />}
+              <span className="hidden md:inline">Kho nguồn</span>
             </button>
-            <NavLegalIcon className="w-6 h-6 text-amber-300 shrink-0" />
-            <div>
-              <div className="font-extrabold text-sm sm:text-base leading-tight">
-                NotebookLM Văn Bản Pháp Luật Bộ NN&amp;MT (mae.gov.vn)
+
+            <div className="h-6 w-px bg-slate-200 hidden sm:block" />
+
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-8 h-8 rounded-xl bg-[#eef6f3] border border-[#cde7dc] flex items-center justify-center shrink-0">
+                <GeminiForestSparkle className="w-5 h-5" />
               </div>
-              <div className="text-[11px] text-emerald-200">
-                Áp dụng: <strong>{maeDocs.length}</strong> VB ({statusCounts.active} có HL • {statusCounts.withFullText} đọc toàn văn PDF) • Đã loại <strong>{statusCounts.expired}</strong> hết HL • Chưa áp dụng <strong>{statusCounts.upcoming}</strong> chưa HL
-                {maeMeta?.updatedAt ? ` • ${maeMeta.updatedAt}` : ''}
+              <div className="min-w-0">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h1 className="font-bold text-sm sm:text-[15px] text-slate-900 tracking-tight truncate">
+                    Tra cứu Văn bản Pháp luật Bộ NN&amp;MT
+                  </h1>
+                  <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200/80 text-[10.5px] font-semibold text-[#0d5940]">
+                    <ShieldCheck className="w-3 h-3" />
+                    mae.gov.vn
+                  </span>
+                </div>
+                <div className="text-[11px] text-slate-500 truncate">
+                  <strong className="text-slate-700">{maeDocs.length}</strong> VB áp dụng ({statusCounts.withFullText} đọc toàn văn PDF)
+                  {' · '}Đã loại <strong>{statusCounts.expired}</strong> hết HL
+                  {maeMeta?.updatedAt ? ` · Cập nhật ${maeMeta.updatedAt}` : ''}
+                </div>
               </div>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
             <button
               type="button"
               onClick={() => loadMaeData(true)}
-              className="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold flex items-center gap-1.5"
+              className="px-2.5 py-1.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-medium flex items-center gap-1.5 transition"
+              title="Đồng bộ lại dữ liệu văn bản mới nhất"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-              Quét mới
+              <RefreshCw className={`w-3.5 h-3.5 text-[#0d6e52] ${loading ? 'animate-spin' : ''}`} />
+              <span className="hidden sm:inline">Đồng bộ</span>
             </button>
+
             <button
               type="button"
               onClick={() => setShowAddModal(true)}
-              className="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold flex items-center gap-1.5"
+              className="px-2.5 py-1.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-medium flex items-center gap-1.5 transition"
             >
-              <Upload className="w-3.5 h-3.5 text-amber-300" />
-              Thêm file máy
+              <Upload className="w-3.5 h-3.5 text-[#0d6e52]" />
+              <span className="hidden sm:inline">Thêm file máy</span>
             </button>
+
             <button
               type="button"
               onClick={() => {
                 setTempKey(geminiKey);
                 setShowKeyModal(true);
               }}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 ${
-                geminiKey ? 'bg-amber-400 text-slate-950' : 'bg-white/15 hover:bg-white/25 text-white'
+              className={`px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 border transition ${
+                geminiKey
+                  ? 'bg-[#0d3b2e] border-[#0d3b2e] text-white shadow-xs'
+                  : 'bg-[#eef6f3] hover:bg-[#e1f0ea] border-[#c2e3d6] text-[#0d3b2e]'
               }`}
             >
-              <Key className="w-3.5 h-3.5" />
-              {geminiKey ? 'Gemini AI: Bật' : 'Gắn Gemini AI'}
+              <Sparkles className="w-3.5 h-3.5" />
+              {geminiKey ? 'Gemini AI: Đang bật' : 'Kết nối Gemini AI'}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShowRightPanel((p) => !p)}
+              className={`p-2 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition ${
+                showRightPanel
+                  ? 'bg-[#edf5f2] border-[#c4e3d7] text-[#0d3b2e]'
+                  : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+              }`}
+              title="Ẩn/hiện Chi tiết văn bản & Studio"
+            >
+              {showRightPanel ? <PanelRightClose className="w-4 h-4" /> : <PanelRightOpen className="w-4 h-4" />}
             </button>
           </div>
         </div>
 
         {loadError && (
-          <div className="bg-rose-50 border border-rose-200 text-rose-900 rounded-2xl p-4 text-xs">
-            {loadError}
+          <div className="bg-rose-50 border border-rose-200 text-rose-900 rounded-2xl p-3.5 text-xs flex items-center justify-between gap-2">
+            <span>{loadError}</span>
+            <button
+              type="button"
+              onClick={() => loadMaeData(true)}
+              className="px-3 py-1 rounded-lg bg-rose-600 text-white font-semibold shrink-0"
+            >
+              Thử lại
+            </button>
           </div>
         )}
 
-        {/* 3-PANEL NOTEBOOKLM WORKSPACE */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-start">
-          {/* PANEL 1: NGUỒN 209+ VĂN BẢN BỘ NN&MT */}
+        {/* 3-PANEL ADAPTIVE GEMINI WORKSPACE */}
+        <div className="flex flex-col lg:flex-row gap-3 items-stretch lg:h-[calc(100vh-148px)] lg:min-h-[600px]">
+          {/* PANEL 1: KHO NGUỒN VĂN BẢN (COLLAPSIBLE LEFT DRAWER) */}
           {showSourcesPanel && (
-            <aside className="lg:col-span-3 bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col h-[720px] overflow-hidden">
-              <div className="p-3.5 border-b border-slate-100 space-y-2.5 bg-slate-50/80">
+            <aside className="w-full lg:w-[290px] xl:w-[305px] shrink-0 bg-white rounded-2xl border border-slate-200/90 shadow-[0_1px_3px_rgba(15,23,42,0.03)] flex flex-col h-[460px] lg:h-full overflow-hidden">
+              <div className="p-3.5 border-b border-slate-100 space-y-2.5 bg-[#fafcfb]">
                 <div className="flex items-center justify-between">
-                  <span className="font-extrabold text-xs uppercase tracking-wider text-[#0d3b2e]">
-                    Nguồn ({checkedIds.size}/{allDocs.length})
-                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <BookOpen className="w-3.5 h-3.5 text-[#0d6e52]" />
+                    <span className="font-bold text-xs text-slate-800">
+                      Kho nguồn ({checkedIds.size}/{allDocs.length})
+                    </span>
+                  </div>
                   <div className="flex items-center gap-2 text-[11px]">
                     <button
                       type="button"
                       onClick={() => setCheckedIds(new Set(filteredDocs.map((d) => d.id)))}
-                      className="font-bold text-[#0d3b2e] hover:underline"
+                      className="font-semibold text-[#0d6e52] hover:underline"
                     >
                       Chọn hết
                     </button>
+                    <span className="text-slate-300">|</span>
                     <button
                       type="button"
                       onClick={() => setCheckedIds(new Set())}
-                      className="text-slate-500 hover:underline"
+                      className="text-slate-500 hover:text-slate-800 hover:underline"
                     >
-                      Bỏ
+                      Bỏ chọn
                     </button>
                   </div>
                 </div>
 
                 <div className="relative">
-                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
                     value={sourceSearch}
                     onChange={(e) => setSourceSearch(e.target.value)}
-                    placeholder="Tìm số hiệu, trích yếu..."
-                    className="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#24a77e]"
+                    placeholder="Tìm số hiệu, trích yếu, nội dung..."
+                    className="w-full pl-8 pr-7 py-2 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#24a77e]/35 focus:border-[#24a77e] transition"
                   />
+                  {sourceSearch && (
+                    <button
+                      type="button"
+                      onClick={() => setSourceSearch('')}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
                 </div>
 
                 <div className="grid grid-cols-1 gap-1.5">
                   <select
                     value={topicFilter}
                     onChange={(e) => setTopicFilter(e.target.value)}
-                    className="w-full px-2.5 py-1.5 text-[11px] font-semibold bg-white border border-slate-200 rounded-lg"
+                    className="w-full px-2.5 py-1.5 text-[11.5px] font-medium text-slate-700 bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-[#24a77e]"
                   >
                     {topics.map((t) => (
                       <option key={t} value={t}>
@@ -1016,7 +1454,7 @@ ${srcText || '(Không có văn bản trùng khớp trực tiếp)'}`;
                   <select
                     value={typeFilter}
                     onChange={(e) => setTypeFilter(e.target.value)}
-                    className="w-full px-2.5 py-1.5 text-[11px] bg-white border border-slate-200 rounded-lg"
+                    className="w-full px-2.5 py-1.5 text-[11.5px] text-slate-600 bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-[#24a77e]"
                   >
                     {docTypes.map((t) => (
                       <option key={t} value={t}>
@@ -1027,50 +1465,67 @@ ${srcText || '(Không có văn bản trùng khớp trực tiếp)'}`;
                 </div>
               </div>
 
-              <div className="flex-1 overflow-y-auto p-2 space-y-1">
+              <div className="flex-1 overflow-y-auto legal-scroll p-2 space-y-1">
                 {loading ? (
-                  <div className="py-12 text-center text-xs text-slate-500 flex flex-col items-center gap-2">
-                    <Loader2 className="w-5 h-5 animate-spin text-[#0d3b2e]" />
-                    Đang tải nguồn mae.gov.vn...
+                  <div className="py-12 text-center text-xs text-slate-500 flex flex-col items-center gap-2.5">
+                    <Loader2 className="w-5 h-5 animate-spin text-[#0d6e52]" />
+                    <span>Đang nạp kho văn bản mae.gov.vn...</span>
+                  </div>
+                ) : filteredDocs.length === 0 ? (
+                  <div className="py-10 px-4 text-center text-xs text-slate-500">
+                    Không tìm thấy văn bản khớp bộ lọc hiện tại.
                   </div>
                 ) : (
                   filteredDocs.map((doc) => {
                     const checked = checkedIds.has(doc.id);
                     const isActive = activeDoc?.id === doc.id;
+                    const hasFT = Boolean(fullTextMap[doc.id]?.length);
                     return (
                       <div
                         key={doc.id}
-                        className={`flex items-start gap-2 p-2.5 rounded-xl border text-xs transition cursor-pointer ${
+                        className={`group flex items-start gap-2 p-2.5 rounded-xl border text-xs transition-all cursor-pointer ${
                           isActive
-                            ? 'bg-emerald-50 border-emerald-300 shadow-sm'
-                            : 'bg-white border-transparent hover:bg-slate-50 hover:border-slate-200'
+                            ? 'bg-[#edf7f3] border-[#a8dbc8] shadow-[0_1px_2px_rgba(13,59,46,0.06)]'
+                            : 'bg-white border-transparent hover:bg-slate-50 hover:border-slate-200/80'
                         }`}
                       >
                         <button
                           type="button"
                           onClick={() => toggleCheck(doc.id)}
-                          className="mt-0.5 text-[#0d3b2e] shrink-0"
+                          className="mt-0.5 text-[#0d6e52] shrink-0"
+                          title={checked ? 'Bỏ khỏi phạm vi tra cứu' : 'Thêm vào phạm vi tra cứu'}
                         >
-                          {checked ? <CheckSquare className="w-4 h-4" /> : <Square className="w-4 h-4 text-slate-300" />}
+                          {checked ? (
+                            <CheckSquare className="w-4 h-4" />
+                          ) : (
+                            <Square className="w-4 h-4 text-slate-300 group-hover:text-slate-400" />
+                          )}
                         </button>
                         <div
-                          onClick={() => {
-                            setActiveDoc(doc);
-                            setStudioTab('detail');
-                          }}
+                          onClick={() => openDocumentInspector(doc)}
                           className="flex-1 min-w-0"
                         >
                           <div className="flex items-center justify-between gap-1">
-                            <span className="font-extrabold text-[#0d3b2e] text-[11px] truncate">{doc.code}</span>
-                            <span className="text-[10px] text-slate-500 shrink-0">{doc.issueDateRaw}</span>
+                            <span className="font-bold text-[#0d3b2e] text-[11.5px] truncate">{doc.code}</span>
+                            <span className="text-[10px] text-slate-400 shrink-0 tabular-nums">{doc.issueDateRaw}</span>
                           </div>
-                          <div className="font-medium text-slate-800 line-clamp-2 leading-snug mt-0.5 text-[11px]">
+                          <div className="text-slate-700 line-clamp-2 leading-snug mt-0.5 text-[11.5px]">
                             {doc.title}
                           </div>
-                          <div className="mt-1 flex items-center justify-between gap-1">
-                            <span className="text-[9px] px-1.5 py-0.5 rounded bg-sky-50 text-sky-800 truncate max-w-[140px]">
-                              {doc.topic}
-                            </span>
+                          <div className="mt-1.5 flex items-center justify-between gap-1">
+                            <div className="flex items-center gap-1 min-w-0">
+                              <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-600 truncate max-w-[138px]">
+                                {doc.topic}
+                              </span>
+                              {hasFT && (
+                                <span
+                                  className="text-[9.5px] px-1.5 py-0.5 rounded-md bg-emerald-50 text-[#0d6e52] font-semibold shrink-0"
+                                  title="Đã lập chỉ mục toàn văn PDF"
+                                >
+                                  PDF
+                                </span>
+                              )}
+                            </div>
                             {doc.isCustom && (
                               <button
                                 type="button"
@@ -1078,7 +1533,7 @@ ${srcText || '(Không có văn bản trùng khớp trực tiếp)'}`;
                                   e.stopPropagation();
                                   setCustomDocs((p) => p.filter((x) => x.id !== doc.id));
                                 }}
-                                className="text-[10px] text-rose-600 font-bold"
+                                className="text-[10px] text-rose-600 font-semibold hover:underline"
                               >
                                 Xóa
                               </button>
@@ -1093,415 +1548,827 @@ ${srcText || '(Không có văn bản trùng khớp trực tiếp)'}`;
             </aside>
           )}
 
-          {/* PANEL 2: HỎI ĐÁP CHÍNH XÁC THEO NGUỒN (NOTEBOOKLM CHAT) */}
-          <section
-            className={`${
-              showSourcesPanel ? 'lg:col-span-5' : 'lg:col-span-7'
-            } bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col h-[720px] overflow-hidden`}
-          >
-            <div className="px-4 py-3 border-b border-slate-100 bg-slate-50/80 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <LegalSealIcon className="w-4 h-4 text-[#0d3b2e]" />
-                <span className="font-extrabold text-xs sm:text-sm text-slate-900">
-                  Hỏi đáp Văn bản Chính xác ({geminiKey ? 'Gemini AI' : 'Đối chiếu trực tiếp'})
+          {/* PANEL 2: GEMINI-STYLE READING & CONVERSATION CANVAS (HERO PANEL) */}
+          <section className="flex-1 min-w-0 bg-white rounded-2xl border border-slate-200/90 shadow-[0_1px_3px_rgba(15,23,42,0.03)] flex flex-col min-h-[600px] lg:h-full overflow-hidden">
+            {/* Minimal Chat Sub-header */}
+            <div className="px-4 sm:px-6 py-2.5 border-b border-slate-100 flex items-center justify-between gap-2 bg-white/95">
+              <div className="flex items-center gap-2 text-xs text-slate-600">
+                <span className="inline-flex items-center gap-1.5 font-semibold text-slate-800">
+                  <span
+                    className={`w-2 h-2 rounded-full ${geminiKey ? 'bg-emerald-500' : 'bg-[#24a77e]'}`}
+                  />
+                  {geminiKey ? 'Gemini 2.5 Flash · Đối chiếu nguồn' : 'Phân tích Toàn văn PDF · Đối chiếu nguồn'}
+                </span>
+                <span className="text-slate-300">·</span>
+                <span className="text-[11.5px] text-slate-500">
+                  {checkedIds.size} văn bản đang bật
                 </span>
               </div>
+
               {messages.length > 0 && (
                 <button
                   type="button"
-                  onClick={() => setMessages([])}
-                  className="text-xs text-slate-500 hover:text-rose-600 flex items-center gap-1"
+                  onClick={() => {
+                    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+                      window.speechSynthesis.cancel();
+                    }
+                    setSpeakingMsgId(null);
+                    setMessages([]);
+                  }}
+                  className="px-2.5 py-1 rounded-full text-xs font-medium text-slate-600 hover:text-[#0d3b2e] hover:bg-[#eef6f3] flex items-center gap-1.5 transition"
                 >
-                  <Trash2 className="w-3.5 h-3.5" /> Mới
+                  <Plus className="w-3.5 h-3.5" /> Cuộc tra cứu mới
                 </button>
               )}
             </div>
 
-            <div className="flex-1 overflow-y-auto p-4 space-y-4">
+            {/* Main Scrollable Gemini Feed */}
+            <div ref={chatScrollRef} className="flex-1 overflow-y-auto legal-scroll px-4 sm:px-8 py-6">
               {messages.length === 0 ? (
-                <div className="py-4 space-y-4">
-                  <div className="p-4 rounded-2xl bg-gradient-to-br from-emerald-50 to-slate-50 border border-emerald-200 space-y-1.5">
-                    <div className="text-xs font-extrabold uppercase tracking-wider text-[#0d3b2e]">
-                      Chế độ trả lời bám sát nguồn Bộ NN&amp;MT
+                /* GEMINI WELCOME EMPTY STATE */
+                <div className="max-w-2xl mx-auto min-h-full flex flex-col justify-center py-4 sm:py-8 space-y-8 gemini-fade-up">
+                  <div className="space-y-3 text-center sm:text-left">
+                    <div className="inline-flex items-center gap-2.5">
+                      <div className="w-10 h-10 rounded-2xl bg-[#edf7f3] border border-[#cde7dc] flex items-center justify-center shadow-xs">
+                        <GeminiForestSparkle className="w-6 h-6" />
+                      </div>
+                      <span className="text-xs font-semibold uppercase tracking-wider text-[#0d6e52]">
+                        Trợ lý Pháp lý Lâm nghiệp
+                      </span>
                     </div>
-                    <p className="text-xs text-slate-700 leading-relaxed">
-                      Hệ thống chỉ tra cứu trên <strong>{checkedIds.size} văn bản đang tích chọn</strong> từ <strong>mae.gov.vn</strong> (và file máy bạn tải lên). Mỗi câu trả lời đều gắn thẻ <strong>[1], [2]...</strong> để mở chi tiết và tải file PDF/DOC gốc ngay bên phải.
+                    <h2 className="text-2xl sm:text-[28px] font-semibold text-slate-900 tracking-tight leading-snug">
+                      Xin chào, bạn cần tra cứu văn bản nào?
+                    </h2>
+                    <p className="text-sm text-slate-600 leading-relaxed max-w-xl">
+                      Mọi câu trả lời đều đối chiếu trực tiếp trên{' '}
+                      <strong className="text-slate-800">{checkedIds.size} văn bản còn hiệu lực</strong> từ{' '}
+                      <strong className="text-[#0d5940]">mae.gov.vn</strong>, kèm bảng tổng hợp và thẻ trích dẫn{' '}
+                      <span className="inline-flex items-center justify-center px-1.5 py-0.5 rounded-full bg-[#e6f4ef] text-[#0d3b2e] border border-[#b9e1d3] text-[10.5px] font-bold">
+                        1
+                      </span>{' '}
+                      để mở đúng trang PDF gốc.
                     </p>
                   </div>
 
-                  <div className="space-y-2">
-                    <div className="text-[11px] font-bold uppercase text-slate-400">Câu hỏi gợi ý</div>
-                    {STARTER_PROMPTS.map((q) => (
-                      <button
-                        key={q}
-                        type="button"
-                        onClick={() => handleAsk(q)}
-                        className="w-full text-left px-3.5 py-2.5 rounded-xl bg-slate-50 hover:bg-emerald-50 border border-slate-200 hover:border-[#24a77e] text-xs font-medium text-slate-800 flex items-center justify-between gap-2 transition"
-                      >
-                        <span>{q}</span>
-                        <ChevronRight className="w-4 h-4 text-[#0d3b2e] shrink-0" />
-                      </button>
-                    ))}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {STARTER_CARDS.map((card) => {
+                      const Icon = card.icon;
+                      return (
+                        <button
+                          key={card.prompt}
+                          type="button"
+                          onClick={() => handleAsk(card.prompt)}
+                          className="group text-left p-4 rounded-2xl bg-[#f8fbfa] hover:bg-[#edf6f2] border border-slate-200/80 hover:border-[#9ed6c2] transition-all flex flex-col justify-between gap-3 shadow-[0_1px_2px_rgba(15,23,42,0.02)] hover:shadow-sm"
+                        >
+                          <div className="flex items-center justify-between w-full">
+                            <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#0d6e52]">
+                              <Icon className="w-3.5 h-3.5" />
+                              {card.category}
+                            </span>
+                            <ArrowUpRight className="w-4 h-4 text-slate-300 group-hover:text-[#0d6e52] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+                          </div>
+                          <span className="text-[13px] font-medium text-slate-800 leading-relaxed">
+                            {card.prompt}
+                          </span>
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
               ) : (
-                messages.map((msg) => (
-                  <div key={msg.id} className={`flex flex-col ${msg.role === 'user' ? 'items-end' : 'items-start'}`}>
-                    <div
-                      className={`max-w-[96%] rounded-2xl px-4 py-3 text-xs sm:text-sm leading-relaxed ${
-                        msg.role === 'user'
-                          ? 'bg-[#0d3b2e] text-white rounded-br-sm'
-                          : 'bg-slate-50 border border-slate-200 text-slate-800 rounded-bl-sm'
+                /* GEMINI CONVERSATION THREAD */
+                <div className="max-w-3xl mx-auto space-y-8 pb-4">
+                  {messages.map((msg, msgIdx) => {
+                    if (msg.role === 'user') {
+                      return (
+                        <div key={msg.id} className="flex justify-end gemini-fade-up">
+                          <div className="max-w-[86%] sm:max-w-[78%] rounded-3xl rounded-tr-md bg-[#edf4f1] text-slate-900 px-5 py-3 text-[14.5px] leading-relaxed shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+                            {msg.content}
+                          </div>
+                        </div>
+                      );
+                    }
+
+                    const mdCitations: MarkdownCitationMeta[] = (msg.citations || []).map((c) => ({
+                      index: c.index,
+                      code: c.doc.code,
+                      title: c.doc.title,
+                      page: c.page,
+                      docType: c.doc.docType,
+                      effectiveLabel: getEffectiveLabel(c.doc)
+                    }));
+
+                    const traceOpen = Boolean(expandedTraces[msg.id]);
+                    const isMsgSpeaking = speakingMsgId === msg.id;
+
+                    return (
+                      <article key={msg.id} className="flex items-start gap-3 sm:gap-4 gemini-fade-up">
+                        {/* Left Gemini Sparkle Mark */}
+                        <div className="w-8 h-8 rounded-full bg-[#eef7f3] border border-[#cce7dc] flex items-center justify-center shrink-0 mt-0.5">
+                          <GeminiForestSparkle className="w-4.5 h-4.5" animated={Boolean(msg.isStreaming)} />
+                        </div>
+
+                        {/* Right Full-Width Borderless Editorial Content */}
+                        <div className="flex-1 min-w-0 space-y-3.5">
+                          {/* Collapsible Gemini Thinking / Grounding Bar */}
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setExpandedTraces((prev) => ({ ...prev, [msg.id]: !prev[msg.id] }))
+                              }
+                              className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#f5f8f7] hover:bg-[#eaf3ef] border border-slate-200/80 text-[12px] text-slate-600 transition"
+                            >
+                              {msg.isStreaming ? (
+                                <Loader2 className="w-3.5 h-3.5 animate-spin text-[#0d6e52]" />
+                              ) : (
+                                <CheckCircle2 className="w-3.5 h-3.5 text-[#1b8a64]" />
+                              )}
+                              <span className="font-medium text-slate-700">
+                                {msg.isStreaming
+                                  ? 'Đang tổng hợp kết quả...'
+                                  : `Đã đối chiếu ${msg.citations?.length || 0} văn bản hiệu lực`}
+                              </span>
+                              <span className="text-slate-400 hidden sm:inline">
+                                · {msg.mode === 'gemini' ? 'Gemini 2.5 Flash' : 'Toàn văn mae.gov.vn'}
+                              </span>
+                              {traceOpen ? (
+                                <ChevronUp className="w-3.5 h-3.5 text-slate-400" />
+                              ) : (
+                                <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+                              )}
+                            </button>
+                            <span className="text-[11px] text-slate-400 tabular-nums">{msg.timestamp}</span>
+                          </div>
+
+                          {/* Expanded Grounding Process Trace */}
+                          {traceOpen && (
+                            <div className="rounded-2xl bg-[#f8fbfa] border border-slate-200/80 p-3.5 text-xs text-slate-600 space-y-2 gemini-fade-up">
+                              <div className="font-semibold text-slate-800">Quy trình đối chiếu nguồn</div>
+                              <ol className="space-y-1 text-[12px] list-decimal list-inside text-slate-600">
+                                <li>
+                                  Quét <strong className="text-slate-800">{msg.searchedCount || checkedIds.size} văn bản</strong> đang bật (đã tự động loại trừ văn bản hết hiệu lực).
+                                </li>
+                                <li>
+                                  Trích xuất điều khoản liên quan theo từ khóa:{' '}
+                                  {(msg.queryTokens || []).slice(0, 6).map((t, ti) => (
+                                    <span
+                                      key={ti}
+                                      className="inline-block px-1.5 py-0.5 mx-0.5 rounded bg-white border border-slate-200 text-[11px] text-slate-700"
+                                    >
+                                      {t}
+                                    </span>
+                                  ))}
+                                </li>
+                                <li>
+                                  Xếp hạng &amp; gắn thẻ trích dẫn tương tác cho{' '}
+                                  <strong className="text-slate-800">{msg.citations?.length || 0} căn cứ</strong> khớp cao nhất.
+                                </li>
+                              </ol>
+                            </div>
+                          )}
+
+                          {/* Rich Gemini Markdown Body */}
+                          {msg.content ? (
+                            <GeminiMarkdown
+                              content={msg.content}
+                              citations={mdCitations}
+                              isStreaming={Boolean(msg.isStreaming)}
+                              onCitationClick={(citIndex, pageOverride) => {
+                                const found = msg.citations?.find((c) => c.index === citIndex);
+                                if (found) {
+                                  openDocumentInspector(found.doc, pageOverride ?? found.page, msg.queryTokens);
+                                }
+                              }}
+                            />
+                          ) : (
+                            <div className="space-y-2.5 py-2">
+                              <div className="h-3.5 rounded-full gemini-shimmer w-full" />
+                              <div className="h-3.5 rounded-full gemini-shimmer w-[86%]" />
+                              <div className="h-3.5 rounded-full gemini-shimmer w-[64%]" />
+                            </div>
+                          )}
+
+                          {/* Grounding Source Cards Strip */}
+                          {!msg.isStreaming && msg.citations && msg.citations.length > 0 && (
+                            <div className="pt-2 space-y-2">
+                              <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                                Nguồn căn cứ trích dẫn ({msg.citations.length})
+                              </div>
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                {msg.citations.map((c) => {
+                                  const isSelected = activeDoc?.id === c.doc.id;
+                                  return (
+                                    <div
+                                      key={c.doc.id}
+                                      onClick={() => openDocumentInspector(c.doc, c.page, msg.queryTokens)}
+                                      className={`group p-2.5 rounded-xl border cursor-pointer transition-all flex items-start gap-2.5 ${
+                                        isSelected
+                                          ? 'bg-[#edf7f3] border-[#9dd6c1]'
+                                          : 'bg-[#fafcfb] hover:bg-[#f2f8f5] border-slate-200/80 hover:border-[#b7dfd0]'
+                                      }`}
+                                    >
+                                      <span className="w-5 h-5 rounded-full bg-[#0d3b2e] text-white text-[10.5px] font-bold flex items-center justify-center shrink-0 mt-0.5">
+                                        {c.index}
+                                      </span>
+                                      <div className="flex-1 min-w-0">
+                                        <div className="flex items-center justify-between gap-1.5">
+                                          <span className="font-bold text-xs text-[#0d3b2e] truncate">
+                                            {c.doc.code}
+                                          </span>
+                                          {c.page && (
+                                            <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-white border border-slate-200 text-slate-600 shrink-0">
+                                              Tr.{c.page}
+                                            </span>
+                                          )}
+                                        </div>
+                                        <p className="text-[11.5px] text-slate-600 line-clamp-1 mt-0.5">
+                                          {c.doc.title}
+                                        </p>
+                                      </div>
+                                      {c.doc.fileUrl && (
+                                        <a
+                                          href={c.doc.fileUrl}
+                                          target="_blank"
+                                          rel="noopener noreferrer"
+                                          onClick={(e) => e.stopPropagation()}
+                                          title="Tải file PDF/DOC gốc"
+                                          className="p-1.5 rounded-lg text-slate-400 hover:text-[#0d3b2e] hover:bg-white shrink-0 transition"
+                                        >
+                                          <Download className="w-3.5 h-3.5" />
+                                        </a>
+                                      )}
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          )}
+
+                          {/* Gemini-style Action Toolbar */}
+                          {!msg.isStreaming && msg.content && (
+                            <div className="pt-1 flex flex-wrap items-center gap-1 text-slate-500">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  navigator.clipboard?.writeText(msg.content.replace(/#p\d+/g, ''));
+                                  setCopiedMsgId(msg.id);
+                                  setTimeout(() => setCopiedMsgId(null), 1800);
+                                  onTriggerToast?.('Đã sao chép kết quả tra cứu.');
+                                }}
+                                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full hover:bg-slate-100 hover:text-slate-900 text-xs transition"
+                                title="Sao chép câu trả lời"
+                              >
+                                {copiedMsgId === msg.id ? (
+                                  <>
+                                    <Check className="w-3.5 h-3.5 text-emerald-600" />
+                                    <span className="text-emerald-700 font-medium">Đã chép</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <Copy className="w-3.5 h-3.5" />
+                                    <span>Sao chép</span>
+                                  </>
+                                )}
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() => handleSpeakText(msg.id, msg.content)}
+                                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs transition ${
+                                  isMsgSpeaking
+                                    ? 'bg-rose-50 text-rose-700 font-medium'
+                                    : 'hover:bg-slate-100 hover:text-slate-900'
+                                }`}
+                                title="Nghe đọc nội dung"
+                              >
+                                {isMsgSpeaking ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
+                                <span>{isMsgSpeaking ? 'Dừng đọc' : 'Nghe'}</span>
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() => exportWord(msg.content)}
+                                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full hover:bg-slate-100 hover:text-slate-900 text-xs transition"
+                                title="Xuất câu trả lời ra Word (.doc)"
+                              >
+                                <FileDown className="w-3.5 h-3.5" />
+                                <span>Word</span>
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() => exportPdf(msg.content)}
+                                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full hover:bg-slate-100 hover:text-slate-900 text-xs transition"
+                                title="In hoặc lưu PDF"
+                              >
+                                <Printer className="w-3.5 h-3.5" />
+                                <span>PDF</span>
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setStudioNotes((p) => [
+                                    {
+                                      id: `n-${Date.now()}`,
+                                      title: `Tra cứu ${msg.timestamp}`,
+                                      content: msg.content,
+                                      createdAt: new Date().toLocaleDateString('vi-VN')
+                                    },
+                                    ...p
+                                  ]);
+                                  setStudioTab('studio');
+                                  setShowRightPanel(true);
+                                  onTriggerToast?.('Đã ghim kết quả vào Studio.');
+                                }}
+                                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full hover:bg-[#eef6f3] hover:text-[#0d3b2e] text-xs transition"
+                                title="Ghim vào ghi chú Studio"
+                              >
+                                <Pin className="w-3.5 h-3.5" />
+                                <span>Ghim Studio</span>
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() => handleRegenerate(msgIdx)}
+                                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full hover:bg-slate-100 hover:text-slate-900 text-xs transition"
+                                title="Tạo lại câu trả lời"
+                              >
+                                <RotateCcw className="w-3.5 h-3.5" />
+                                <span>Tạo lại</span>
+                              </button>
+                            </div>
+                          )}
+
+                          {/* Suggested Follow-up Chips */}
+                          {!msg.isStreaming && msg.followUps && msg.followUps.length > 0 && msgIdx === messages.length - 1 && (
+                            <div className="pt-2 space-y-2">
+                              <div className="text-[11px] font-medium text-slate-400">Hỏi tiếp gợi ý</div>
+                              <div className="flex flex-wrap gap-2">
+                                {msg.followUps.map((fq) => (
+                                  <button
+                                    key={fq}
+                                    type="button"
+                                    onClick={() => handleAsk(fq)}
+                                    className="text-left px-3.5 py-2 rounded-2xl bg-[#f6f9f8] hover:bg-[#eaf4f0] border border-slate-200/90 hover:border-[#a8dbc8] text-xs font-medium text-slate-700 hover:text-[#0d3b2e] transition flex items-center gap-1.5"
+                                  >
+                                    <span>{fq}</span>
+                                    <ArrowUpRight className="w-3.5 h-3.5 text-[#1b8a64] shrink-0" />
+                                  </button>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      </article>
+                    );
+                  })}
+
+                  {/* Active Pre-stream Thinking Skeleton */}
+                  {isAnswering && messages[messages.length - 1]?.role === 'user' && (
+                    <div className="flex items-start gap-3 sm:gap-4 gemini-fade-up">
+                      <div className="w-8 h-8 rounded-full bg-[#eef7f3] border border-[#cce7dc] flex items-center justify-center shrink-0">
+                        <GeminiForestSparkle className="w-4.5 h-4.5" animated />
+                      </div>
+                      <div className="flex-1 space-y-3 pt-1">
+                        <div className="inline-flex items-center gap-2 text-xs font-medium text-[#0d6e52]">
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          <span>{thinkingStage || `Đang đối chiếu ${checkedIds.size} văn bản Bộ NN&MT...`}</span>
+                        </div>
+                        <div className="space-y-2.5 max-w-xl">
+                          <div className="h-3.5 rounded-full gemini-shimmer w-full" />
+                          <div className="h-3.5 rounded-full gemini-shimmer w-[84%]" />
+                          <div className="h-3.5 rounded-full gemini-shimmer w-[58%]" />
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* GEMINI-STYLE FLOATING PROMPT COMPOSER */}
+            <div className="px-3.5 sm:px-6 pb-4 pt-2 bg-gradient-to-t from-white via-white to-white/80">
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  handleAsk();
+                }}
+                className="max-w-3xl mx-auto rounded-3xl bg-[#f3f6f5] border border-slate-200/90 focus-within:bg-white focus-within:border-[#24a77e] focus-within:shadow-[0_4px_20px_rgba(13,59,46,0.08)] transition-all px-4 pt-3 pb-2.5"
+              >
+                <textarea
+                  ref={textareaRef}
+                  rows={1}
+                  value={aiInput}
+                  onChange={(e) => setAiInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                      e.preventDefault();
+                      handleAsk();
+                    }
+                  }}
+                  placeholder={`Hỏi quy định, định mức, thủ tục hoặc số hiệu văn bản từ ${checkedIds.size} nguồn...`}
+                  className="w-full resize-none bg-transparent text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none leading-relaxed max-h-36"
+                />
+
+                <div className="mt-2 flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <button
+                      type="button"
+                      onClick={() => setShowAddModal(true)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full hover:bg-slate-200/70 text-[11.5px] font-medium text-slate-600 transition"
+                      title="Thêm văn bản từ máy tính"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Tài liệu</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setTempKey(geminiKey);
+                        setShowKeyModal(true);
+                      }}
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11.5px] font-medium transition ${
+                        geminiKey
+                          ? 'bg-emerald-100/80 text-[#0d3b2e]'
+                          : 'hover:bg-slate-200/70 text-slate-600'
                       }`}
                     >
-                      <div className="flex items-center justify-between gap-3 mb-1 text-[10px] opacity-75">
-                        <span className="font-bold">
-                          {msg.role === 'user' ? 'Bạn' : msg.mode === 'gemini' ? 'Gemini AI (Chuẩn nguồn mae.gov.vn)' : 'Đối chiếu mae.gov.vn'}
-                        </span>
-                        <span>{msg.timestamp}</span>
-                      </div>
-
-                      <div className="whitespace-pre-line">{msg.content}</div>
-
-                      {msg.citations && msg.citations.length > 0 && (
-                        <div className="mt-3 pt-2.5 border-t border-slate-200 flex flex-wrap gap-1.5">
-                          {msg.citations.map((c) => (
-                            <button
-                              key={c.doc.id}
-                              type="button"
-                              onClick={() => {
-                                setActiveDoc(c.doc);
-                                setStudioTab('detail');
-                              }}
-                              className="px-2.5 py-1 rounded-lg bg-white hover:bg-emerald-50 border border-emerald-200 text-[11px] font-bold text-[#0d3b2e]"
-                            >
-                              [{c.index}] {c.doc.code}
-                            </button>
-                          ))}
-                        </div>
-                      )}
-
-                      {msg.role === 'assistant' && (
-                        <div className="mt-2.5 pt-2 border-t border-slate-200/80 flex items-center gap-3 text-[11px]">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setStudioNotes((p) => [
-                                { id: `n-${Date.now()}`, title: `Ghi chú ${msg.timestamp}`, content: msg.content, createdAt: new Date().toLocaleDateString('vi-VN') },
-                                ...p
-                              ]);
-                              setStudioTab('studio');
-                              onTriggerToast?.('Đã ghim câu trả lời vào Studio.');
-                            }}
-                            className="inline-flex items-center gap-1 font-bold text-[#0d3b2e] hover:underline"
-                          >
-                            <Pin className="w-3 h-3" /> Ghim vào Studio
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              navigator.clipboard?.writeText(msg.content);
-                              onTriggerToast?.('Đã sao chép.');
-                            }}
-                            className="inline-flex items-center gap-1 text-slate-600 hover:underline"
-                          >
-                            <Copy className="w-3 h-3" /> Sao chép
-                          </button>
-                        </div>
-                      )}
-
-                      {msg.followUps && msg.followUps.length > 0 && (
-                        <div className="mt-2.5 pt-2 border-t border-slate-200/80 space-y-1">
-                          <div className="text-[10px] font-bold uppercase text-slate-400">Hỏi tiếp gợi ý:</div>
-                          {msg.followUps.map((fq) => (
-                            <button
-                              key={fq}
-                              type="button"
-                              onClick={() => handleAsk(fq)}
-                              className="block w-full text-left px-2.5 py-1.5 rounded-lg bg-white hover:bg-emerald-50 border border-slate-200 text-[11px] font-medium text-[#0d3b2e]"
-                            >
-                              ↳ {fq}
-                            </button>
-                          ))}
-                        </div>
-                      )}
-                    </div>
+                      <Sparkles className="w-3 h-3 text-[#0d6e52]" />
+                      <span>{geminiKey ? 'Gemini 2.5 Flash' : 'Chế độ toàn văn'}</span>
+                    </button>
                   </div>
-                ))
-              )}
-              {isAnswering && (
-                <div className="flex items-center gap-2 text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 w-fit">
-                  <Loader2 className="w-4 h-4 animate-spin text-[#0d3b2e]" />
-                  Đang đối chiếu {checkedIds.size} văn bản Bộ NN&amp;MT...
-                </div>
-              )}
-              <div ref={chatEndRef} />
-            </div>
 
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                handleAsk();
-              }}
-              className="p-3 border-t border-slate-100 bg-white flex items-center gap-2"
-            >
-              <input
-                type="text"
-                value={aiInput}
-                onChange={(e) => setAiInput(e.target.value)}
-                placeholder={`Hỏi từ ${checkedIds.size} nguồn Bộ NN&MT đang chọn...`}
-                className="flex-1 px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#24a77e]"
-              />
-              <button
-                type="submit"
-                disabled={isAnswering || !aiInput.trim()}
-                className="px-4 py-2.5 rounded-xl bg-[#0d3b2e] hover:bg-[#145543] disabled:bg-slate-300 text-white text-xs sm:text-sm font-bold flex items-center gap-1.5 shrink-0"
-              >
-                <Send className="w-4 h-4" /> Hỏi
-              </button>
-            </form>
+                  <button
+                    type="submit"
+                    disabled={isAnswering || !aiInput.trim()}
+                    className="w-9 h-9 rounded-full bg-[#0d3b2e] hover:bg-[#145543] disabled:bg-slate-300 text-white flex items-center justify-center shrink-0 transition shadow-xs cursor-pointer disabled:cursor-not-allowed"
+                    title="Gửi câu hỏi (Enter)"
+                  >
+                    {isAnswering ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+                  </button>
+                </div>
+              </form>
+              <div className="max-w-3xl mx-auto text-center mt-1.5 text-[10.5px] text-slate-400">
+                Đối chiếu nguồn trực tiếp từ Cổng thông tin Bộ NN&amp;MT (mae.gov.vn) · Nhấn thẻ [1], [2] để kiểm chứng toàn văn gốc.
+              </div>
+            </div>
           </section>
 
-          {/* PANEL 3: CHI TIẾT VĂN BẢN & STUDIO */}
-          <aside
-            className={`${
-              showSourcesPanel ? 'lg:col-span-4' : 'lg:col-span-5'
-            } bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col h-[720px] overflow-hidden`}
-          >
-            <div className="px-3 py-2.5 border-b border-slate-100 bg-slate-50/80 flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => setStudioTab('detail')}
-                className={`flex-1 py-1.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition ${
-                  studioTab === 'detail' ? 'bg-[#0d3b2e] text-white' : 'text-slate-600 hover:bg-slate-200/60'
-                }`}
-              >
-                <FileText className="w-3.5 h-3.5" /> Chi tiết Văn bản
-              </button>
-              <button
-                type="button"
-                onClick={() => setStudioTab('studio')}
-                className={`flex-1 py-1.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition ${
-                  studioTab === 'studio' ? 'bg-[#0d3b2e] text-white' : 'text-slate-600 hover:bg-slate-200/60'
-                }`}
-              >
-                <BarChart3 className="w-3.5 h-3.5" /> Studio ({studioNotes.length})
-              </button>
-            </div>
+          {/* PANEL 3: CHI TIẾT VĂN BẢN & STUDIO (COLLAPSIBLE RIGHT INSPECTOR) */}
+          {showRightPanel && (
+            <aside className="w-full lg:w-[355px] xl:w-[390px] shrink-0 bg-white rounded-2xl border border-slate-200/90 shadow-[0_1px_3px_rgba(15,23,42,0.03)] flex flex-col h-[540px] lg:h-full overflow-hidden">
+              <div className="p-2.5 border-b border-slate-100 bg-[#fafcfb] flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setStudioTab('detail')}
+                  className={`flex-1 py-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition ${
+                    studioTab === 'detail'
+                      ? 'bg-[#0d3b2e] text-white shadow-xs'
+                      : 'text-slate-600 hover:bg-slate-200/60'
+                  }`}
+                >
+                  <FileText className="w-3.5 h-3.5" /> Chi tiết Văn bản
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setStudioTab('studio')}
+                  className={`flex-1 py-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition ${
+                    studioTab === 'studio'
+                      ? 'bg-[#0d3b2e] text-white shadow-xs'
+                      : 'text-slate-600 hover:bg-slate-200/60'
+                  }`}
+                >
+                  <BarChart3 className="w-3.5 h-3.5" /> Studio ({studioNotes.length})
+                </button>
+              </div>
 
-            {studioTab === 'detail' ? (
-              <div className="flex-1 overflow-y-auto p-5 space-y-4">
-                {!activeDoc ? (
-                  <div className="py-16 text-center text-xs text-slate-500">
-                    Chọn một văn bản ở cột bên trái hoặc bấm vào thẻ trích dẫn [1], [2]... để xem chi tiết.
-                  </div>
-                ) : (
-                  <>
-                    <div className="space-y-2">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-xs font-extrabold text-[#0d3b2e]">
-                          {activeDoc.code}
-                        </span>
-                        {getEffectiveBadge(activeDoc)}
-                      </div>
-                      <div className="flex flex-wrap gap-1.5 text-[11px] font-semibold">
-                        <span className="px-2 py-0.5 rounded bg-sky-50 text-sky-800">{activeDoc.topic}</span>
-                        <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700">{activeDoc.docType}</span>
-                      </div>
+              {studioTab === 'detail' ? (
+                <div className="flex-1 overflow-y-auto legal-scroll p-4 pb-24 space-y-4">
+                  {!activeDoc ? (
+                    <div className="py-16 px-4 text-center text-xs text-slate-500 space-y-2">
+                      <FileText className="w-8 h-8 text-slate-300 mx-auto" />
+                      <p>Chọn một văn bản ở Kho nguồn hoặc nhấn vào thẻ trích dẫn [1], [2] để kiểm chứng toàn văn gốc.</p>
                     </div>
-
-                    <div className="grid grid-cols-2 gap-2.5 bg-slate-50 border border-slate-200 rounded-2xl p-3.5 text-xs">
-                      <div>
-                        <span className="text-slate-500">Ngày ban hành:</span>
-                        <div className="font-bold text-slate-900 mt-0.5">{activeDoc.issueDateRaw || '—'}</div>
-                      </div>
-                      <div>
-                        <span className="text-slate-500">Ngày hiệu lực:</span>
-                        <div className="font-bold text-[#0d3b2e] mt-0.5">
-                          {activeDoc.effectiveDateRaw || 'Xem trong file đính kèm'}
+                  ) : (
+                    <>
+                      <div className="space-y-2.5">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="px-2.5 py-1 rounded-lg bg-[#edf7f3] border border-[#bde2d4] text-xs font-bold text-[#0d3b2e]">
+                            {activeDoc.code}
+                          </span>
+                          {getEffectiveBadge(activeDoc)}
+                        </div>
+                        <div className="flex flex-wrap gap-1.5 text-[11px] font-medium">
+                          <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700">{activeDoc.topic}</span>
+                          <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600">{activeDoc.docType}</span>
                         </div>
                       </div>
-                    </div>
 
-                    <div className="space-y-1.5">
-                      <div className="text-xs font-bold uppercase tracking-wider text-slate-500">Trích yếu nội dung</div>
-                      <p className="text-sm text-slate-800 leading-relaxed bg-emerald-50/40 border border-emerald-200/70 p-4 rounded-2xl">
-                        {activeDoc.title}
-                      </p>
-                    </div>
-
-                    {fullTextMap[activeDoc.id] && fullTextMap[activeDoc.id].length > 0 && (
-                      <div className="space-y-2">
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="text-xs font-bold uppercase tracking-wider text-[#0d3b2e]">
-                            Toàn văn PDF đã lưu bộ nhớ ({fullTextMap[activeDoc.id].length} trang)
-                          </div>
-                          <div className="flex items-center gap-1 text-[11px]">
-                            <button
-                              type="button"
-                              disabled={activePageIdx <= 0}
-                              onClick={() => setActivePageIdx((p) => Math.max(0, p - 1))}
-                              className="px-2 py-0.5 rounded border border-slate-200 bg-white disabled:opacity-40"
-                            >
-                              ←
-                            </button>
-                            <span className="font-bold">
-                              Tr.{fullTextMap[activeDoc.id][activePageIdx]?.page || 1}
-                            </span>
-                            <button
-                              type="button"
-                              disabled={activePageIdx >= fullTextMap[activeDoc.id].length - 1}
-                              onClick={() =>
-                                setActivePageIdx((p) => Math.min(fullTextMap[activeDoc.id].length - 1, p + 1))
-                              }
-                              className="px-2 py-0.5 rounded border border-slate-200 bg-white disabled:opacity-40"
-                            >
-                              →
-                            </button>
+                      <div className="grid grid-cols-2 gap-2.5 bg-[#f8faf9] border border-slate-200/80 rounded-xl p-3 text-xs">
+                        <div>
+                          <span className="text-[11px] text-slate-500">Ngày ban hành</span>
+                          <div className="font-semibold text-slate-900 mt-0.5 tabular-nums">
+                            {activeDoc.issueDateRaw || '—'}
                           </div>
                         </div>
-                        <div className="text-xs text-slate-700 leading-relaxed whitespace-pre-line bg-slate-50 border border-slate-200 p-3.5 rounded-2xl max-h-64 overflow-y-auto">
-                          {fullTextMap[activeDoc.id][activePageIdx]?.text || ''}
+                        <div>
+                          <span className="text-[11px] text-slate-500">Ngày hiệu lực</span>
+                          <div className="font-semibold text-[#0d5940] mt-0.5 tabular-nums">
+                            {activeDoc.effectiveDateRaw || 'Xem trong file gốc'}
+                          </div>
                         </div>
                       </div>
-                    )}
 
-                    {activeDoc.customContent && (
                       <div className="space-y-1.5">
-                        <div className="text-xs font-bold uppercase tracking-wider text-slate-500">Nội dung tệp đính kèm</div>
-                        <pre className="text-xs text-slate-700 whitespace-pre-wrap bg-slate-50 border border-slate-200 p-3.5 rounded-2xl max-h-64 overflow-y-auto font-sans">
-                          {activeDoc.customContent}
-                        </pre>
+                        <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                          Trích yếu nội dung
+                        </div>
+                        <p className="text-[13px] text-slate-800 leading-relaxed bg-[#f5faf8] border border-[#d6ede4] p-3.5 rounded-xl">
+                          {activeDoc.title}
+                        </p>
                       </div>
-                    )}
 
-                    <div className="flex flex-wrap gap-2 pt-2 border-t border-slate-100">
-                      {activeDoc.fileUrl && (
-                        <a
-                          href={activeDoc.fileUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="px-4 py-2 rounded-xl bg-[#0d3b2e] hover:bg-[#145543] text-white text-xs font-bold flex items-center gap-1.5"
-                        >
-                          <Download className="w-3.5 h-3.5" /> Tải file gốc (PDF/DOC)
-                        </a>
+                      {activeDocChunks.length > 0 && (
+                        <div className="space-y-2.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="text-[11px] font-semibold uppercase tracking-wider text-[#0d5940]">
+                              Toàn văn PDF ({activeDocChunks.length} trang)
+                            </div>
+                            <div className="flex items-center gap-1 text-[11px]">
+                              <button
+                                type="button"
+                                disabled={activePageIdx <= 0}
+                                onClick={() => {
+                                  setActivePageIdx((p) => Math.max(0, p - 1));
+                                  setCitedPageNotice(null);
+                                }}
+                                className="px-2 py-0.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-40"
+                              >
+                                ←
+                              </button>
+                              <span className="font-semibold text-slate-700 px-1 tabular-nums">
+                                Tr.{activeDocChunks[activePageIdx]?.page || 1}
+                              </span>
+                              <button
+                                type="button"
+                                disabled={activePageIdx >= activeDocChunks.length - 1}
+                                onClick={() => {
+                                  setActivePageIdx((p) => Math.min(activeDocChunks.length - 1, p + 1));
+                                  setCitedPageNotice(null);
+                                }}
+                                className="px-2 py-0.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-40"
+                              >
+                                →
+                              </button>
+                            </div>
+                          </div>
+
+                          {citedPageNotice && (
+                            <div className="px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200/80 text-[11px] font-medium text-amber-900 flex items-center justify-between gap-2">
+                              <span>Đang mở trang trích dẫn (Tr.{citedPageNotice})</span>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setCitedPageNotice(null);
+                                  setHighlightTerms([]);
+                                }}
+                                className="text-amber-700 hover:underline text-[10.5px]"
+                              >
+                                Tắt tô sáng
+                              </button>
+                            </div>
+                          )}
+
+                          {/* In-document quick search */}
+                          <div className="relative">
+                            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                            <input
+                              type="text"
+                              value={docPageSearch}
+                              onChange={(e) => setDocPageSearch(e.target.value)}
+                              placeholder="Tìm nhanh trong toàn văn văn bản này..."
+                              className="w-full pl-8 pr-3 py-1.5 text-[11.5px] bg-[#f8faf9] border border-slate-200 rounded-xl focus:outline-none focus:bg-white focus:border-[#24a77e]"
+                            />
+                          </div>
+
+                          {activeDocMatchingPages.length > 0 && (
+                            <div className="flex flex-wrap items-center gap-1 text-[10.5px]">
+                              <span className="text-slate-500">Khớp tại trang:</span>
+                              {activeDocMatchingPages.slice(0, 8).map((idx) => (
+                                <button
+                                  key={idx}
+                                  type="button"
+                                  onClick={() => setActivePageIdx(idx)}
+                                  className={`px-2 py-0.5 rounded-md font-semibold transition ${
+                                    activePageIdx === idx
+                                      ? 'bg-[#0d3b2e] text-white'
+                                      : 'bg-emerald-50 text-[#0d5940] hover:bg-emerald-100'
+                                  }`}
+                                >
+                                  Tr.{activeDocChunks[idx]?.page}
+                                </button>
+                              ))}
+                            </div>
+                          )}
+
+                          <div className="text-[12.5px] text-slate-700 leading-[1.68] whitespace-pre-line bg-[#fafcfb] border border-slate-200/90 p-3.5 rounded-xl max-h-72 overflow-y-auto legal-scroll">
+                            {renderHighlightedText(activeCleanedPageText, effectiveHighlightTerms)}
+                          </div>
+                        </div>
                       )}
-                      {activeDoc.detailUrl && (
-                        <a
-                          href={activeDoc.detailUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="px-4 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-bold flex items-center gap-1.5"
-                        >
-                          Mở trên mae.gov.vn <ExternalLink className="w-3.5 h-3.5" />
-                        </a>
+
+                      {activeDoc.customContent && (
+                        <div className="space-y-1.5">
+                          <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                            Nội dung tệp đính kèm
+                          </div>
+                          <pre className="text-xs text-slate-700 whitespace-pre-wrap bg-[#fafcfb] border border-slate-200 p-3.5 rounded-xl max-h-64 overflow-y-auto legal-scroll font-sans leading-relaxed">
+                            {activeDoc.customContent}
+                          </pre>
+                        </div>
                       )}
+
+                      <div className="flex flex-wrap gap-2 pt-3 border-t border-slate-100">
+                        {activeDoc.fileUrl && (
+                          <a
+                            href={activeDoc.fileUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="px-3.5 py-2 rounded-xl bg-[#0d3b2e] hover:bg-[#145543] text-white text-xs font-semibold flex items-center gap-1.5 transition"
+                          >
+                            <Download className="w-3.5 h-3.5" /> Tải PDF/DOC gốc
+                          </a>
+                        )}
+                        {activeDoc.detailUrl && (
+                          <a
+                            href={activeDoc.detailUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200/90 text-xs font-semibold flex items-center gap-1.5 transition"
+                          >
+                            mae.gov.vn <ExternalLink className="w-3.5 h-3.5" />
+                          </a>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleAsk(`Phân tích nội dung chính, đối tượng áp dụng và lưu ý khi thực hiện văn bản ${activeDoc.code}`)
+                          }
+                          className="w-full px-3.5 py-2 rounded-xl bg-[#eef6f3] hover:bg-[#e0efe9] text-[#0d3b2e] border border-[#c5e4d8] text-xs font-semibold flex items-center justify-center gap-1.5 transition"
+                        >
+                          <Sparkles className="w-3.5 h-3.5" /> Phân tích chuyên sâu văn bản này
+                        </button>
+                      </div>
+                    </>
+                  )}
+                </div>
+              ) : (
+                <div className="flex-1 overflow-y-auto legal-scroll p-4 space-y-4">
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={generateBriefing}
+                      className="p-2.5 rounded-xl bg-[#edf7f3] hover:bg-[#dff1ea] border border-[#c4e3d7] text-left text-xs font-semibold text-[#0d3b2e] flex items-center gap-1.5 transition"
+                    >
+                      <FileSignature className="w-4 h-4 text-[#1b8a64] shrink-0" /> Tóm tắt kho VB
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const lastAi = [...messages].reverse().find((m) => m.role === 'assistant');
+                        handleSpeakText('studio-audio', lastAi?.content || activeDoc?.title || '');
+                      }}
+                      className={`p-2.5 rounded-xl border text-left text-xs font-semibold flex items-center gap-1.5 transition ${
+                        speakingMsgId === 'studio-audio'
+                          ? 'bg-rose-600 text-white border-rose-700'
+                          : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-800'
+                      }`}
+                    >
+                      {speakingMsgId === 'studio-audio' ? (
+                        <VolumeX className="w-4 h-4 shrink-0" />
+                      ) : (
+                        <Volume2 className="w-4 h-4 text-[#0d6e52] shrink-0" />
+                      )}
+                      {speakingMsgId === 'studio-audio' ? 'Dừng đọc' : 'Đọc tổng hợp'}
+                    </button>
+                  </div>
+
+                  <div className="space-y-2">
+                    <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                      Xuất báo cáo tổng hợp
+                    </div>
+                    <div className="grid grid-cols-3 gap-1.5">
                       <button
                         type="button"
-                        onClick={() => handleAsk(`Phân tích nội dung chính và lưu ý khi thực hiện văn bản ${activeDoc.code}`)}
-                        className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold"
+                        onClick={() => exportWord()}
+                        className="py-2 rounded-xl bg-[#0d3b2e] hover:bg-[#145543] text-white text-[11.5px] font-semibold flex items-center justify-center gap-1 transition"
                       >
-                        Hỏi AI về VB này →
+                        <FileDown className="w-3.5 h-3.5" /> Word
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => exportPdf()}
+                        className="py-2 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-[11.5px] font-semibold flex items-center justify-center gap-1 transition"
+                      >
+                        <Printer className="w-3.5 h-3.5" /> PDF
+                      </button>
+                      <button
+                        type="button"
+                        onClick={exportExcel}
+                        className="py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-[11.5px] font-semibold flex items-center justify-center gap-1 transition"
+                      >
+                        <Download className="w-3.5 h-3.5" /> Excel
                       </button>
                     </div>
-                  </>
-                )}
-              </div>
-            ) : (
-              <div className="flex-1 overflow-y-auto p-4 space-y-4">
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={generateBriefing}
-                    className="p-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-left text-xs font-bold text-[#0d3b2e] flex items-center gap-1.5"
-                  >
-                    <FileSignature className="w-4 h-4 text-[#24a77e]" /> Tóm tắt kho VB
-                  </button>
-                  <button
-                    type="button"
-                    onClick={toggleSpeak}
-                    className={`p-2.5 rounded-xl border text-left text-xs font-bold flex items-center gap-1.5 ${
-                      isSpeaking ? 'bg-rose-600 text-white border-rose-700' : 'bg-indigo-50 hover:bg-indigo-100 border-indigo-200 text-indigo-900'
-                    }`}
-                  >
-                    {isSpeaking ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
-                    {isSpeaking ? 'Dừng đọc' : 'Audio Overview'}
-                  </button>
-                </div>
-
-                <div className="space-y-2">
-                  <div className="text-[11px] font-extrabold uppercase text-slate-700">Xuất Báo cáo Tổng hợp</div>
-                  <div className="grid grid-cols-3 gap-1.5">
-                    <button type="button" onClick={exportWord} className="py-2 rounded-xl bg-[#0d3b2e] text-white text-[11px] font-bold flex items-center justify-center gap-1">
-                      <FileDown className="w-3.5 h-3.5" /> Word
-                    </button>
-                    <button type="button" onClick={exportPdf} className="py-2 rounded-xl bg-rose-700 text-white text-[11px] font-bold flex items-center justify-center gap-1">
-                      <Printer className="w-3.5 h-3.5" /> PDF
-                    </button>
-                    <button type="button" onClick={exportExcel} className="py-2 rounded-xl bg-emerald-700 text-white text-[11px] font-bold flex items-center justify-center gap-1">
-                      <Download className="w-3.5 h-3.5" /> Excel
-                    </button>
                   </div>
-                </div>
 
-                <div className="space-y-1.5">
-                  <div className="text-[11px] font-extrabold uppercase text-slate-700">
-                    Thống kê {maeDocs.length} văn bản theo chuyên mục
+                  <div className="space-y-1.5">
+                    <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                      Thống kê {maeDocs.length} văn bản theo chuyên mục
+                    </div>
+                    <div className="space-y-1">
+                      {topicStats.map(([tp, count]) => (
+                        <button
+                          key={tp}
+                          type="button"
+                          onClick={() => {
+                            setTopicFilter(tp);
+                            setShowSourcesPanel(true);
+                          }}
+                          className="w-full flex items-center justify-between px-3 py-1.5 rounded-xl bg-[#f8faf9] hover:bg-[#edf7f3] border border-slate-200/80 text-[11.5px] transition"
+                        >
+                          <span className="truncate font-medium text-slate-700">{tp}</span>
+                          <span className="font-bold text-[#0d3b2e] shrink-0 ml-2 tabular-nums">{count}</span>
+                        </button>
+                      ))}
+                    </div>
                   </div>
-                  <div className="space-y-1">
-                    {topicStats.map(([tp, count]) => (
-                      <button
-                        key={tp}
-                        type="button"
-                        onClick={() => {
-                          setTopicFilter(tp);
-                          setShowSourcesPanel(true);
-                        }}
-                        className="w-full flex items-center justify-between px-3 py-1.5 rounded-lg bg-slate-50 hover:bg-emerald-50 border border-slate-200 text-[11px]"
-                      >
-                        <span className="truncate font-medium text-slate-800">{tp}</span>
-                        <span className="font-extrabold text-[#0d3b2e] shrink-0 ml-2">{count}</span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
 
-                {studioNotes.length > 0 && (
-                  <div className="space-y-2">
-                    <div className="text-[11px] font-extrabold uppercase text-slate-700">Ghi chú đã ghim</div>
-                    {studioNotes.map((n) => (
-                      <div key={n.id} className="p-3 rounded-xl bg-emerald-50/50 border border-emerald-200 text-xs space-y-1">
-                        <div className="flex justify-between font-bold text-[#0d3b2e]">
-                          <span>{n.title}</span>
-                          <button type="button" onClick={() => setStudioNotes((p) => p.filter((x) => x.id !== n.id))} className="text-rose-600">
-                            Xóa
-                          </button>
-                        </div>
-                        <p className="text-slate-700 line-clamp-4 whitespace-pre-line">{n.content}</p>
+                  {studioNotes.length > 0 && (
+                    <div className="space-y-2">
+                      <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                        Ghi chú đã ghim
                       </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
-          </aside>
+                      {studioNotes.map((n) => (
+                        <div
+                          key={n.id}
+                          className="p-3 rounded-xl bg-[#f5faf8] border border-[#cde7dc] text-xs space-y-1.5"
+                        >
+                          <div className="flex justify-between items-center font-semibold text-[#0d3b2e]">
+                            <span className="truncate">{n.title}</span>
+                            <button
+                              type="button"
+                              onClick={() => setStudioNotes((p) => p.filter((x) => x.id !== n.id))}
+                              className="text-rose-600 text-[11px] hover:underline shrink-0 ml-2"
+                            >
+                              Xóa
+                            </button>
+                          </div>
+                          <div className="text-slate-700 line-clamp-4 whitespace-pre-line text-[11.5px] leading-relaxed">
+                            {n.content.replace(/#p\d+/g, '').replace(/[#*`>]/g, '')}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </aside>
+          )}
         </div>
       </div>
 
       {/* MODAL THÊM FILE MÁY */}
       {showAddModal && (
-        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <form onSubmit={handleAddCustomDoc} className="bg-white rounded-2xl max-w-lg w-full p-5 shadow-2xl border border-slate-200 space-y-3">
+        <div className="fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <form
+            onSubmit={handleAddCustomDoc}
+            className="bg-white rounded-2xl max-w-lg w-full p-5 shadow-2xl border border-slate-200 space-y-3.5"
+          >
             <div className="flex justify-between items-center">
               <h3 className="font-bold text-slate-900 text-base">Thêm tài liệu riêng từ máy tính</h3>
-              <button type="button" onClick={() => setShowAddModal(false)} className="p-1 rounded-lg hover:bg-slate-100">
+              <button
+                type="button"
+                onClick={() => setShowAddModal(false)}
+                className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500"
+              >
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <label className="block w-full p-4 rounded-xl border-2 border-dashed border-emerald-300 bg-emerald-50/50 hover:bg-emerald-50 cursor-pointer text-center space-y-1">
-              <Upload className="w-6 h-6 text-[#0d3b2e] mx-auto" />
-              <div className="text-xs font-bold text-[#0d3b2e]">Chọn file từ máy (.TXT, .MD, .CSV, .JSON, .PDF, .DOC, .DOCX)</div>
-              <input type="file" accept=".txt,.md,.csv,.json,.xml,.html,.pdf,.doc,.docx" onChange={handleFileUpload} className="hidden" />
+            <label className="block w-full p-4 rounded-xl border-2 border-dashed border-[#a8dbc8] bg-[#f4faf7] hover:bg-[#eaf6f1] cursor-pointer text-center space-y-1 transition">
+              <Upload className="w-6 h-6 text-[#0d6e52] mx-auto" />
+              <div className="text-xs font-semibold text-[#0d3b2e]">
+                Chọn file từ máy (.TXT, .MD, .CSV, .JSON, .PDF, .DOC, .DOCX)
+              </div>
+              <input
+                type="file"
+                accept=".txt,.md,.csv,.json,.xml,.html,.pdf,.doc,.docx"
+                onChange={handleFileUpload}
+                className="hidden"
+              />
             </label>
             <input
               type="text"
@@ -1509,22 +2376,29 @@ ${srcText || '(Không có văn bản trùng khớp trực tiếp)'}`;
               value={newTitle}
               onChange={(e) => setNewTitle(e.target.value)}
               placeholder="Tên văn bản / số hiệu..."
-              className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-xl"
+              className="w-full px-3.5 py-2 text-xs sm:text-sm border border-slate-300 rounded-xl focus:outline-none focus:border-[#24a77e]"
             />
             <textarea
               rows={5}
               required
               value={newBody}
               onChange={(e) => setNewBody(e.target.value)}
-              placeholder="Dán nội dung văn bản để NotebookLM phân tích trực tiếp..."
-              className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-xl"
+              placeholder="Dán nội dung văn bản để hệ thống phân tích và đối chiếu trực tiếp..."
+              className="w-full px-3.5 py-2 text-xs sm:text-sm border border-slate-300 rounded-xl focus:outline-none focus:border-[#24a77e]"
             />
             <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setShowAddModal(false)} className="px-3 py-2 text-xs font-semibold text-slate-600">
+              <button
+                type="button"
+                onClick={() => setShowAddModal(false)}
+                className="px-3.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl"
+              >
                 Hủy
               </button>
-              <button type="submit" className="px-4 py-2 rounded-xl bg-[#0d3b2e] text-white text-xs font-bold">
-                Thêm vào Nguồn
+              <button
+                type="submit"
+                className="px-4 py-2 rounded-xl bg-[#0d3b2e] hover:bg-[#145543] text-white text-xs font-semibold"
+              >
+                Thêm vào Kho nguồn
               </button>
             </div>
           </form>
@@ -1533,28 +2407,37 @@ ${srcText || '(Không có văn bản trùng khớp trực tiếp)'}`;
 
       {/* MODAL CẤU HÌNH GEMINI API KEY */}
       {showKeyModal && (
-        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl border border-slate-200 space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="font-bold text-slate-900 text-base flex items-center gap-2">
-                <Key className="w-4 h-4 text-[#0d3b2e]" /> Cấu hình Gemini API Key
+                <Key className="w-4 h-4 text-[#0d6e52]" /> Kết nối Gemini 2.5 Flash
               </h3>
-              <button type="button" onClick={() => setShowKeyModal(false)} className="p-1 rounded-lg hover:bg-slate-100">
+              <button
+                type="button"
+                onClick={() => setShowKeyModal(false)}
+                className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500"
+              >
                 <X className="w-4 h-4" />
               </button>
             </div>
             <p className="text-xs text-slate-600 leading-relaxed">
-              Dán Gemini API Key (lưu cục bộ trên trình duyệt) để AI phân tích sâu và chính xác dựa trên 209+ văn bản từ <strong>mae.gov.vn</strong> bạn đang tích chọn.
+              Nhập Gemini API Key (chỉ lưu cục bộ trên trình duyệt của bạn) để kích hoạt chế độ tổng hợp &amp; stream câu trả lời sâu từ{' '}
+              <strong>{maeDocs.length} văn bản hiệu lực</strong> của Bộ NN&amp;MT.
             </p>
             <input
               type="password"
               value={tempKey}
               onChange={(e) => setTempKey(e.target.value)}
               placeholder="AIzaSy..."
-              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl"
+              className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:border-[#24a77e]"
             />
             <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setTempKey('')} className="px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl">
+              <button
+                type="button"
+                onClick={() => setTempKey('')}
+                className="px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl"
+              >
                 Xóa Key
               </button>
               <button
@@ -1569,9 +2452,9 @@ ${srcText || '(Không có văn bản trùng khớp trực tiếp)'}`;
                     // ignore
                   }
                   setShowKeyModal(false);
-                  onTriggerToast?.(trimmed ? 'Đã bật Gemini AI!' : 'Đã tắt Gemini AI.');
+                  onTriggerToast?.(trimmed ? 'Đã bật chế độ Gemini 2.5 Flash!' : 'Đã chuyển về chế độ Phân tích toàn văn.');
                 }}
-                className="px-4 py-2 text-xs font-bold bg-[#0d3b2e] text-white rounded-xl"
+                className="px-4 py-2 text-xs font-semibold bg-[#0d3b2e] hover:bg-[#145543] text-white rounded-xl"
               >
                 Lưu cấu hình
               </button>
