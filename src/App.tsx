@@ -25,7 +25,8 @@ import {
   Camera,
   MessageCircle,
   Users,
-  Scale
+  Scale,
+  Calculator
 } from 'lucide-react';
 import {
   BrandEmblemIcon,
@@ -40,6 +41,7 @@ import {
   ForestryCompassIcon
 } from './components/ForestryIcons';
 import LegalHandbook from './components/LegalHandbook';
+import ForestryNormCalculator from './components/ForestryNormCalculator';
 import ForestTreeLookup from './components/ForestTreeLookup';
 import XLVPHCLookup from './components/XLVPHCLookup';
 import {
@@ -49,12 +51,13 @@ import {
   NewsArticle
 } from './components/NewsModalsAndAdmin';
 
-type TabId = 'home' | 'news' | 'notebook' | 'species' | 'xlvphc' | 'elearning' | 'apps' | 'admin';
+type TabId = 'home' | 'news' | 'notebook' | 'norms' | 'species' | 'xlvphc' | 'elearning' | 'apps' | 'admin';
 
 const ROUTE_MAP: Record<TabId, string> = {
   home: '/',
   news: '/tintuc',
   notebook: '/tracuu',
+  norms: '/dinhmuc',
   species: '/cayrung',
   xlvphc: '/xlvphc',
   elearning: '/daotao',
@@ -478,6 +481,7 @@ export default function App() {
     { id: 'home', label: 'Trang chủ', icon: NavHomeIcon },
     { id: 'news', label: 'Tin tức & Chuyên đề', icon: NavNewsIcon },
     { id: 'notebook', label: 'Tra cứu văn bản', icon: NavLegalIcon },
+    { id: 'norms', label: 'Tính Định mức', icon: Calculator },
     { id: 'species', label: 'Thực vật & Động vật', icon: NavBotanicalIcon },
     { id: 'xlvphc', label: 'Tra cứu XLVPHC', icon: NavEnforcementIcon },
     { id: 'elearning', label: 'Đào tạo E-Learning', icon: NavAcademyIcon },
@@ -862,6 +866,13 @@ export default function App() {
                         badgeClass: 'bg-emerald-50 text-[#16654c] border border-emerald-200'
                       },
                       {
+                        tab: 'norms' as TabId,
+                        title: 'Tính Định mức Lâm nghiệp',
+                        desc: 'Rừng trồng, khai thác, thiết kế, GIS & Carbon',
+                        icon: Calculator,
+                        badgeClass: 'bg-lime-50 text-lime-800 border border-lime-200'
+                      },
+                      {
                         tab: 'species' as TabId,
                         title: 'Thực vật & Động vật rừng',
                         desc: 'Nhận diện đa ảnh Top 3 & Sách Đỏ VN',
@@ -1068,6 +1079,11 @@ export default function App() {
         {/* 3. TRA CỨU VĂN BẢN (/tracuu)               */}
         {/* ========================================== */}
         {activeTab === 'notebook' && <LegalHandbook onTriggerToast={triggerToast} />}
+
+        {/* ========================================== */}
+        {/* 3B. TÍNH ĐỊNH MỨC LÂM NGHIỆP (/dinhmuc)    */}
+        {/* ========================================== */}
+        {activeTab === 'norms' && <ForestryNormCalculator onTriggerToast={triggerToast} />}
 
         {/* ========================================== */}
         {/* 4. TRA CỨU CÂY RỪNG (/cayrung)             */}
