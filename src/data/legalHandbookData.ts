@@ -48,6 +48,10 @@ export interface DossierDomainRule {
   milestoneDate: string;
   transitionRule: string;
   relatedCodes: string[];
+  authority: string;
+  dossiers: string[];
+  steps: string[];
+  riskNote: string;
 }
 
 const cpSearch = (code: string) =>
@@ -289,82 +293,186 @@ export const LEGAL_LINEAGES: LegalLineageChain[] = [
 export const DOSSIER_ADVISOR_DOMAINS: DossierDomainRule[] = [
   {
     id: 'trtt',
-    name: 'Trồng rừng thay thế & Nộp tiền TRTT',
+    name: 'Chuyển mục đích sử dụng rừng & Trồng rừng thay thế',
     domain: 'Lâm nghiệp',
     milestoneDate: '15/01/2027',
-    preMilestone: 'Áp dụng Điều 21 Luật Lâm nghiệp (68/VBHN-VPQH), NĐ 156/2018 (13/VBHN-BNNMT) và Thông tư 84/2025/TT-BNNMT (74/2026/VBHN-TT-BNNMT).',
-    postMilestone: 'Áp dụng Điều 21 Luật Lâm nghiệp (68/VBHN-VPQH), 13/VBHN-BNNMT và Thông tư 63/2026/TT-BNNMT (từ 15/01/2027).',
+    preMilestone: 'Điều 19–21 Luật Lâm nghiệp (68/VBHN-VPQH), 13/VBHN-BNNMT (NĐ 156 hợp nhất) và Thông tư 84/2025/TT-BNNMT.',
+    postMilestone: 'Điều 19–21 Luật Lâm nghiệp (68/VBHN-VPQH), 13/VBHN-BNNMT và Thông tư 63/2026/TT-BNNMT (từ 15/01/2027).',
     transitionRule: 'Hồ sơ đề nghị chấp thuận phương án trồng rừng thay thế đã nộp hợp lệ trước 15/01/2027 tiếp tục giải quyết theo TT 84/2025/TT-BNNMT (Điều 22 TT 63/2026).',
-    relatedCodes: ['68/VBHN-VPQH', '13/VBHN-BNNMT', '84/2025/TT-BNNMT', '63/2026/TT-BNNMT']
+    relatedCodes: ['68/VBHN-VPQH', '13/VBHN-BNNMT', '84/2025/TT-BNNMT', '63/2026/TT-BNNMT'],
+    authority: 'UBND cấp tỉnh (hoặc HĐND/Thủ tướng đối với diện tích rừng tự nhiên/đặc dụng/phòng hộ theo phân cấp NĐ 136/2025 & Luật 146/2025); Sở NN&MT thẩm định phương án TRTT trong 15–20 ngày làm việc.',
+    dossiers: [
+      'Văn bản đề nghị quyết định chủ trương chuyển mục đích sử dụng rừng / Phương án trồng rừng thay thế',
+      'Báo cáo thuyết minh hiện trạng rừng & Bản đồ giải thửa VN-2000 (tiểu khu, khoảnh, lô)',
+      'Chứng từ nộp tiền vào Quỹ Bảo vệ và Phát triển rừng (nếu không tự trồng rừng thay thế)'
+    ],
+    steps: [
+      'Bước 1: Kiểm tra quy hoạch 3 loại rừng (QĐ 2018/QĐ-TTg) và khảo sát hiện trạng rừng ngoài thực địa (phân biệt rừng tự nhiên vs rừng trồng).',
+      'Bước 2: Lập hồ sơ trình cấp có thẩm quyền quyết định chủ trương chuyển mục đích sử dụng rừng sang mục đích khác.',
+      'Bước 3: Lập Phương án tự trồng rừng thay thế (hoặc đề nghị nộp tiền trồng rừng thay thế) trình Sở NN&MT / UBND tỉnh chấp thuận.',
+      'Bước 4: Hoàn thành nghĩa vụ nộp tiền hoặc nghiệm thu trồng rừng thay thế, sau đó thực hiện thủ tục quyết định chuyển mục đích sử dụng rừng và cập nhật diễn biến rừng.'
+    ],
+    riskNote: 'Không được tự ý phát dọn, san ủi đất có rừng khi chưa có Quyết định chuyển mục đích sử dụng rừng và hoàn thành nghĩa vụ TRTT; nếu vi phạm sẽ bị xử phạt theo Điều 20 NĐ 146/2026 hoặc truy cứu Điều 243 BLHS.'
   },
   {
     id: 'qlrbv',
-    name: 'Phương án Quản lý rừng bền vững (QLRBV)',
+    name: 'Lập & Phê duyệt Phương án Quản lý rừng bền vững',
     domain: 'Lâm nghiệp',
     milestoneDate: '15/01/2027',
     preMilestone: 'Áp dụng TT 84/2025/TT-BNNMT và TT 16/2025/TT-BNNMT (thẩm quyền thẩm định, phê duyệt cấp tỉnh/chủ rừng).',
     postMilestone: 'Áp dụng Thông tư 63/2026/TT-BNNMT kèm hệ thống mẫu biểu mới từ 15/01/2027.',
     transitionRule: 'Phương án QLRBV đã phê duyệt trước 15/01/2027 tiếp tục thực hiện đến hết kỳ hoặc rà soát điều chỉnh theo TT 63/2026 khi có biến động lớn.',
-    relatedCodes: ['68/VBHN-VPQH', '84/2025/TT-BNNMT', '16/2025/TT-BNNMT', '63/2026/TT-BNNMT']
+    relatedCodes: ['68/VBHN-VPQH', '84/2025/TT-BNNMT', '16/2025/TT-BNNMT', '63/2026/TT-BNNMT'],
+    authority: 'Sở NN&MT thẩm định, trình UBND cấp tỉnh phê duyệt (đối với Ban quản lý rừng, công ty lâm nghiệp) hoặc Chủ rừng là tổ chức tự phê duyệt theo phân cấp.',
+    dossiers: [
+      'Tờ trình đề nghị phê duyệt Phương án QLRBV',
+      'Thuyết minh Phương án QLRBV (mục tiêu, chu kỳ kinh doanh, giải pháp lâm sinh, bảo vệ đa dạng sinh học)',
+      'Hệ thống bản đồ hiện trạng & quy hoạch sử dụng đất lâm nghiệp chuẩn VN-2000'
+    ],
+    steps: [
+      'Bước 1: Đánh giá tài nguyên rừng, ranh giới tiểu khu/khoảnh/lô và hiện trạng đa dạng sinh học trên lâm phần được giao.',
+      'Bước 2: Xây dựng dự thảo Phương án QLRBV (bao gồm kế hoạch khai thác, trồng lại rừng, PCCCR, du lịch sinh thái nếu có).',
+      'Bước 3: Trình Sở NN&MT tổ chức thẩm định (lấy ý kiến Hạt Kiểm lâm và chính quyền địa phương).',
+      'Bước 4: Phê duyệt, công bố Phương án QLRBV và tổ chức thực hiện kế hoạch hàng năm.'
+    ],
+    riskNote: 'Chủ rừng là tổ chức bắt buộc phải có Phương án QLRBV được duyệt mới đủ điều kiện khai thác gỗ rừng tự nhiên/rừng trồng hoặc cho thuê môi trường rừng kinh doanh du lịch sinh thái.'
   },
   {
     id: 'kkr',
     name: 'Điều tra, Kiểm kê & Theo dõi diễn biến rừng (DBR)',
     domain: 'Lâm nghiệp',
     milestoneDate: '15/01/2027',
-    preMilestone: 'Áp dụng TT 84/2025/TT-BNNMT, TT 11/2024/TT-BNNPTNT, VBHN 06/VBHN-BNNMT và chuẩn dữ liệu TT 43/2026/TT-BNNMT.',
-    postMilestone: 'Áp dụng TT 63/2026/TT-BNNMT, TT 67/2026/TT-BNNMT và Từ điển dữ liệu lâm nghiệp TT 43/2026/TT-BNNMT (VN-2000, 48 trường).',
+    preMilestone: 'TT 84/2025/TT-BNNMT, TT 11/2024/TT-BNNPTNT, VBHN 06/VBHN-BNNMT và chuẩn dữ liệu TT 43/2026/TT-BNNMT.',
+    postMilestone: 'TT 63/2026/TT-BNNMT, TT 67/2026/TT-BNNMT và Từ điển dữ liệu lâm nghiệp TT 43/2026/TT-BNNMT (VN-2000, 48 trường).',
     transitionRule: 'Các dự án kiểm kê rừng đang triển khai theo dự toán phê duyệt trước 15/01/2027 được hoàn thành nghiệm thu theo định mức cũ.',
-    relatedCodes: ['43/2026/TT-BNNMT', '84/2025/TT-BNNMT', '63/2026/TT-BNNMT', '67/2026/TT-BNNMT']
+    relatedCodes: ['43/2026/TT-BNNMT', '84/2025/TT-BNNMT', '63/2026/TT-BNNMT', '67/2026/TT-BNNMT'],
+    authority: 'Hạt Kiểm lâm cấp cơ sở / Chủ rừng cập nhật biến động; Chi cục Kiểm lâm tổng hợp trình Sở NN&MT và UBND tỉnh công bố hiện trạng rừng hàng năm.',
+    dossiers: [
+      'Phiếu điều tra/cập nhật biến động lô rừng & ảnh vệ tinh/thực địa chứng minh',
+      'File bản đồ không gian (.shp / .tab) hệ tọa độ VN-2000 đủ 48 trường thuộc tính theo TT 43/2026',
+      'Biên bản kiểm tra, nghiệm thu kết quả theo dõi diễn biến rừng'
+    ],
+    steps: [
+      'Bước 1: Thu thập ảnh viễn thám (Sentinel-2/Planet) và thông báo biến động từ chủ rừng, UBND cấp xã.',
+      'Bước 2: Kiểm tra thực địa bằng máy GPS / App Bảo vệ rừng để xác minh diện tích tăng (trồng mới, khoanh nuôi) hoặc giảm (cháy rừng, phá rừng, chuyển mục đích).',
+      'Bước 3: Biên tập bản đồ lô rừng chuẩn VN-2000 (48 trường) trên GeoGIS / QGIS / MapInfo và đồng bộ lên Hệ thống theo dõi diễn biến rừng quốc gia.',
+      'Bước 4: Tổng hợp số liệu diện tích, độ che phủ rừng trình UBND cấp tỉnh công bố hiện trạng rừng trước 31/01 hàng năm.'
+    ],
+    riskNote: 'Phải kiểm tra chồng lấn ranh giới thửa đất địa chính (TT 19/2026) để tránh sai lệch diện tích giữa sổ đỏ đất lâm nghiệp và bản đồ kiểm kê rừng.'
   },
   {
     id: 'lamsan',
-    name: 'Quản lý lâm sản, Bảng kê QR & Gỗ hợp pháp (VNTLAS)',
+    name: 'Khai thác, Lưu thông Lâm sản & Bảng kê mã QR',
     domain: 'Lâm nghiệp',
     milestoneDate: '15/01/2027',
-    preMilestone: 'Áp dụng 14/VBHN-BNNMT (VNTLAS), 04/VBHN-BNNMT và Thông tư 26/2025/TT-BNNMT.',
-    postMilestone: 'Áp dụng Thông tư 65/2026/TT-BNNMT (Bảng kê lâm sản điện tử mã QR) và NĐ 372/2026/NĐ-CP về định danh truy xuất nguồn gốc.',
+    preMilestone: '14/VBHN-BNNMT (VNTLAS), 04/VBHN-BNNMT và Thông tư 26/2025/TT-BNNMT.',
+    postMilestone: 'Thông tư 65/2026/TT-BNNMT (Bảng kê lâm sản điện tử mã QR) và NĐ 372/2026/NĐ-CP về định danh truy xuất nguồn gốc.',
     transitionRule: 'Bảng kê lâm sản đã xác nhận trước 15/01/2027 tiếp tục có giá trị lưu thông đến khi hoàn tất giao dịch.',
-    relatedCodes: ['14/VBHN-BNNMT', '372/2026/NĐ-CP', '26/2025/TT-BNNMT', '65/2026/TT-BNNMT']
+    relatedCodes: ['14/VBHN-BNNMT', '372/2026/NĐ-CP', '26/2025/TT-BNNMT', '65/2026/TT-BNNMT'],
+    authority: 'Chủ rừng tự lập Bảng kê lâm sản (với gỗ rừng trồng thông thường); Hạt Kiểm lâm sở tại xác nhận nguồn gốc gỗ rừng tự nhiên, gỗ quý hiếm (IA, IIA) và xử lý tài sản xác lập sở hữu toàn dân.',
+    dossiers: [
+      'Bảng kê lâm sản (bản giấy hoặc Bảng kê điện tử mã QR theo mẫu TT 65/2026)',
+      'Hồ sơ nguồn gốc: Quyết định giao đất/rừng, Phương án khai thác hoặc Hợp đồng mua bán hợp pháp',
+      'Hồ sơ đóng búa Kiểm lâm (đối với gỗ tròn rừng tự nhiên thuộc diện phải đóng búa)'
+    ],
+    steps: [
+      'Bước 1: Chủ rừng thông báo kế hoạch khai thác (đối với gỗ rừng trồng) hoặc trình duyệt phương án khai thác (với gỗ tận dụng/tận thu rừng tự nhiên).',
+      'Bước 2: Đo đếm khối lượng (m³), trọng lượng (kg) từng lóng/khúc gỗ và lập Bảng kê lâm sản chi tiết.',
+      'Bước 3: Đề nghị Hạt Kiểm lâm kiểm tra, xác nhận nguồn gốc (nếu thuộc diện kiểm lâm xác nhận) hoặc xuất mã QR truy xuất nguồn gốc.',
+      'Bước 4: Mang theo đầy đủ Bảng kê lâm sản hợp lệ suốt quá trình vận chuyển, chế biến và lưu giữ hồ sơ tối thiểu 5 năm.'
+    ],
+    riskNote: 'Vận chuyển lâm sản không có Bảng kê lâm sản hợp pháp sẽ bị tịch thu lâm sản và phạt tiền theo Điều 22–23 NĐ 146/2026/NĐ-CP.'
   },
   {
     id: 'cites',
-    name: 'Loài nguy cấp, quý, hiếm & Công ước CITES',
+    name: 'Quản lý Loài nguy cấp, quý, hiếm & CITES',
     domain: 'Lâm nghiệp',
     milestoneDate: '15/01/2027',
-    preMilestone: 'Áp dụng NĐ 06/2019, NĐ 84/2021 và Thông tư 85/2025/TT-BNNMT (Danh mục IA, IIA, IB, IIB).',
-    postMilestone: 'Áp dụng Thông tư 66/2026/TT-BNNMT thay thế TT 85/2025/TT-BNNMT từ 15/01/2027.',
+    preMilestone: 'NĐ 06/2019, NĐ 84/2021 và Thông tư 85/2025/TT-BNNMT (Danh mục IA, IIA, IB, IIB).',
+    postMilestone: 'Thông tư 66/2026/TT-BNNMT thay thế TT 85/2025/TT-BNNMT từ 15/01/2027.',
     transitionRule: 'Giấy phép CITES và mã số cơ sở nuôi trồng đã cấp trước 15/01/2027 tiếp tục sử dụng đến hết thời hạn ghi trên giấy phép.',
-    relatedCodes: ['06/2019/NĐ-CP', '84/2021/NĐ-CP', '85/2025/TT-BNNMT', '66/2026/TT-BNNMT']
+    relatedCodes: ['06/2019/NĐ-CP', '84/2021/NĐ-CP', '85/2025/TT-BNNMT', '66/2026/TT-BNNMT'],
+    authority: 'Cơ quan thẩm quyền quản lý CITES Việt Nam cấp phép xuất/nhập khẩu; Chi cục Kiểm lâm cấp tỉnh cấp mã số cơ sở nuôi, trồng loài nguy cấp Nhóm II/Phụ lục CITES.',
+    dossiers: [
+      'Đơn đề nghị cấp mã số cơ sở nuôi, trồng / cấp phép CITES',
+      'Hồ sơ chứng minh nguồn gốc hợp pháp của mẫu vật/cá thể giống ban đầu',
+      'Sổ theo dõi biến động tăng giảm số lượng cá thể nuôi, trồng'
+    ],
+    steps: [
+      'Bước 1: Tra cứu chính xác tên khoa học của loài trong Danh mục TT 85/2025 (hoặc TT 66/2026) để xác định thuộc Nhóm IA/IB hay IIA/IIB.',
+      'Bước 2: Nếu là Nhóm IA/IB: nghiêm cấm khai thác, nuôi nhốt, buôn bán vì mục đích thương mại; chỉ phục vụ bảo tồn/nghiên cứu khoa học khi được phép.',
+      'Bước 3: Nếu nuôi trồng Nhóm IIA/IIB hợp pháp: đăng ký cấp mã số cơ sở tại Chi cục Kiểm lâm và ghi chép sổ theo dõi thế hệ F1, F2.',
+      'Bước 4: Khi phát hiện mẫu vật động vật hoang dã trái phép, lập biên bản tạm giữ, cứu hộ và chuyển giao cơ quan có thẩm quyền.'
+    ],
+    riskNote: 'Chỉ 01 cá thể động vật Nhóm IB (hoặc bộ phận không thể tách rời sự sống) vi phạm trái phép đã đủ yếu tố cấu thành tội phạm theo Điều 244 Bộ luật Hình sự.'
   },
   {
     id: 'xlvphc',
     name: 'Xử phạt VPHC Lâm nghiệp & Chuyển hồ sơ Hình sự',
     domain: 'Lâm nghiệp',
     milestoneDate: '25/06/2026',
-    preMilestone: 'Hành vi xảy ra trước 25/06/2026 áp dụng NĐ 35/2019/NĐ-CP (trừ trường hợp NĐ 146/2026 có lợi hơn cho đối tượng vi phạm).',
-    postMilestone: 'Áp dụng Nghị định 146/2026/NĐ-CP (hiệu lực 25/06/2026) và đối chiếu ngưỡng Điều 232, 234, 243, 244 Bộ luật Hình sự.',
-    transitionRule: 'Kiểm tra kỹ thời điểm xảy ra hành vi (đã kết thúc hay đang tiếp diễn) và áp dụng nguyên tắc có lợi theo Luật XLVPHC.',
-    relatedCodes: ['146/2026/NĐ-CP', '35/2019/NĐ-CP', '100/2015/QH13']
+    preMilestone: 'Hành vi xảy ra và kết thúc trước 25/06/2026 áp dụng NĐ 35/2019/NĐ-CP (trừ trường hợp NĐ 146/2026 có lợi hơn).',
+    postMilestone: 'Nghị định 146/2026/NĐ-CP (hiệu lực 25/06/2026) và đối chiếu ngưỡng Điều 232, 234, 243, 244 Bộ luật Hình sự.',
+    transitionRule: 'Kiểm tra thời điểm xảy ra hành vi và áp dụng nguyên tắc có lợi theo Luật Xử lý vi phạm hành chính.',
+    relatedCodes: ['146/2026/NĐ-CP', '35/2019/NĐ-CP', '100/2015/QH13'],
+    authority: 'Kiểm lâm (Kiểm lâm viên, Trạm trưởng, Hạt trưởng, Chi cục trưởng, Cục trưởng), Chủ tịch UBND cấp xã/tỉnh, Công an, Bộ đội Biên phòng, Cảnh sát biển, Hải quan, Quản lý thị trường.',
+    dossiers: [
+      'Biên bản vi phạm hành chính (Mẫu 01 NĐ 190/2025) lập tại hiện trường',
+      'Biên bản khám nghiệm hiện trường, đo đếm diện tích rừng thiệt hại (m²) / khối lượng gỗ (m³)',
+      'Quyết định trưng cầu giám định loài, định giá tài sản thiệt hại (nếu có dấu hiệu hình sự)'
+    ],
+    steps: [
+      'Bước 1: Ngăn chặn ngay hành vi vi phạm, bảo vệ hiện trường và lập Biên bản vi phạm hành chính đúng thời hạn.',
+      'Bước 2: Đo đếm chính xác diện tích rừng thiệt hại (theo loại rừng SX/PH/ĐD), khối lượng gỗ (m³), hoặc số lượng cá thể động vật.',
+      'Bước 3: Đối chiếu ngay ngưỡng Hình sự (Điều 232, 243, 244 BLHS) — nếu đạt/vượt ngưỡng phải chuyển hồ sơ sang Cơ quan điều tra.',
+      'Bước 4: Nếu xử phạt hành chính, xác định đúng thẩm quyền (lưu ý Chủ tịch UBND cấp xã được nâng thẩm quyền theo NĐ 146/2026) và ra Quyết định xử phạt + buộc khắc phục hậu quả.'
+    ],
+    riskNote: 'Hành vi phá rừng tự nhiên có mức phạt tiền gấp 2 lần rừng trồng; cần dùng phân hệ "Tra cứu XLVPHC" trên web để tính tự động khung phạt và ngưỡng hình sự.'
   },
   {
     id: 'carbon',
-    name: 'Dịch vụ môi trường rừng (DVMTR) & Tín chỉ Các-bon rừng',
+    name: 'Dịch vụ Môi trường rừng (DVMTR) & Tín chỉ Các-bon',
     domain: 'Lâm nghiệp',
     milestoneDate: '15/07/2026',
-    preMilestone: 'Áp dụng NĐ 156/2018 & NĐ 91/2024/NĐ-CP (13/VBHN-BNNMT) về chi trả DVMTR.',
-    postMilestone: 'Áp dụng đồng thời NĐ 180/2026/NĐ-CP và TT 31/2026/TT-BNNMT cho dịch vụ hấp thụ, lưu giữ các-bon của rừng.',
+    preMilestone: 'NĐ 156/2018 & NĐ 91/2024/NĐ-CP (13/VBHN-BNNMT) về chi trả DVMTR.',
+    postMilestone: 'Đồng thời áp dụng NĐ 180/2026/NĐ-CP và TT 31/2026/TT-BNNMT cho dịch vụ hấp thụ, lưu giữ các-bon của rừng.',
     transitionRule: 'Các thỏa thuận chi trả DVMTR đang thực hiện tiếp tục ổn định; dự án tín chỉ các-bon mới tuân thủ MRV theo NĐ 180/2026.',
-    relatedCodes: ['13/VBHN-BNNMT', '180/2026/NĐ-CP', '31/2026/TT-BNNMT']
+    relatedCodes: ['13/VBHN-BNNMT', '180/2026/NĐ-CP', '31/2026/TT-BNNMT'],
+    authority: 'Quỹ Bảo vệ và Phát triển rừng Trung ương / cấp tỉnh điều phối thu – chi DVMTR; Bộ NN&MT quản lý hạn ngạch và xác nhận chuyển nhượng tín chỉ các-bon rừng.',
+    dossiers: [
+      'Hồ sơ xác định diện tích rừng cung ứng DVMTR (bản đồ lưu vực, hợp đồng giao khoán bảo vệ rừng)',
+      'Hồ sơ thiết lập ô tiêu chuẩn, báo cáo đo đạc – báo cáo – thẩm định (MRV) trữ lượng các-bon (nếu làm dự án các-bon)',
+      'Phương án chi trả, chia sẻ lợi ích cho chủ rừng và cộng đồng nhận khoán'
+    ],
+    steps: [
+      'Bước 1: Rà soát diện tích rừng đủ điều kiện cung ứng DVMTR trong lưu vực thủy điện, nước sạch, du lịch sinh thái.',
+      'Bước 2: Ký hợp đồng ủy thác chi trả qua Quỹ Bảo vệ và Phát triển rừng hoặc hợp đồng chi trả trực tiếp.',
+      'Bước 3: Đối với dự án các-bon rừng: thực hiện kiểm kê sinh khối, thiết lập đường cơ sở và thẩm định MRV theo NĐ 180/2026.',
+      'Bước 4: Nghiệm thu kết quả bảo vệ rừng hàng năm trước khi giải ngân kinh phí cho chủ rừng và hộ nhận khoán.'
+    ],
+    riskNote: 'Chỉ diện tích rừng có chủ rõ ràng và được kiểm tra nghiệm thu thực tế không bị mất rừng mới được thanh toán tiền DVMTR / tín chỉ các-bon.'
   },
   {
     id: 'pcccr',
     name: 'Phòng cháy, chữa cháy rừng (PCCCR) & CNCH',
     domain: 'PCCC, CNCH & Cháy rừng',
     milestoneDate: '15/09/2026',
-    preMilestone: 'Áp dụng Luật PCCC 55/2024/QH15, NĐ 105/2025/NĐ-CP và NĐ 156/2018.',
-    postMilestone: 'Áp dụng 58/VBHN-VPQH, NĐ 347/2026/NĐ-CP và Công điện 43/CĐ-TTg về biện pháp cấp bách PCCCR.',
+    preMilestone: 'Luật PCCC 55/2024/QH15, NĐ 105/2025/NĐ-CP và NĐ 156/2018.',
+    postMilestone: '58/VBHN-VPQH, NĐ 347/2026/NĐ-CP và Công điện 43/CĐ-TTg về biện pháp cấp bách PCCCR.',
     transitionRule: 'Phương án PCCCR của chủ rừng thực hiện lồng ghép đồng bộ với phương án chữa cháy cấp xã theo mô hình 4 tại chỗ.',
-    relatedCodes: ['58/VBHN-VPQH', '105/2025/NĐ-CP', '347/2026/NĐ-CP', '43/CĐ-TTg']
+    relatedCodes: ['58/VBHN-VPQH', '105/2025/NĐ-CP', '347/2026/NĐ-CP', '43/CĐ-TTg'],
+    authority: 'Chủ rừng chịu trách nhiệm chính trên lâm phần; Chủ tịch UBND các cấp chỉ huy chữa cháy theo phương châm 4 tại chỗ; Kiểm lâm & Cảnh sát PCCC phối hợp ứng cứu.',
+    dossiers: [
+      'Phương án Phòng cháy, chữa cháy rừng (PCCCR) hàng năm của chủ rừng / UBND cấp xã',
+      'Sổ theo dõi dự báo cấp cháy rừng (cấp I–V) và lịch trực canh mùa khô',
+      'Biên bản kiểm tra công trình đường băng cản lửa, chòi canh lửa và phương tiện chữa cháy'
+    ],
+    steps: [
+      'Bước 1: Lập Phương án PCCCR trước mùa khô, xác định vùng trọng điểm cháy (rừng thông, khộp, tràm, tre nứa).',
+      'Bước 2: Phát dọn thực bì có kiểm soát, làm mới và tu sửa đường băng cản lửa, hồ chứa nước, bảng nội quy.',
+      'Bước 3: Theo dõi bản tin cảnh báo cháy rừng hàng ngày; khi dự báo cấp IV–V phải tổ chức trực 24/24 và kiểm soát người ra vào rừng.',
+      'Bước 4: Khi có điểm phát nhiệt/cháy rừng: huy động ngay lực lượng 4 tại chỗ dập lửa, đồng thời báo cáo Hạt Kiểm lâm và điều tra nguyên nhân sau cháy.'
+    ],
+    riskNote: 'Đốt nương rẫy, xử lý thực bì không thông báo hoặc đốt vào ngày dự báo cháy rừng cấp IV, V dẫn đến cháy lan vào rừng sẽ bị xử phạt nặng hoặc truy cứu trách nhiệm hình sự.'
   }
 ];
