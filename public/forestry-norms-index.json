@@ -1,0 +1,1005 @@
+{
+  "updatedAt": "22/12/2026 15:49 (GMT+7)",
+  "totalDocs": 42,
+  "items": [
+    {
+      "id": "mae-30",
+      "code": "75/2026/VBHN-QĐ-BNNMT",
+      "title": "Về việc ban hành định mức kinh tế kỹ thuật trồng rừng, khoanh nuôi xúc tiến tái sinh rừng và bảo vệ rừng",
+      "group": "Lâm sinh & Bảo vệ rừng",
+      "docType": "Văn bản hợp nhất (VBHN)",
+      "effectiveStatus": "active",
+      "effectiveDate": "2005-08-08",
+      "effectiveDateRaw": "08/08/2005",
+      "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/871/75-VBHN-BNNMT.pdf",
+      "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-871.htm",
+      "hasFullText": true,
+      "pageCount": 21,
+      "highlights": [
+        {
+          "page": 31,
+          "text": "Phụ lục 1: Phân loại đất trồng rừng Nhóm đất Loại đất chủ yếu Độ nén chặt 1 - Đất cát pha thịt, ẩm, tơi xốp độ sâu tầng đất mặt 0,4  0,5 m, tỉ lệ đá và rễ cây lẫn ít ≤ 10%"
+        },
+        {
+          "page": 31,
+          "text": "- Đất rừng còn tốt, tầng đất mặt sâu > 40 cm, xốp ẩm, tỉ lệ đá và rễ cây lẫn ít ≤ 10%"
+        },
+        {
+          "page": 31,
+          "text": "- Đất cát dính tơi, xốp, mát tỉ lệ sỏi đá lẫn ít ≤ 10%"
+        },
+        {
+          "page": 31,
+          "text": "Phụ lục 2: Phân loại cấp thực bì phá vỡ trồng rừng Cấp thực bì phát vỡ Loại thực bì phát vỡ Cấp 1 - Gồm các loại cỏ thấp, cỏ tranh, cỏ mỹ, lau lách, chè vè chít có chiều cao ≤ 0,5 m, chiếm tỉ lệ ≤ 20%"
+        }
+      ]
+    },
+    {
+      "id": "mae-72",
+      "code": "58/2025/TT-BNNMT",
+      "title": "Thông tư Quy định định mức kinh tế - kỹ thuật giao rừng, cho thuê rừng",
+      "group": "Giao rừng & Cho thuê rừng",
+      "docType": "Thông tư",
+      "effectiveStatus": "active",
+      "effectiveDate": "2025-11-27",
+      "effectiveDateRaw": "27/11/2025",
+      "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/662/58-2025-TT-BNNMT DT Thông tư bantrinh_250912130509__12092025135233_signed.pdf",
+      "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-662.htm",
+      "hasFullText": true,
+      "pageCount": 15,
+      "highlights": [
+        {
+          "page": 3,
+          "text": "Thông tư này có hiệu lực thi hành từ ngày 27 tháng 11 năm 2025"
+        },
+        {
+          "page": 4,
+          "text": "Đối với chương trình, dự án về giao rừng, cho thuê rừng đã được cấp có thẩm quyền phê duyệt nhưng phải điều chỉnh nội dung sau ngày Thông tư này có hiệu lực thi hành thì áp dụng theo định mức quy định tại Quyết định số 112/2008/QĐ-BNN hoặc theo định mức quy định tại Thông tư này"
+        },
+        {
+          "page": 5,
+          "text": "Chi phí 01 ngày công lao động: Tngày= (LCS ∗ (K1 + K2 + K3) + LCS ∗ (K1 + K2 + K3) ∗ K4 ) ∗ K5 ∗ K6 Số ngày làm việc trong tháng theo quy định hiện hành - Tngày: chi phí cho 01 ngày công lao động"
+        },
+        {
+          "page": 5,
+          "text": "y 05 tháng 01 năm 2005 của Bộ trưởng Bộ Nội vụ hướng dẫn thực hiện chế độ phụ cấp lưu động đối với cán bộ, công chức, viên chức, trong đó phụ cấp lưu động công tác ngoại nghiệp là K2 = 0,6)"
+        }
+      ]
+    },
+    {
+      "id": "mae-49",
+      "code": "03/VBHN-BNNMT",
+      "title": "Quy định định mức kinh tế - kỹ thuật kiểm kê rừng, theo dõi diễn biến rừng",
+      "group": "Điều tra, Kiểm kê & DBR",
+      "docType": "Văn bản hợp nhất (VBHN)",
+      "effectiveStatus": "active",
+      "effectiveDate": "2026-01-01",
+      "effectiveDateRaw": "01/01/2026",
+      "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/738/2.2. Phu luc KKR_VBHN Thông tư 11_260126161226__27012026135558_signed.pdf",
+      "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-738.htm",
+      "hasFullText": true,
+      "pageCount": 10,
+      "highlights": [
+        {
+          "page": 1,
+          "text": "Chi phí 01 ngày công lao động Tngày = (LCS * K1 + LCS * K1 * K2) * K3 * K4 Số ngày làm việc trong tháng theo quy định hiện hành Trong đó: - Tngày: chi phí cho 01 ngày công lao động"
+        },
+        {
+          "page": 1,
+          "text": "ĐTBXH-BTC-UBDT ngày 05 tháng 01 năm 2005 của Bộ Nội vụ, Bộ Lao động - Thương binh và Xã hội, Ủy ban Dân tộc hướng dẫn thực hiện chế độ phụ cấp khu vực, K3 được xác định như sau: + K3 = 1,0: áp dụng cho công tác thực địa kiểm kê rừng tại cấp xã có hệ số phụ cấp khu vực"
+        },
+        {
+          "page": 3,
+          "text": "d) Chi phí quản lý của chủ đầu tư (T 4): áp dụng theo quy định về quản lý dự án không quá 7% chi phí thực hiện"
+        }
+      ]
+    },
+    {
+      "id": "mae-50",
+      "code": "06/VBHN-BNNMT",
+      "title": "Quy định định mức kinh tế - kỹ thuật điều tra rừng",
+      "group": "Điều tra, Kiểm kê & DBR",
+      "docType": "Văn bản hợp nhất (VBHN)",
+      "effectiveStatus": "active",
+      "effectiveDate": "2024-06-22",
+      "effectiveDateRaw": "22/06/2024",
+      "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/739/2.1. VBHN TT05 voi TT84_260127132443__27012026140319_signed.pdf",
+      "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-739.htm",
+      "hasFullText": true,
+      "pageCount": 7,
+      "highlights": [
+        {
+          "page": 1,
+          "text": "điều tra rừng Thông tư số 05/2024/TT -BNNPTNT ngày 19 tháng 4 năm 2024 của Bộ trưởng Bộ Nông nghiệp và Phát triển nông thôn quy định định mức kinh tế - kỹ thuật điều tra rừng, có hiệu lực thi hành kể từ ngày 22 tháng 6 năm 2024 được sửa đổi, bổ sung bởi"
+        },
+        {
+          "page": 3,
+          "text": "Chi phí máy móc, thiết bị điều tra rừng không quá 5% chi phí công lao động"
+        },
+        {
+          "page": 3,
+          "text": "Chi phí vật tư dụng cụ, điện nước, thông tin liên lạc không quá 5% chi phí công lao động"
+        },
+        {
+          "page": 4,
+          "text": "Thông tư này có hiệu lực thi hành từ ngày 01 tháng 7 năm 2025"
+        }
+      ]
+    },
+    {
+      "id": "mae-35",
+      "code": "31/2026/TT-BNNMT",
+      "title": "Quy định phương pháp định giá rừng, hướng dẫn định khung giá rừng và phương pháp xác định mức chi trả dịch vụ hấp thụ và lưu giữ các-bon của rừng",
+      "group": "Định giá rừng & Các-bon",
+      "docType": "Thông tư",
+      "effectiveStatus": "active",
+      "effectiveDate": "2026-07-15",
+      "effectiveDateRaw": "15/07/2026",
+      "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/857/31-2026-TT-BNNMT.pdf",
+      "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-857.htm",
+      "hasFullText": true,
+      "pageCount": 21,
+      "highlights": [
+        {
+          "page": 45,
+          "text": "Xác định giá trị hệ số điều chỉnh rủi ro rò rỉ, đảo nghịch (K2) Yếu tố so sánh Dự án tham chiếu 1 Dự án tham chiếu 2 Dự án tham chiếu 3 Tỷ lệ dự phòng 10% 5% 25% Hệ số K2 K2 = 0,8 K2 = 0,8 K2 = 1 2"
+        },
+        {
+          "page": 45,
+          "text": "000 Hệ số K3 K3 = 1 K3 = 0,8 K3 = 0,8 2"
+        }
+      ]
+    },
+    {
+      "id": "mae-53",
+      "code": "02/VBHN-BNNMT",
+      "title": "Quy định phương pháp định giá rừng; hướng dẫn định khung giá rừng",
+      "group": "Định giá rừng & Các-bon",
+      "docType": "Văn bản hợp nhất (VBHN)",
+      "effectiveStatus": "active",
+      "effectiveDate": "2025-07-01",
+      "effectiveDateRaw": "01/07/2025",
+      "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/743/2. VBHN TT 20.2023_fn_260127132131__27012026135114_signed.pdf",
+      "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-743.htm",
+      "hasFullText": true,
+      "pageCount": 21,
+      "highlights": [
+        {
+          "page": 15,
+          "text": "Thông tư này có hiệu lực thi hành từ ngày 01 tháng 7 năm 2025"
+        },
+        {
+          "page": 15,
+          "text": "Các quy định sau đây hết hiệu lực kể từ ngày Thông tư này có hiệu lực thi hành: a) Thông tư số 28/2018/TT-BNNPTNT ngày 16 tháng 11 năm 2018 của Bộ trưởng Bộ Nông nghiệp và Phát triển nông thôn quy định về quản lý rừng"
+        },
+        {
+          "page": 16,
+          "text": "a) Chủ dự án có Phương án trồng rừng thay thế đã được phê duyệt hoặc có văn bản chấp thuận việc nộp tiền trồng rừng thay thế của cơ quan có thẩm quyền trước ngày Thông tư này có hiệu lực thi hành thì thực hiện theo quy định tại Thông tư số 25/2022/TT-BNNPTNT ngày 30 tháng 12 năm 2022 quy định về trồng rừng thay thế khi chuyển mục đíc"
+        },
+        {
+          "page": 16,
+          "text": "b) Chủ dự án có phương án trồng rừng thay thế chưa được phê duyệt hoặc chưa có văn bản chấp thuận nộp tiền trồng rừng thay thế của cơ quan có thẩm quyền trước ngày Thông tư này có hiệu lực thi hành thì thực hiện theo quy định tại Thông tư này"
+        }
+      ]
+    },
+    {
+      "id": "mae-11",
+      "code": "60/2026/TT-BNNMT",
+      "title": "Quy định một số định mức kinh tế - kỹ thuật thuộc lĩnh vực bảo tồn thiên nhiên và đa dạng sinh học",
+      "group": "Đa dạng sinh học & Quan trắc",
+      "docType": "Thông tư",
+      "effectiveStatus": "unknown",
+      "effectiveDate": "",
+      "effectiveDateRaw": "",
+      "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/936/Phụ lục I Thông tư 60.pdf",
+      "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-936.htm",
+      "hasFullText": true,
+      "pageCount": 9,
+      "highlights": [
+        {
+          "page": 1,
+          "text": "Chi phí máy móc, thiết bị không quá 5% chi phí công lao động"
+        },
+        {
+          "page": 1,
+          "text": "Chi phí vật tư, dụng cụ, điện nước, thông tin liên lạc không quá 5% chi phí công lao động"
+        }
+      ]
+    },
+    {
+      "id": "mae-22",
+      "code": "40/2026/TT-BNNMT",
+      "title": "Ban hành định mức kinh tế - kỹ thuật thành lập bản đồ chuyên đề bằng công nghệ viễn thám",
+      "group": "Viễn thám & GIS",
+      "docType": "Thông tư",
+      "effectiveStatus": "unknown",
+      "effectiveDate": "",
+      "effectiveDateRaw": "",
+      "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/893/Thông tư 40-2026-TT-BNNMT.pdf",
+      "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-893.htm",
+      "hasFullText": true,
+      "pageCount": 21,
+      "highlights": [
+        {
+          "page": 1,
+          "text": "Thông tư này có hiệu lực thi hành kể từ ngày … tháng … năm 2026"
+        },
+        {
+          "page": 1,
+          "text": "Các Thông tư sau đây hết hiệu lực kể từ ngày Thông tư này có hiệu lực thi hành: Thông tư số 37/2011/TT-BTNMT ngày 14 tháng 10 năm 2011 của Bộ trưởng Bộ Tài nguyên và Môi trường quy định về Định mức kinh tế - kỹ thuật t"
+        }
+      ]
+    },
+    {
+      "id": "mae-23",
+      "code": "41/2026/TT-BNNMT",
+      "title": "Ban hành định mức kinh tế - kỹ thuật giám sát bằng công nghệ viễn thám đối với một số nội dung, hạng mục trong khai thác mỏ lộ thiên",
+      "group": "Viễn thám & GIS",
+      "docType": "Thông tư",
+      "effectiveStatus": "unknown",
+      "effectiveDate": "",
+      "effectiveDateRaw": "",
+      "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/894/Thông tư 41-2026-TT-BNNMT.pdf",
+      "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-894.htm",
+      "hasFullText": true,
+      "pageCount": 21,
+      "highlights": [
+        {
+          "page": 1,
+          "text": "Hiệu lực thi hành Thông tư này có hiệu lực thi hành từ ngày tháng năm 2026"
+        }
+      ]
+    },
+    {
+      "id": "mae-26",
+      "code": "35/2026/TT-BNNMT",
+      "title": "Ban hành định mức kinh tế - kỹ thuật giám sát mực nước lưu vực sông bằng công nghệ viễn thám",
+      "group": "Viễn thám & GIS",
+      "docType": "Thông tư",
+      "effectiveStatus": "unknown",
+      "effectiveDate": "",
+      "effectiveDateRaw": "",
+      "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/880/Thông tư số 35-2026-TT-BNNMT.pdf",
+      "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-880.htm",
+      "hasFullText": true,
+      "pageCount": 21,
+      "highlights": [
+        {
+          "page": 1,
+          "text": "Hiệu lực thi hành Thông tư này có hiệu lực thi hành từ ngày tháng năm 2026"
+        }
+      ]
+    },
+    {
+      "id": "mae-27",
+      "code": "36/2026/TT-BNNMT",
+      "title": "Ban hành định mức kinh tế - kỹ thuật vận hành hệ thống cơ sở dữ liệu ảnh viễn thám quốc gia",
+      "group": "Viễn thám & GIS",
+      "docType": "Thông tư",
+      "effectiveStatus": "unknown",
+      "effectiveDate": "",
+      "effectiveDateRaw": "",
+      "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/881/Thông tư 36-2026-TT-BNNMT.pdf",
+      "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-881.htm",
+      "hasFullText": true,
+      "pageCount": 21,
+      "highlights": [
+        {
+          "page": 1,
+          "text": "Thông tư này có hiệu lực thi hành từ ngày tháng năm 2026"
+        },
+        {
+          "page": 17,
+          "text": "36 3,042 18,250 18,250 1,200 3,042 4 Quạt treo tường 0,1 kW cái 60 1,521 9,125 9,125 0,600 1,521 Mức dụng cụ trên tính cho loại KK2, mức cho các loại khó khăn khác tính như sau: KK1 = 0,8 x KK2"
+        },
+        {
+          "page": 18,
+          "text": "0 0,6 0,122 0,730 0,730 0,048 0,122 3 Điều hòa nhiệt độ cái 96 2,2 1,521 9,125 9,125 0,600 1,521 Mức thiết bị trên tính cho loại KK2, mức cho các loại khó khăn khác tính như sau: KK1 = 0,8 x KK2"
+        }
+      ]
+    },
+    {
+      "id": "mae-133",
+      "code": "39/2023/TT-BTC",
+      "title": "Quy định mức thu, chế độ thu, nộp, miễn, quản lý và sử dụng phí khai thác và sử dụng dữ liệu viễn thám quốc gia",
+      "group": "Viễn thám & GIS",
+      "docType": "Thông tư",
+      "effectiveStatus": "unknown",
+      "effectiveDate": "",
+      "effectiveDateRaw": "",
+      "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/363/15_08_2024_10_15_21_39-TT-btc.pdf",
+      "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-363.htm",
+      "hasFullText": false,
+      "pageCount": 0,
+      "highlights": []
+    },
+    {
+      "id": "mae-137",
+      "code": "16/2022/TT-BTNMT",
+      "title": "Ban hành Định mức kinh tế - kỹ thuật thu nhận và xử lý dữ liệu ảnh số từ tàu bay không người lái phục vụ xây dựng, cập nhật cơ sở dữ liệu nền địa lý quốc gia tỷ lệ 1:2000, 1:5000 và thành lập bản đồ địa hình tỷ lệ 1:500, 1:1000",
+      "group": "Viễn thám & GIS",
+      "docType": "Thông tư",
+      "effectiveStatus": "unknown",
+      "effectiveDate": "",
+      "effectiveDateRaw": "",
+      "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/340/15_08_2024_10_14_56_16-2022-tt-btnmt_Signed.pdf",
+      "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-340.htm",
+      "hasFullText": true,
+      "pageCount": 2,
+      "highlights": [
+        {
+          "page": 1,
+          "text": "Hiệu lực thi hành Thông tư này có hiệu lực thi hành kể từ ngày tháng năm 2022"
+        }
+      ]
+    },
+    {
+      "id": "mae-138",
+      "code": "13/2022/TT-BTNMT",
+      "title": "Thông tư ban hành định mức kinh tế - kỹ thuật thành lập bản đồ nhiệt độ bề mặt nước biển và bản đồ hàm lượng diệp lục bề mặt nước biển tỷ lệ 1:500.000, 1:1.000.000 bằng dữ liệu viễn thám quang học độ phân giải thấp",
+      "group": "Viễn thám & GIS",
+      "docType": "Thông tư",
+      "effectiveStatus": "unknown",
+      "effectiveDate": "",
+      "effectiveDateRaw": "",
+      "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/336/15_08_2024_10_14_54_13-2022-tt-btnmt_Signed.pdf",
+      "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-336.htm",
+      "hasFullText": true,
+      "pageCount": 21,
+      "highlights": [
+        {
+          "page": 1,
+          "text": "Thông tư này có hiệu lực thi hành kể từ ngày tháng năm 2022"
+        }
+      ]
+    },
+    {
+      "id": "mae-140",
+      "code": "05/2022/TT-BTNMT",
+      "title": "Ban hành định mức kinh tế - kỹ thuật xây dựng, cập nhật cơ sở dữ liệu viễn thám quốc gia",
+      "group": "Viễn thám & GIS",
+      "docType": "Thông tư",
+      "effectiveStatus": "unknown",
+      "effectiveDate": "",
+      "effectiveDateRaw": "",
+      "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/323/15_08_2024_10_14_35_05-2022-tt-btnmt_Signed.pdf",
+      "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-323.htm",
+      "hasFullText": true,
+      "pageCount": 21,
+      "highlights": [
+        {
+          "page": 1,
+          "text": "Hiệu lực thi hành Thông tư này có hiệu lực thi hành kể từ ngày tháng năm 2022"
+        }
+      ]
+    },
+    {
+      "id": "mae-166",
+      "code": "12/2019/TT-BTNMT",
+      "title": "Thông tư Ban hành định mức kinh tế - kỹ thuật vận hành trạm thu dữ liệu viễn thám",
+      "group": "Viễn thám & GIS",
+      "docType": "Thông tư",
+      "effectiveStatus": "unknown",
+      "effectiveDate": "",
+      "effectiveDateRaw": "",
+      "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/166/15_08_2024_10_11_11_12-2019-tt-btnmt_Signed.pdf",
+      "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-166.htm",
+      "hasFullText": true,
+      "pageCount": 16,
+      "highlights": [
+        {
+          "page": 1,
+          "text": "Thông tư này có hiệu lực thi hành kể từ ngày tháng năm 2019"
+        }
+      ]
+    },
+    {
+      "id": "mae-170",
+      "code": "09/2019/TT-BTNMT",
+      "title": "Thông tư Ban hành Định mức kinh tế - kỹ thuật Công bố siêu dữ liệu viễn thám quốc gia",
+      "group": "Viễn thám & GIS",
+      "docType": "Thông tư",
+      "effectiveStatus": "unknown",
+      "effectiveDate": "",
+      "effectiveDateRaw": "",
+      "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/158/15_08_2024_10_11_04_09-2019-tt-btnmt_Signed.pdf",
+      "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-158.htm",
+      "hasFullText": true,
+      "pageCount": 21,
+      "highlights": [
+        {
+          "page": 1,
+          "text": "Thông tư này có hiệu lực thi hành kể từ ngày"
+        }
+      ]
+    },
+    {
+      "id": "mae-171",
+      "code": "08/2019-TT-BTNMT",
+      "title": "Thông tư Ban hành Định mức kinh tế - kỹ thuật thành lập bản đồ chuyên đề bằng ảnh viễn thám tỷ lệ 1:5.000, 1:10.000, 1:500.000, 1:1.000.000",
+      "group": "Viễn thám & GIS",
+      "docType": "Thông tư",
+      "effectiveStatus": "unknown",
+      "effectiveDate": "",
+      "effectiveDateRaw": "",
+      "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/159/15_08_2024_10_11_05_08-2019-tt-btnmt_Signed.pdf",
+      "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-159.htm",
+      "hasFullText": true,
+      "pageCount": 21,
+      "highlights": [
+        {
+          "page": 1,
+          "text": "Thông tư này có hiệu lực thi hành kể từ ngày"
+        }
+      ]
+    },
+    {
+      "id": "mae-172",
+      "code": "07/2019/TT-BTNMT",
+      "title": "Thông tư Ban hành ban hành định mức kinh tế - kỹ thuật Đo khống chế ảnh viễn thám",
+      "group": "Viễn thám & GIS",
+      "docType": "Thông tư",
+      "effectiveStatus": "unknown",
+      "effectiveDate": "",
+      "effectiveDateRaw": "",
+      "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/160/15_08_2024_10_11_06_07-2019-tt-btnmt_Signed.pdf",
+      "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-160.htm",
+      "hasFullText": true,
+      "pageCount": 21,
+      "highlights": [
+        {
+          "page": 1,
+          "text": "Thông tư này có hiệu lực thi hành kể từ ngày"
+        }
+      ]
+    },
+    {
+      "id": "mae-71",
+      "code": "70/2025/TT-BNNMT",
+      "title": "Ban hành Định mức kinh tế - kỹ thuật đo đạc và bản đồ",
+      "group": "Đo đạc & Bản đồ",
+      "docType": "Thông tư",
+      "effectiveStatus": "active",
+      "effectiveDate": "2026-01-15",
+      "effectiveDateRaw": "15/01/2026",
+      "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/691/70-2025-TT-BNNMT.pdf",
+      "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-691.htm",
+      "hasFullText": true,
+      "pageCount": 21,
+      "highlights": [
+        {
+          "page": 1,
+          "text": "Thông tư này có hiệu lực thi hành kể từ ngày tháng năm 2"
+        },
+        {
+          "page": 1,
+          "text": "Các Thông tư sau hết hiệu lực kể từ ngày Thông tư này có hiệu lực thi hành: a) Thông tư số 20/2012/TT -BTNMT ngày 19 tháng 12 năm 2012 của Bộ trưởng Bộ Tài nguyên và Môi trường ban hành Định mức kinh tế - kỹ thuật"
+        },
+        {
+          "page": 7,
+          "text": "Đối với điện năng, được tính thêm hao phí đường dây không quá 5%"
+        }
+      ]
+    },
+    {
+      "id": "mae-25",
+      "code": "83/2026/VBHN-TT-BNNMT",
+      "title": "Ban hành quy định kỹ thuật và định mức kinh tế - kỹ thuật khảo sát, đo đạc tài nguyên nước và đánh giá, dự báo tài nguyên nước bằng mô hình dòng chảy",
+      "group": "Đo đạc & Bản đồ",
+      "docType": "Văn bản hợp nhất (VBHN)",
+      "effectiveStatus": "active",
+      "effectiveDate": "2025-12-03",
+      "effectiveDateRaw": "03/12/2025",
+      "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/886/83-2026-VBHN-BNNMT.pdf",
+      "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-886.htm",
+      "hasFullText": true,
+      "pageCount": 21,
+      "highlights": [
+        {
+          "page": 2,
+          "text": "Thông tư này có hiệu lực thi hành kể từ ngày 21 tháng 11 năm 2017 và thay thế cho Thông tư s ố 10/2010/TT-BTNMT ngày 01 tháng 7 năm 2010 của Bộ trưởng Bộ Tài nguyên và Môi"
+        },
+        {
+          "page": 2,
+          "text": "Đối với khối lượng công việc quan trắc tài nguyên nư ớc và cảnh báo, dự báo nguồn nước đã thực hiện trước thời điểm Thông tư này có hiệu lực thi hành thì không phải điều chỉnh theo quy định của Thông tư này"
+        },
+        {
+          "page": 2,
+          "text": "Thông tư số 01/2015/TT-BTNMT ngày 09 tháng 01 năm 2015 của Bộ trưởng Bộ Tài nguyên và Môi trường ban hành Định mức kinh tế - kỹ thuật quan trắc và dự báo tài nguyên nước hết hiệu lực thi hành kể từ ngày Thông tư này có hiệu lực thi hành"
+        },
+        {
+          "page": 14,
+          "text": "yêu cầu về độ chính xác của thiết bị là ≤ ± 5% giá trị đo"
+        }
+      ]
+    },
+    {
+      "id": "mae-77",
+      "code": "76/VBHN-BNNMT",
+      "title": "Văn bản hợp nhất Thông tư Ban hành định mức kinh tế - kỹ thuật đo vẽ bản đồ địa hình đáy biển tỷ lệ 1:5000",
+      "group": "Đo đạc & Bản đồ",
+      "docType": "Văn bản hợp nhất (VBHN)",
+      "effectiveStatus": "active",
+      "effectiveDate": "2025-07-01",
+      "effectiveDateRaw": "01/07/2025",
+      "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/648/76-VBHN-BNNMT TT 22.2018.Ban hành định mức kinh tế kỹ thuật đo vẽ bản đồ_250826095425__30082025095512_signed.pdf",
+      "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-648.htm",
+      "hasFullText": true,
+      "pageCount": 21,
+      "highlights": [
+        {
+          "page": 2,
+          "text": "Hiệu lực thi hành Thông tư này có hiệu lực thi hành kể từ ngày 01 tháng 7 năm 2025"
+        },
+        {
+          "page": 6,
+          "text": "Các quy định khác a) Ngày công làm việc trực tiếp trên đất liền (ca) tính bằng 8 giờ làm việc"
+        }
+      ]
+    },
+    {
+      "id": "mae-101",
+      "code": "30/VBHN-BTNMT",
+      "title": "Thông tư ban hành Định mức kinh tế - kỹ thuật đo vẽ bản đồ địa hình đáy biển tỷ lệ 1:5000",
+      "group": "Đo đạc & Bản đồ",
+      "docType": "Văn bản hợp nhất (VBHN)",
+      "effectiveStatus": "active",
+      "effectiveDate": "2024-11-06",
+      "effectiveDateRaw": "06/11/2024",
+      "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/550/30-vbhn-btnmt_Signed.pdf",
+      "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-550.htm",
+      "hasFullText": true,
+      "pageCount": 21,
+      "highlights": [
+        {
+          "page": 2,
+          "text": "sung một số nội dung của các Thông tư quy định định mức kinh tế - kỹ thuật thuộc lĩnh vực đo đạc, bản đồ và thông tin địa lý quy định chuyển tiếp, trách nhiệm tổ chức thực hiện và hiệu lực thi hành như sau: “Điều 15"
+        },
+        {
+          "page": 2,
+          "text": "Trách nhiệm tổ chức thực hiện và hiệu lực thi hành 1"
+        },
+        {
+          "page": 2,
+          "text": "Thông tư này có hiệu lực thi hành kể từ ngày 06 tháng 11 năm 2024"
+        },
+        {
+          "page": 5,
+          "text": "Bộ trưởng Bộ Tài nguyên và Môi trường Sửa đổi, bổ sung một số nội dung của các Thông tư quy định định mức kinh tế - kỹ thuật thuộc lĩnh vực đo đạc, bản đồ và thông tin địa lý, có hiệu lực thi hành kể từ ngày 06 tháng 11 năm 2024"
+        }
+      ]
+    },
+    {
+      "id": "mae-103",
+      "code": "32/VBHN-BTNMT",
+      "title": "Thông tư ban hành Định mức kinh tế - kỹ thuật đo đạc trực tiếp phục vụ thành lập bản đồ địa hình tỷ lệ 1:500, 1:1.000 và bản đồ địa hình quốc gia tỷ lệ 1:2.000, 1:5.000",
+      "group": "Đo đạc & Bản đồ",
+      "docType": "Văn bản hợp nhất (VBHN)",
+      "effectiveStatus": "active",
+      "effectiveDate": "2019-10-01",
+      "effectiveDateRaw": "01/10/2019",
+      "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/552/32-vbhn-btnmt_Signed.pdf",
+      "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-552.htm",
+      "hasFullText": true,
+      "pageCount": 21,
+      "highlights": [
+        {
+          "page": 2,
+          "text": "Thông tư này có hiệu lực thi hành kể từ ngày 01 tháng 10 năm 20192"
+        },
+        {
+          "page": 2,
+          "text": "sung một số nội dung của các Thông tư quy định định mức kinh tế - kỹ thuật thuộc lĩnh vực đo đạc, bản đồ và thông tin địa lý quy định chuyển tiếp, trách nhiệm tổ chức thực hiện và hiệu lực thi hành như sau: “Điều 15"
+        },
+        {
+          "page": 2,
+          "text": "Trách nhiệm tổ chức thực hiện và hiệu lực thi hành 1"
+        },
+        {
+          "page": 2,
+          "text": "Thông tư này có hiệu lực thi hành kể từ ngày 06 tháng 11 năm 2024"
+        }
+      ]
+    },
+    {
+      "id": "mae-102",
+      "code": "31/VBHN-BTNMT",
+      "title": "Thông tư ban hành Định mức kinh tế - kỹ thuật kiểm tra, thẩm định, nghiệm thu chất lượng sản phẩm đo đạc và bản đồ",
+      "group": "Đo đạc & Bản đồ",
+      "docType": "Văn bản hợp nhất (VBHN)",
+      "effectiveStatus": "active",
+      "effectiveDate": "2019-02-01",
+      "effectiveDateRaw": "01/02/2019",
+      "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/551/31-vbhn-btnmt_Signed.pdf",
+      "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-551.htm",
+      "hasFullText": true,
+      "pageCount": 21,
+      "highlights": [
+        {
+          "page": 1,
+          "text": "Thông tư này có hiệu lực thi hành kể từ ngày 01 tháng 02 năm 2019 và thay thế Thông tư số 23/2009/TT-BTNMT ngày 16 tháng 11 năm 2009 của Bộ 1 Thông tư số 15/2024/TT -BTNMT n"
+        },
+        {
+          "page": 2,
+          "text": "sung một số nội dung của các Thông tư quy định định mức kinh tế - kỹ thuật thuộc lĩnh vực đo đạc, bản đồ và thông tin địa lý quy định chuyển tiếp, trách nhiệm tổ chức thực hiện và hiệu lực thi hành như sau: “Điều 15"
+        },
+        {
+          "page": 2,
+          "text": "Trách nhiệm tổ chức thực hiện và hiệu lực thi hành 1"
+        },
+        {
+          "page": 2,
+          "text": "Thông tư này có hiệu lực thi hành kể từ ngày 06 tháng 11 năm 2024"
+        }
+      ]
+    },
+    {
+      "id": "mae-100",
+      "code": "29/VBHN-BTNMT",
+      "title": "Thông tư ban hành định mức kinh tế - kỹ thuật thành lập bản đồ hành chính các cấp",
+      "group": "Đo đạc & Bản đồ",
+      "docType": "Văn bản hợp nhất (VBHN)",
+      "effectiveStatus": "active",
+      "effectiveDate": "2018-02-01",
+      "effectiveDateRaw": "01/02/2018",
+      "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/549/29-vbhn-btnmt_Signed.pdf",
+      "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-549.htm",
+      "hasFullText": true,
+      "pageCount": 21,
+      "highlights": [
+        {
+          "page": 1,
+          "text": "Thông tư này có hiệu lực thi hành kể từ ngày 01 tháng 02 năm 20182"
+        },
+        {
+          "page": 2,
+          "text": "BỘ TRƯỞNG THỨ TRƯỞNG Nguyễn Thị Phương Hoa thuật thuộc lĩnh vực đo đạc, bản đồ và thông tin địa lý quy định chuyển tiếp, trách nhiệm tổ chức thực hiện và hiệu lực thi hành như sau: “Điều 15"
+        },
+        {
+          "page": 2,
+          "text": "Trách nhiệm tổ chức thực hiện và hiệu lực thi hành 1"
+        },
+        {
+          "page": 2,
+          "text": "Thông tư này có hiệu lực thi hành kể từ ngày 06 tháng 11 năm 2024"
+        }
+      ]
+    },
+    {
+      "id": "mae-99",
+      "code": "26/VBHN-BTNMT",
+      "title": "Thông tư ban hành Định mức kinh tế - kỹ thuật đo vẽ bản đồ địa hình đáy biển tỷ lệ 1:100 000",
+      "group": "Đo đạc & Bản đồ",
+      "docType": "Văn bản hợp nhất (VBHN)",
+      "effectiveStatus": "active",
+      "effectiveDate": "2016-02-15",
+      "effectiveDateRaw": "15/02/2016",
+      "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/546/26-vbhn-btnmt_Signed.pdf",
+      "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-546.htm",
+      "hasFullText": true,
+      "pageCount": 21,
+      "highlights": [
+        {
+          "page": 1,
+          "text": "Thông tư này có hiệu lực thi hành kể từ ngày 15 tháng 02 năm 20162"
+        },
+        {
+          "page": 2,
+          "text": "Trách nhiệm tổ chức thực hiện và hiệu lực thi hành 1"
+        },
+        {
+          "page": 2,
+          "text": "Thông tư này có hiệu lực thi hành kể từ ngày 06 tháng 11 năm 2024"
+        },
+        {
+          "page": 6,
+          "text": "Bộ trưởng Bộ Tài nguyên và Môi trường Sửa đổi, bổ sung một số nội dung của các Thông tư quy định định mức kinh tế - kỹ thuật thuộc lĩnh vực đo đạc, bản đồ và thông tin địa lý, có hiệu lực thi hành kể từ ngày 06 tháng 11 năm 2024"
+        }
+      ]
+    },
+    {
+      "id": "mae-146",
+      "code": "06/VBHN-BTNMT",
+      "title": "Văn bản hợp nhất Thông tư quy định việc lập phương án sử dụng đất; lập hồ sơ ranh giới sử dụng đất; đo đạc, lập bản đồ địa chính; xác định giá thuê đất; giao đất, cho thuê đất và cấp giấy chứng nhận quyền sử dụng đất, quyền sở hữu nhà ở và tài sản khác gắn liền với đất đối với công ty nông, lâm nghiệp",
+      "group": "Đo đạc & Bản đồ",
+      "docType": "Văn bản hợp nhất (VBHN)",
+      "effectiveStatus": "active",
+      "effectiveDate": "2015-04-15",
+      "effectiveDateRaw": "15/04/2015",
+      "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/309/15_08_2024_10_14_23_06-vbhn-btnmt_Signed.pdf",
+      "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-309.htm",
+      "hasFullText": true,
+      "pageCount": 21,
+      "highlights": [
+        {
+          "page": 11,
+          "text": "Thông tư này có hiệu lực thi hành kể từ ngày 01 tháng 9 năm 2021"
+        },
+        {
+          "page": 14,
+          "text": "Đối với các công ty nông, lâm nghi ệp đã lập phương án s ử dụng đất trước ngày Thông tư này có hiệu lực thi hành có nội dung phù hợp với quy định tại Thông tư này thì không phải lập lại phương án sử dụng đất"
+        },
+        {
+          "page": 15,
+          "text": "Hiệu lực thi hành Thông tư này có hiệu lực thi hành kể từ ngày 15 tháng 4 năm 2015"
+        }
+      ]
+    },
+    {
+      "id": "mae-98",
+      "code": "23/HNVB-BTNMT",
+      "title": "Thông tư ban hành Định mức kinh tế - kỹ thuật đo đạc và bản đồ",
+      "group": "Đo đạc & Bản đồ",
+      "docType": "Thông tư",
+      "effectiveStatus": "active",
+      "effectiveDate": "2013-02-06",
+      "effectiveDateRaw": "06/02/2013",
+      "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/543/23-vbhn-btnmt_Signed.pdf",
+      "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-543.htm",
+      "hasFullText": true,
+      "pageCount": 21,
+      "highlights": [
+        {
+          "page": 1,
+          "text": "Thông tư này có hiệu lực thi hành kể từ ngày 06 tháng 02 năm 2013 và thay thế cho các văn bản sau: Quyết định số 05/2006/QĐ -BTNMT ngày 26 tháng 5 năm 2006 của Bộ Tài nguyên"
+        },
+        {
+          "page": 2,
+          "text": "sung một số nội dung của các Thông tư quy định định mức kinh tế - kỹ thuật thuộc lĩnh vực đo đạc, bản đồ và thông tin địa lý quy định chuyển tiếp, trách nhiệm tổ chức thực hiện và hiệu lực thi hành như sau: “Điều 15"
+        },
+        {
+          "page": 2,
+          "text": "Trách nhiệm tổ chức thực hiện và hiệu lực thi hành 1"
+        },
+        {
+          "page": 5,
+          "text": "Bộ trưởng Bộ Tài nguyên và Môi trường Sửa đổi, bổ sung một số nội dung của các Thông tư quy định định mức kinh tế - kỹ thuật thuộc lĩnh vực đo đạc, bản đồ và thông tin địa lý, có hiệu lực thi hành kể từ ngày 06 tháng 11 năm 2024"
+        }
+      ]
+    },
+    {
+      "id": "mae-96",
+      "code": "48/2024/TT-BTNMT",
+      "title": "Quy định định mức kinh tế kỹ thuật, thống kê, kiểm kê đất đai, lập bản đồ hiện trạng sử dụng đất và xây dựng cơ sở dữ liệu quốc gia về đất đai",
+      "group": "Đo đạc & Bản đồ",
+      "docType": "Thông tư",
+      "effectiveStatus": "unknown",
+      "effectiveDate": "",
+      "effectiveDateRaw": "",
+      "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/534/48-2024-tt-btnmt_Signed.pdf",
+      "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-534.htm",
+      "hasFullText": false,
+      "pageCount": 0,
+      "highlights": []
+    },
+    {
+      "id": "mae-112",
+      "code": "15/2024/TT-BTNMT",
+      "title": "Sửa đổi, bổ sung một số nội dung của các Thông tư quy định định mức kinh tế - kỹ thuật thuộc lĩnh vực đo đạc, bản đồ và thông tin địa lý",
+      "group": "Đo đạc & Bản đồ",
+      "docType": "Thông tư",
+      "effectiveStatus": "unknown",
+      "effectiveDate": "",
+      "effectiveDateRaw": "",
+      "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/493/15-2024-tt-btnmt_Signed.pdf",
+      "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-493.htm",
+      "hasFullText": true,
+      "pageCount": 21,
+      "highlights": [
+        {
+          "page": 21,
+          "text": "Đối với điện năng, được tính thêm hao phí đường dây không quá 5%"
+        },
+        {
+          "page": 23,
+          "text": "Trách nhiệm tổ chức thực hiện và hiệu lực thi hành 1"
+        },
+        {
+          "page": 23,
+          "text": "Thông tư này có hiệu lực thi hành kể từ ngày … tháng … năm 2024"
+        }
+      ]
+    },
+    {
+      "id": "mae-126",
+      "code": "28/2023/TT-BTNMT",
+      "title": "Ban hành định mức kinh tế - kỹ thuật đo đạc, báo cáo, thẩm định giảm nhẹ phát thải khí nhà kính và kiếm kê khí nhà kính lĩnh vực quản lý chất thải",
+      "group": "Đo đạc & Bản đồ",
+      "docType": "Thông tư",
+      "effectiveStatus": "unknown",
+      "effectiveDate": "",
+      "effectiveDateRaw": "",
+      "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/411/15_08_2024_10_16_15_28-2023-tt-btnmt_Signed.pdf",
+      "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-411.htm",
+      "hasFullText": false,
+      "pageCount": 0,
+      "highlights": []
+    },
+    {
+      "id": "mae-163",
+      "code": "14/2019/TT-BTNMT",
+      "title": "Thông tư ban hành Định mức kinh tế - kỹ thuật đo đạc trực tiếp phục vụ thành lập bản đồ địa hình tỷ lệ 1:500, 1:1.000 và bản đồ địa hình quốc gia tỷ lệ 1:2.000,1:5.000",
+      "group": "Đo đạc & Bản đồ",
+      "docType": "Thông tư",
+      "effectiveStatus": "unknown",
+      "effectiveDate": "",
+      "effectiveDateRaw": "",
+      "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/168/15_08_2024_10_11_13_14-2019-tt-btnmt_Signed.pdf",
+      "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-168.htm",
+      "hasFullText": true,
+      "pageCount": 21,
+      "highlights": [
+        {
+          "page": 1,
+          "text": "Thông tư này có hiệu lực thi hành kể từ ngày tháng năm 2019"
+        }
+      ]
+    },
+    {
+      "id": "mae-164",
+      "code": "14/2019/TT-BTNMT",
+      "title": "Ban hành Định mức kinh tế - kỹ thuật đo đạc trực tiếp phục vụ thành lập bản đồ địa hình tỷ lệ 1:500, 1:1.000 và bản đồ địa hình quốc gia tỷ lệ 1:2.000, 1:5.000",
+      "group": "Đo đạc & Bản đồ",
+      "docType": "Thông tư",
+      "effectiveStatus": "unknown",
+      "effectiveDate": "",
+      "effectiveDateRaw": "",
+      "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/174/15_08_2024_10_11_18_14-2019-tt-btnmt_Signed.pdf",
+      "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-174.htm",
+      "hasFullText": true,
+      "pageCount": 21,
+      "highlights": [
+        {
+          "page": 1,
+          "text": "Thông tư này có hiệu lực thi hành kể từ ngày tháng năm 2019"
+        }
+      ]
+    },
+    {
+      "id": "mae-165",
+      "code": "13/2019/TT-BTNMT",
+      "title": "Thông tư quy định định mức kinh tế- kỹ thuật thống kê, kiểm kê đất đai và lập bản đồ hiện trạng sử dụng đất",
+      "group": "Đo đạc & Bản đồ",
+      "docType": "Thông tư",
+      "effectiveStatus": "unknown",
+      "effectiveDate": "",
+      "effectiveDateRaw": "",
+      "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/167/15_08_2024_10_11_12_13-2019-tt-btnmt_Signed.pdf",
+      "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-167.htm",
+      "hasFullText": true,
+      "pageCount": 20,
+      "highlights": [
+        {
+          "page": 1,
+          "text": "Thông tư này có hiệu lực thi hành kể từ ngày tháng năm 2019"
+        },
+        {
+          "page": 5,
+          "text": "c) Điện năng tiêu thụ của các dụng cụ, thiết bị dùng điện được tính trên cơ sở công suất của dụng cụ, thiết bị, 08 giờ làm việc trong 1 ngày công (ca) và định mức sử dụng dụng cụ, thiết bị"
+        }
+      ]
+    },
+    {
+      "id": "mae-183",
+      "code": "25/2018/TT-BTNMT",
+      "title": "Ban hành định mức kinh tế - kỹ thuật kiểm tra, thẩm định, nghiệm thu chất lượng sản phẩm đo đạc và bản đồ",
+      "group": "Đo đạc & Bản đồ",
+      "docType": "Thông tư",
+      "effectiveStatus": "unknown",
+      "effectiveDate": "",
+      "effectiveDateRaw": "",
+      "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/120/15_08_2024_10_10_25_25-2018-TT-BTNMT.pdf",
+      "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-120.htm",
+      "hasFullText": false,
+      "pageCount": 0,
+      "highlights": []
+    },
+    {
+      "id": "mae-186",
+      "code": "22/2018/TT-BTNMT",
+      "title": "Ban hành định mức kinh tế - kỹ thuật đo vẽ bản đồ địa hình đáy biển tỷ lệ 1:5000",
+      "group": "Đo đạc & Bản đồ",
+      "docType": "Thông tư",
+      "effectiveStatus": "unknown",
+      "effectiveDate": "",
+      "effectiveDateRaw": "",
+      "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/105/15_08_2024_10_10_13_22-2018-TT-BTNMT.pdf",
+      "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-105.htm",
+      "hasFullText": false,
+      "pageCount": 0,
+      "highlights": []
+    },
+    {
+      "id": "mae-198",
+      "code": "68/2017/TT-BTNMT",
+      "title": "Ban hành định mức kinh tế - kỹ thuật lập bản đồ địa chất khoáng sản tỷ lệ 1:50.000 phần đất liền",
+      "group": "Đo đạc & Bản đồ",
+      "docType": "Thông tư",
+      "effectiveStatus": "unknown",
+      "effectiveDate": "",
+      "effectiveDateRaw": "",
+      "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/38/15_08_2024_10_09_21_68-2017-tt-btnmt.PDF",
+      "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-38.htm",
+      "hasFullText": true,
+      "pageCount": 21,
+      "highlights": []
+    },
+    {
+      "id": "mae-200",
+      "code": "62/2017/TT-BTNMT",
+      "title": "Ban hành định mức kinh tế kỹ thuật cho công tác lập bản đồ địa chất công trình dải ven biển tỷ lệ 1:100.000; lập các bản đồ địa chất công trình, bản đồ địa mạo đáy biển, bản đồ thủy thạch - động lực dải ven biển tỷ lệ 1:25.000 và công tác khoan máy trên biển",
+      "group": "Đo đạc & Bản đồ",
+      "docType": "Thông tư",
+      "effectiveStatus": "unknown",
+      "effectiveDate": "",
+      "effectiveDateRaw": "",
+      "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/67/15_08_2024_10_09_45_62-2007-TT-BTNMT.pdf",
+      "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-67.htm",
+      "hasFullText": false,
+      "pageCount": 0,
+      "highlights": []
+    },
+    {
+      "id": "mae-201",
+      "code": "56/2017/TT-BTNMT",
+      "title": "Ban hành định mức kinh tế - kỹ thuật thành lập bản đồ hành chính các cấp",
+      "group": "Đo đạc & Bản đồ",
+      "docType": "Thông tư",
+      "effectiveStatus": "unknown",
+      "effectiveDate": "",
+      "effectiveDateRaw": "",
+      "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/73/15_08_2024_10_09_49_56-2017-tt-btnmt.PDF",
+      "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-73.htm",
+      "hasFullText": true,
+      "pageCount": 21,
+      "highlights": []
+    },
+    {
+      "id": "mae-6",
+      "code": "67/2026/TT-BNNMT",
+      "title": "Quy định một số định mức kinh tế - kỹ thuật trong lĩnh vực lâm nghiệp",
+      "group": "Định mức khác (BNN&MT)",
+      "docType": "Thông tư",
+      "effectiveStatus": "upcoming",
+      "effectiveDate": "2027-01-15",
+      "effectiveDateRaw": "15/01/2027",
+      "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/947/2. Thong tu 67-2026-TT-BNNMT.pdf",
+      "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-947.htm",
+      "hasFullText": true,
+      "pageCount": 8,
+      "highlights": [
+        {
+          "page": 6,
+          "text": "Thông tư này có hiệu lực thi hành kể từ ngày 15 tháng 01 năm 2027"
+        },
+        {
+          "page": 6,
+          "text": "Các văn bản sau đây hết hiệu lực kể từ ngày Thông tư này có hiệu lực thi hành: a) Quyết định số 38/2005/QĐ -BNN ngày 06 tháng 7 năm 2005 của Bộ trưởng Bộ Nông nghiệp và Phát triển nông thôn về việc ban hành định mức k"
+        },
+        {
+          "page": 7,
+          "text": "ng trình, dự án, nhiệm vụ, kế hoạch có áp dụng định mức kinh tế - kỹ thuật thuộc phạm vi điều chỉnh của Thông tư này đã được cấp có thẩm quyền phê duyệt trước ngày Thông tư này có hiệu lực thi hành thì tiếp tục thực hiện theo định mức kinh tế - kỹ thuật đã được phê duyệt cho đến khi hoàn thành nghiệm thu, quyết toán, trừ trường hợp quy"
+        },
+        {
+          "page": 7,
+          "text": "b) Trường hợp chương trình, dự án, nhiệm vụ, kế hoạch quy định tại điểm a khoản này điều chỉnh sau ngày Thông tư này có hiệu lực thi hành thì áp dụng định mức kinh tế - kỹ thuật quy định tại Thông tư này đối với nội dung chưa thực hiện tại thời điểm điều chỉnh"
+        }
+      ]
+    },
+    {
+      "id": "mae-97",
+      "code": "50/2024/TT-BTNMT",
+      "title": "Quy định định mức kinh tế - kỹ thuật điều tra, đánh giá đất đai cấp vùng và cả nước",
+      "group": "Định mức khác (BNN&MT)",
+      "docType": "Thông tư",
+      "effectiveStatus": "unknown",
+      "effectiveDate": "",
+      "effectiveDateRaw": "",
+      "fileUrl": "https://mae.gov.vn/noidung/Lists/VBQPPL/Attachments/535/50-2024-tt-btnmt_Signed.pdf",
+      "detailUrl": "https://mae.gov.vn/van-ban-phap-luat-535.htm",
+      "hasFullText": false,
+      "pageCount": 0,
+      "highlights": []
+    }
+  ]
+}

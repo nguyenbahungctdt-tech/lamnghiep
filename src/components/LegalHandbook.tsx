@@ -69,6 +69,8 @@ interface ChatCitation {
   doc: MaeLegalDoc;
   page?: number;
   excerpt?: string;
+  keyPoints?: string[];
+  actionSteps?: string[];
 }
 
 interface ChatMessage {
@@ -443,8 +445,14 @@ export default function LegalHandbook({
 
         // Quét toàn văn các trang PDF đã tải vào bộ nhớ (fullTextMap)
         const pdfChunks = fullTextMap[doc.id] || [];
+        const extractedKeyPoints: string[] = [];
+        const extractedActionSteps: string[] = [];
         if (pdfChunks.length > 0 && tokens.length > 0) {
           let bestChunkScore = 0;
+          const scoredClauses: { text: string; page: number; score: number; isAction: boolean }[] = [];
+          const actionRegex =
+            /\b(phải|thực hiện|gồm|bao gồm|trình tự|thủ tục|hồ sơ|thời hạn|không quá|tối thiểu|tối đa|định mức|hệ số|công thức|thẩm quyền|nguyên tắc|trách nhiệm|báo cáo|kiểm tra|nghiệm thu|phê duyệt|giao nộp|tổ chức|hướng dẫn|từ\s+\d|≤|≥|%)\b/i;
+
           for (const ch of pdfChunks) {
             const normCh = normalizeVi(ch.text);
             let chScore = 0;
@@ -462,7 +470,48 @@ export default function LegalHandbook({
               bestPage = ch.page;
               bestExcerpt = ch.text;
             }
+
+            // Tách câu / điều khoản cụ thể để trích xuất hướng dẫn chi tiết
+            if (chHits >= 1) {
+              const parts = ch.text
+                .replace(/\s+/g, ' ')
+                .split(/(?<=[.;:])\s+(?=[A-ZĐ0-9a-z]\)|[0-9]+\.|Điều\s+\d+|Khoản\s+\d+|[A-ZĐ])/)
+                .map((s) => s.trim())
+                .filter((s) => s.length >= 35 && s.length <= 360);
+              for (const p of parts) {
+                const np = normalizeVi(p);
+                let ps = 0;
+                for (const t of tokens) {
+                  if (np.includes(t)) ps += 3;
+                }
+                const isAct = actionRegex.test(p);
+                if (isAct) ps += 3;
+                if (/\d/.test(p)) ps += 1;
+                if (/^(căn cứ|số:|hà nội|cộng hòa|độc lập|nơi nhận|kt\. bộ trưởng|thứ trưởng|bộ trưởng)/i.test(p)) {
+                  ps -= 6;
+                }
+                if (ps >= 4) {
+                  scoredClauses.push({ text: p, page: ch.page, score: ps, isAction: isAct });
+                }
+              }
+            }
           }
+
+          scoredClauses.sort((a, b) => b.score - a.score);
+          const seenClause = new Set<string>();
+          for (const sc of scoredClauses) {
+            const key = sc.text.slice(0, 55).toLowerCase();
+            if (seenClause.has(key)) continue;
+            seenClause.add(key);
+            const labeled = `(Tr.${sc.page}) ${sc.text}`;
+            if (sc.isAction && extractedActionSteps.length < 4) {
+              extractedActionSteps.push(labeled);
+            } else if (extractedKeyPoints.length < 4) {
+              extractedKeyPoints.push(labeled);
+            }
+            if (extractedKeyPoints.length >= 4 && extractedActionSteps.length >= 4) break;
+          }
+
           if (bestChunkScore > 0) {
             score += Math.min(24, bestChunkScore);
             hits += 1;
@@ -474,7 +523,7 @@ export default function LegalHandbook({
         if (score > 0 && doc.issueDate >= '2026-01-01') score += 2;
         else if (score > 0 && doc.issueDate >= '2025-01-01') score += 1;
 
-        return { doc, score, bestPage, bestExcerpt };
+        return { doc, score, bestPage, bestExcerpt, extractedKeyPoints, extractedActionSteps };
       })
       .filter((x) => x.score >= 4)
       .sort((a, b) => {
@@ -487,7 +536,9 @@ export default function LegalHandbook({
       index: idx + 1,
       doc: s.doc,
       page: s.bestPage,
-      excerpt: s.bestExcerpt
+      excerpt: s.bestExcerpt,
+      keyPoints: s.extractedKeyPoints,
+      actionSteps: s.extractedActionSteps
     }));
     const topTopic = citations[0]?.doc.topic || 'lâm nghiệp';
     const followUps = [
@@ -502,49 +553,101 @@ export default function LegalHandbook({
 
   const buildLocalAccurateAnswer = (question: string, citations: ChatCitation[]): string => {
     if (citations.length === 0) {
-      return `Chưa tìm thấy văn bản khớp trực tiếp trong ${checkedIds.size} nguồn Bộ NN&MT đang chọn cho câu hỏi: "${question}".\n\nGợi ý để trả lời chính xác hơn:\n• Kiểm tra đã tích chọn "Chọn hết" ở cột Nguồn bên trái chưa.\n• Thử nhập số hiệu văn bản (VD: 63/2026, 67/2026, 75/2026) hoặc từ khóa ngắn (kiểm kê, lâm sản, dược liệu, đất đai, bản đồ, CITES).\n• Hoặc gắn Gemini API Key để phân tích sâu hơn.`;
+      return `Chưa tìm thấy điều khoản khớp trực tiếp trong ${checkedIds.size} nguồn Bộ NN&MT đang chọn cho câu hỏi: "${question}".\n\nHướng dẫn xử lý nhanh:\n1. Bấm "Chọn hết" ở cột Nguồn bên trái để bật toàn bộ văn bản còn hiệu lực.\n2. Nhập ngắn gọn theo từ khóa nghiệp vụ (VD: "quy trình giao rừng", "định mức tuần tra", "truy xuất gỗ", "kiểm kê rừng", "hệ số K") hoặc số hiệu văn bản.\n3. Gắn Gemini API Key để AI tổng hợp, giải thích tình huống sâu hơn từ toàn văn PDF.`;
     }
-    const lines: string[] = [
-      `🎯 KẾT QUẢ ĐỐI CHIẾU CHÍNH XÁC TỪ NGUỒN BỘ NN&MT (mae.gov.vn):`,
-      `Tìm thấy ${citations.length} văn bản liên quan nhất trong ${checkedIds.size} nguồn đang bật:`
-    ];
-    citations.forEach((c) => {
-      const d = c.doc;
-      const effText = d.effectiveDateRaw ? `Ngày HL: ${d.effectiveDateRaw}` : 'Ngày HL: Xem trong file PDF gốc';
-      lines.push(
-        `\n[${c.index}] ${d.code} — ${d.docType} (${d.topic})\n• Ngày ban hành: ${d.issueDateRaw || '—'} | ${effText}\n• Trích yếu: ${d.title}`
-      );
-      if (c.excerpt) {
-        lines.push(`• Trích đoạn PDF (Trang ${c.page || 1}): ${c.excerpt.slice(0, 320)}...`);
-      } else if (d.isCustom && d.customContent) {
-        lines.push(`• Nội dung tệp riêng: ${d.customContent.slice(0, 280)}...`);
+
+    const top = citations[0];
+    const directPoints: string[] = [];
+    const stepItems: string[] = [];
+
+    citations.slice(0, 4).forEach((c) => {
+      if (c.keyPoints && c.keyPoints.length > 0) {
+        c.keyPoints.slice(0, 2).forEach((kp) => directPoints.push(`• [${c.index}] ${c.doc.code} ${kp}`));
+      } else if (c.excerpt) {
+        directPoints.push(
+          `• [${c.index}] ${c.doc.code} (Tr.${c.page || 1}): ${c.excerpt.replace(/\s+/g, ' ').slice(0, 260)}...`
+        );
+      } else if (c.doc.isCustom && c.doc.customContent) {
+        directPoints.push(`• [${c.index}] ${c.doc.title}: ${c.doc.customContent.slice(0, 260)}...`);
+      }
+
+      if (c.actionSteps && c.actionSteps.length > 0) {
+        c.actionSteps.slice(0, 2).forEach((st) => stepItems.push(`${st} [${c.index}]`));
       }
     });
+
+    const lines: string[] = [];
+    lines.push(`I. TRẢ LỜI TRỰC TIẾP & NỘI DUNG QUY ĐỊNH CỤ THỂ`);
     lines.push(
-      `\n📌 GỢI Ý KIỂM CHỨNG:\n• Bấm vào thẻ [1]..[${citations.length}] bên dưới để mở chi tiết bên phải, sau đó bấm "Tải file gốc" để xem toàn văn và ngày hiệu lực chính xác.`
+      `Với câu hỏi "${question}", quy định hiện hành tập trung trực tiếp tại ${top.doc.code} (${top.doc.docType} về ${top.doc.topic})${
+        citations.length > 1 ? ` và ${citations.length - 1} văn bản liên quan dưới đây` : ''
+      }:`
     );
+    if (directPoints.length > 0) {
+      lines.push(directPoints.join('\n'));
+    } else {
+      lines.push(`• [${top.index}] ${top.doc.code}: ${top.doc.title} (bấm tải PDF để xem đầy đủ các bảng biểu/phụ lục).`);
+    }
+
+    lines.push(`\nII. HƯỚNG DẪN THỰC HIỆN CHI TIẾT (CẦN LÀM GÌ)`);
+    if (stepItems.length > 0) {
+      stepItems.slice(0, 6).forEach((st, idx) => {
+        lines.push(`${idx + 1}. ${st}`);
+      });
+    } else {
+      lines.push(
+        `1. Xác định đúng đối tượng, phạm vi và loại hình nghiệp vụ thuộc ${top.doc.topic} theo ${top.doc.code} [${top.index}].`
+      );
+      lines.push(
+        `2. Mở toàn văn văn bản gốc (cột bên phải) để kiểm tra Phụ lục, biểu mẫu, định mức hoặc trình tự hồ sơ kèm theo.`
+      );
+      lines.push(
+        `3. Áp dụng đồng bộ các quy định kỹ thuật/đơn giá địa phương khi lập hồ sơ trình cấp có thẩm quyền phê duyệt.`
+      );
+    }
+
+    lines.push(`\nIII. LƯU Ý ÁP DỤNG & HIỆU LỰC`);
+    const activeCount = citations.filter((c) => c.doc.effectiveStatus === 'active').length;
+    const unknownCount = citations.filter((c) => c.doc.effectiveStatus === 'unknown').length;
+    lines.push(
+      `• Tình trạng hiệu lực trong kết quả: ${activeCount} văn bản đã xác nhận còn hiệu lực${
+        unknownCount > 0 ? `, ${unknownCount} văn bản cần đối chiếu thêm ngày hiệu lực trong file PDF gốc` : ''
+      }.`
+    );
+    lines.push(
+      `• Hệ thống đã tự động loại bỏ các văn bản hết hiệu lực và tạm giữ các văn bản chưa đến ngày hiệu lực khỏi kết quả trả lời trực tiếp.`
+    );
+
+    lines.push(`\nIV. CĂN CỨ PHÁP LÝ ĐỐI CHIẾU`);
+    citations.forEach((c) => {
+      const d = c.doc;
+      const eff = d.effectiveDateRaw ? `HL: ${d.effectiveDateRaw}` : 'HL: xem PDF gốc';
+      lines.push(`[${c.index}] ${d.code} (${d.issueDateRaw || '—'} | ${eff}) — ${d.title}`);
+    });
+
     return lines.join('\n');
   };
 
   const callGeminiStrict = async (question: string, citations: ChatCitation[], apiKey: string): Promise<string> => {
     const srcText = citations
-      .map(
-        (c) =>
-          `[${c.index}] Số hiệu: ${c.doc.code} | Loại: ${c.doc.docType} | Chuyên mục: ${c.doc.topic} | Ngày ban hành: ${c.doc.issueDateRaw || 'Không rõ'} | Ngày hiệu lực: ${c.doc.effectiveDateRaw || 'Xem trong file đính kèm'} | Nguồn: ${c.doc.detailUrl || 'File người dùng tải lên'}\nTrích yếu: ${c.doc.title}${c.excerpt ? `\nToàn văn trích xuất (Trang ${c.page || 1}): ${c.excerpt}` : ''}${c.doc.customContent ? `\nNội dung file: ${c.doc.customContent.slice(0, 3500)}` : ''}`
-      )
+      .map((c) => {
+        const bullets = [...(c.actionSteps || []), ...(c.keyPoints || [])].slice(0, 6).join('\n  - ');
+        return `[${c.index}] Số hiệu: ${c.doc.code} | Loại: ${c.doc.docType} | Chuyên mục: ${c.doc.topic} | Ngày ban hành: ${c.doc.issueDateRaw || 'Không rõ'} | Ngày hiệu lực: ${c.doc.effectiveDateRaw || 'Xem trong file đính kèm'} | Nguồn: ${c.doc.detailUrl || 'File người dùng tải lên'}\nTrích yếu: ${c.doc.title}${bullets ? `\nĐiều khoản trích xuất cụ thể:\n  - ${bullets}` : ''}${c.excerpt ? `\nToàn văn trích xuất (Trang ${c.page || 1}): ${c.excerpt}` : ''}${c.doc.customContent ? `\nNội dung file: ${c.doc.customContent.slice(0, 3500)}` : ''}`;
+      })
       .join('\n\n---\n\n');
 
-    const prompt = `Bạn là Trợ lý Pháp luật chuyên ngành Bộ Nông nghiệp và Môi trường (mae.gov.vn) theo phong cách NotebookLM.
-NHIỆM VỤ: Trả lời CHÍNH XÁC NHẤT câu hỏi của người dùng dựa trên các NGUỒN VĂN BẢN DƯỚI ĐÂY.
+    const prompt = `Bạn là Chuyên gia Pháp luật & Nghiệp vụ Lâm nghiệp của Bộ Nông nghiệp và Môi trường (mae.gov.vn).
+NHIỆM VỤ: Trả lời CỤ THỂ, RÕ RÀNG, DỄ HIỂU và HƯỚNG DẪN CHI TIẾT CÁCH THỰC HIỆN cho câu hỏi của người dùng dựa trên các NGUỒN VĂN BẢN DƯỚI ĐÂY.
 
 NGUYÊN TẮC BẮT BUỘC:
-1. Gắn ký hiệu trích dẫn [1], [2]... tương ứng đúng với từng văn bản đã cung cấp.
-2. Phân biệt rõ: thông tin trích xuất từ nguồn (số hiệu, ngày ban hành, trích yếu) và phần giải thích nghiệp vụ bổ sung.
-3. TUYỆT ĐỐI KHÔNG bịa đặt số hiệu văn bản hoặc ngày hiệu lực nếu nguồn chưa ghi (ghi rõ "Xem ngày hiệu lực trong file đính kèm").
-4. Trình bày gọn gàng, khoa học theo 3 phần:
-   I. Kết luận & Văn bản áp dụng trực tiếp
-   II. Phân tích nội dung & Hướng dẫn cần làm
-   III. Nguồn kiểm chứng chính thức (mae.gov.vn)
+1. KHÔNG chỉ liệt kê tên/số hiệu văn bản hay "căn cứ". Phải TRẢ LỜI THẲNG vào vấn đề, giải thích cụ thể từng quy định, con số, tỷ lệ, hệ số, thời hạn, hồ sơ, thẩm quyền có trong nguồn.
+2. Trình bày theo đúng 4 phần rõ ràng:
+   I. Trả lời trực tiếp & Kết luận cụ thể
+   II. Hướng dẫn thực hiện chi tiết (từng bước cần làm, hồ sơ/thủ tục, công thức/định mức nếu có)
+   III. Lưu ý thực tiễn & Điều kiện hiệu lực (cần tránh sai sót gì, mốc thời gian nào phải chú ý)
+   IV. Căn cứ pháp lý đối chiếu (ngắn gọn ở cuối, gắn ký hiệu [1], [2]...)
+3. Gắn ký hiệu trích dẫn [1], [2]... ngay sau mỗi ý quan trọng.
+4. TUYỆT ĐỐI KHÔNG bịa đặt số hiệu, ngày hiệu lực hoặc con số không có trong nguồn.
 
 CÂU HỎI: ${question}
 
