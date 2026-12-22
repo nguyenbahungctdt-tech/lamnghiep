@@ -39,7 +39,7 @@ import {
   ScanReticleIcon,
   ForestryCompassIcon
 } from './components/ForestryIcons';
-import NotebookAI from './components/NotebookAI';
+import LegalHandbook from './components/LegalHandbook';
 import ForestTreeLookup from './components/ForestTreeLookup';
 import XLVPHCLookup from './components/XLVPHCLookup';
 import {
@@ -1067,7 +1067,7 @@ export default function App() {
         {/* ========================================== */}
         {/* 3. TRA CỨU VĂN BẢN (/tracuu)               */}
         {/* ========================================== */}
-        {activeTab === 'notebook' && <NotebookAI onTriggerToast={triggerToast} />}
+        {activeTab === 'notebook' && <LegalHandbook onTriggerToast={triggerToast} />}
 
         {/* ========================================== */}
         {/* 4. TRA CỨU CÂY RỪNG (/cayrung)             */}
