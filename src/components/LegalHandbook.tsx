@@ -146,6 +146,8 @@ export default function LegalHandbook({
   const [showSourcesPanel, setShowSourcesPanel] = useState(true);
   const [studioTab, setStudioTab] = useState<StudioTab>('reader');
   const [showCatalogModal, setShowCatalogModal] = useState(false);
+  const [sourceListMode, setSourceListMode] = useState<'catalog114' | 'files72'>('catalog114');
+  const [activeCatalogDoc, setActiveCatalogDoc] = useState<LegalDocItem | null>(LEGAL_DOCUMENTS[0]);
 
   // Nguồn dữ liệu toàn văn (72 file từ notebook-kb.json) + Nguồn người dùng tự dán (kiểu NotebookLM)
   const [kb, setKb] = useState<KBPayload | null>(null);
@@ -846,14 +848,36 @@ ${chunkCtx || '(Không có)'}`;
               <div className="p-3.5 border-b border-slate-100 space-y-2.5 bg-slate-50/80">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-extrabold text-xs uppercase tracking-wider text-slate-700">
-                    Nguồn ({selectedKbIds.size}/{allReadableDocs.length})
+                    Nguồn Pháp luật ({sourceListMode === 'catalog114' ? LEGAL_DOCUMENTS.length : `${selectedKbIds.size}/${allReadableDocs.length}`})
                   </span>
                   <button
                     type="button"
                     onClick={() => setShowAddSourceModal(true)}
                     className="px-2.5 py-1 rounded-lg bg-[#0d3b2e] hover:bg-[#145543] text-white text-[11px] font-bold flex items-center gap-1"
                   >
-                    <Plus className="w-3 h-3" /> Thêm nguồn
+                    <Plus className="w-3 h-3" /> Thêm
+                  </button>
+                </div>
+
+                {/* Chuyển đổi giữa 114 Văn bản chuẩn & 72 File toàn văn */}
+                <div className="grid grid-cols-2 gap-1 bg-slate-200/70 p-0.5 rounded-xl text-[11px] font-bold">
+                  <button
+                    type="button"
+                    onClick={() => setSourceListMode('catalog114')}
+                    className={`py-1 rounded-lg transition ${
+                      sourceListMode === 'catalog114' ? 'bg-white text-[#0d3b2e] shadow-sm' : 'text-slate-600'
+                    }`}
+                  >
+                    114 VB Pháp quy
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSourceListMode('files72')}
+                    className={`py-1 rounded-lg transition ${
+                      sourceListMode === 'files72' ? 'bg-white text-[#0d3b2e] shadow-sm' : 'text-slate-600'
+                    }`}
+                  >
+                    {allReadableDocs.length} File gốc
                   </button>
                 </div>
 
@@ -863,11 +887,12 @@ ${chunkCtx || '(Không có)'}`;
                     type="text"
                     value={sourceSearch}
                     onChange={(e) => setSourceSearch(e.target.value)}
-                    placeholder="Lọc tên văn bản nguồn..."
+                    placeholder={sourceListMode === 'catalog114' ? 'Tìm số hiệu, tên VB...' : 'Lọc tên file nguồn...'}
                     className="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#24a77e]"
                   />
                 </div>
 
+                {sourceListMode === 'files72' && (
                 <div className="flex items-center justify-between gap-2">
                   <select
                     value={sourceCatFilter}
@@ -895,10 +920,53 @@ ${chunkCtx || '(Không có)'}`;
                     Bỏ
                   </button>
                 </div>
+                )}
               </div>
 
               <div className="flex-1 overflow-y-auto p-2 space-y-1">
-                {kbLoading ? (
+                {sourceListMode === 'catalog114' ? (
+                  LEGAL_DOCUMENTS.filter((d) => {
+                    const q = normalizeVi(sourceSearch);
+                    if (!q) return true;
+                    return normalizeVi(`${d.code} ${d.title} ${d.domain} ${d.summary}`).includes(q);
+                  }).map((doc) => {
+                    const st = getEffectiveStatus(doc, milestoneDate);
+                    const isSelected = activeCatalogDoc?.id === doc.id;
+                    return (
+                      <button
+                        key={doc.id}
+                        type="button"
+                        onClick={() => {
+                          setActiveCatalogDoc(doc);
+                          const hint = normalizeVi(doc.kbMatchHint || doc.code.split('/')[0]);
+                          const matchedFile = allReadableDocs.find((f) => normalizeVi(f.name).includes(hint));
+                          if (matchedFile) {
+                            setActiveReaderDocId(matchedFile.id);
+                            setActiveReaderChunkIdx(0);
+                          }
+                          setStudioTab('reader');
+                        }}
+                        className={`w-full text-left p-2.5 rounded-xl border text-xs transition ${
+                          isSelected
+                            ? 'bg-emerald-50 border-emerald-300 shadow-sm'
+                            : 'bg-white border-transparent hover:bg-slate-50 hover:border-slate-200'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-1.5">
+                          <span className="font-extrabold text-[#0d3b2e] text-[11px] truncate">{doc.code}</span>
+                          {statusBadge(st)}
+                        </div>
+                        <div className="font-semibold text-slate-800 line-clamp-2 leading-snug mt-1 text-[11px]">
+                          {doc.title}
+                        </div>
+                        <div className="text-[10px] text-slate-500 mt-0.5 flex justify-between">
+                          <span className="truncate">{doc.domain}</span>
+                          <span className="shrink-0 ml-1">HL: {formatDateVi(doc.effectiveDate)}</span>
+                        </div>
+                      </button>
+                    );
+                  })
+                ) : kbLoading ? (
                   <div className="py-10 text-center text-xs text-slate-500">Đang nạp nguồn...</div>
                 ) : (
                   filteredSourceDocs.map((doc) => {
@@ -1155,9 +1223,35 @@ ${chunkCtx || '(Không có)'}`;
               })}
             </div>
 
-            {/* STUDIO TAB 1: TRÌNH ĐỌC NGUỒN GỐC */}
+            {/* STUDIO TAB 1: TRÌNH ĐỌC NGUỒN GỐC & PHÂN TÍCH VĂN BẢN */}
             {studioTab === 'reader' && (
               <div className="flex-1 flex flex-col overflow-hidden">
+                {sourceListMode === 'catalog114' && activeCatalogDoc && (
+                  <div className="p-3 border-b border-emerald-200 bg-emerald-50/60 space-y-1.5 text-xs">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-extrabold text-[#0d3b2e]">{activeCatalogDoc.code}</span>
+                      {statusBadge(getEffectiveStatus(activeCatalogDoc, milestoneDate))}
+                    </div>
+                    <div className="font-bold text-slate-900 leading-snug">{activeCatalogDoc.title}</div>
+                    <p className="text-[11px] text-slate-700 leading-relaxed">{activeCatalogDoc.summary}</p>
+                    {activeCatalogDoc.transitionalNote && (
+                      <div className="text-[11px] text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-2 py-1">
+                        <strong>Chuyển tiếp:</strong> {activeCatalogDoc.transitionalNote}
+                      </div>
+                    )}
+                    <div className="flex items-center justify-between text-[10px] text-slate-600 pt-0.5">
+                      <span>BH: {formatDateVi(activeCatalogDoc.issueDate)} • HL: {formatDateVi(activeCatalogDoc.effectiveDate)}</span>
+                      <a
+                        href={activeCatalogDoc.officialUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-[#0d3b2e] font-bold flex items-center gap-0.5 hover:underline"
+                      >
+                        Cổng CP <ExternalLink className="w-2.5 h-2.5" />
+                      </a>
+                    </div>
+                  </div>
+                )}
                 <div className="p-3 border-b border-slate-100 space-y-2 bg-white">
                   <div className="flex items-center justify-between gap-2">
                     <div className="font-bold text-xs text-slate-900 truncate">
