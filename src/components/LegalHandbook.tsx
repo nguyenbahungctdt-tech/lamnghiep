@@ -24,7 +24,12 @@ import {
   Pin,
   FileDown,
   PanelLeftClose,
-  PanelLeftOpen
+  PanelLeftOpen,
+  Volume2,
+  VolumeX,
+  ListChecks,
+  CalendarClock,
+  FileSignature
 } from 'lucide-react';
 import { NavLegalIcon, LegalSealIcon } from './ForestryIcons';
 import {
@@ -179,7 +184,16 @@ export default function LegalHandbook({
   });
   const [showKeyModal, setShowKeyModal] = useState(false);
   const [tempKey, setTempKey] = useState(geminiKey);
+  const [isSpeaking, setIsSpeaking] = useState(false);
   const chatEndRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    return () => {
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, []);
 
   // Studio Notes & Workflows & Patrol Calculator
   const [studioNotes, setStudioNotes] = useState<StudioNote[]>(() => {
@@ -575,6 +589,79 @@ ${chunkCtx || '(Không có)'}`;
     setIsAnswering(false);
   };
 
+  const toggleSpeakText = () => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+      onTriggerToast?.('Trình duyệt chưa hỗ trợ đọc văn bản bằng giọng nói.');
+      return;
+    }
+    if (isSpeaking) {
+      window.speechSynthesis.cancel();
+      setIsSpeaking(false);
+      return;
+    }
+    const lastAi = [...aiMessages].reverse().find((m) => m.role === 'assistant');
+    const sourceText =
+      lastAi?.content ||
+      studioNotes[0]?.content ||
+      activeReaderDoc?.chunks[activeReaderChunkIdx]?.text ||
+      'Chưa có nội dung để đọc. Hãy đặt câu hỏi hoặc chọn một văn bản nguồn bên trái.';
+    const cleaned = sourceText.replace(/[#*`\[\]]/g, ' ').slice(0, 1800);
+    const utter = new SpeechSynthesisUtterance(cleaned);
+    utter.lang = 'vi-VN';
+    utter.rate = 1.0;
+    utter.onend = () => setIsSpeaking(false);
+    utter.onerror = () => setIsSpeaking(false);
+    window.speechSynthesis.cancel();
+    setIsSpeaking(true);
+    window.speechSynthesis.speak(utter);
+    onTriggerToast?.('Đang đọc tóm tắt bằng giọng nói tiếng Việt (Audio Overview)...');
+  };
+
+  const generateStudioBriefing = () => {
+    const activeDocs = LEGAL_DOCUMENTS.filter((d) => getEffectiveStatus(d, milestoneDate) === 'active');
+    const topCodes = activeDocs.slice(0, 6).map((d) => `• ${d.code}: ${d.title}`).join('\n');
+    const content = `BÁO CÁO TÓM TẮT ĐIỀU HÀNH (MỐC ${formatDateVi(milestoneDate)})\n\n` +
+      `• Tổng số văn bản theo dõi: ${LEGAL_DOCUMENTS.length} VB (${activeDocs.length} đang hiệu lực).\n` +
+      `• Số nguồn toàn văn đang tích chọn: ${selectedKbIds.size} / ${allReadableDocs.length} file.\n\n` +
+      `CÁC VĂN BẢN TRỌNG TÂM ĐANG ÁP DỤNG:\n${topCodes}\n\n` +
+      `LƯU Ý CHUYỂN GIAO QUAN TRỌNG:\n• Từ 01/01/2027: NĐ 372/2026 về định danh & truy xuất nguồn gốc.\n• Từ 15/01/2027: Bộ 05 Thông tư 63–67/2026/TT-BNNMT thay thế TT 84, 16, 26, 85/2025.\n• Từ 01/07/2027: Luật Đất đai 2026 (47/2026/QH16) có hiệu lực.`;
+    setStudioNotes((prev) => [
+      { id: `brief-${Date.now()}`, title: '📄 Tóm tắt điều hành (Briefing)', content, createdAt: new Date().toLocaleDateString('vi-VN') },
+      ...prev
+    ]);
+    onTriggerToast?.('Đã tạo Tóm tắt điều hành trong Studio!');
+  };
+
+  const generateStudioFaq = () => {
+    const content = `BỘ CÂU HỎI & GIẢI ĐÁP NHANH (FAQ LÂM NGHIỆP)\n\n` +
+      `1. Hồ sơ chuyển mục đích sử dụng rừng đã nộp trước 15/01/2027 xử lý thế nào?\n→ Tiếp tục giải quyết theo quy định cũ (TT 84/2025/TT-BNNMT) theo điều khoản chuyển tiếp Điều 22 TT 63/2026.\n\n` +
+      `2. Mức phạt tối đa xử phạt VPHC lâm nghiệp hiện nay?\n→ Cá nhân tối đa 500 triệu đồng; Tổ chức tối đa 1 tỷ đồng theo Nghị định 146/2026/NĐ-CP.\n\n` +
+      `3. Khi nào bắt buộc dùng Bảng kê lâm sản điện tử mã QR?\n→ Từ 15/01/2027 theo Thông tư 65/2026/TT-BNNMT & NĐ 372/2026/NĐ-CP.\n\n` +
+      `4. Định mức tuần tra bảo vệ rừng được tính ra sao?\n→ Diện tích (ha) × 7,28–8,03 công/ha × Ki × Kj (Phụ lục VII TT 67/2026; vật tư ≤ 5%).`;
+    setStudioNotes((prev) => [
+      { id: `faq-${Date.now()}`, title: '❓ Hỏi đáp nhanh FAQ Nghiệp vụ', content, createdAt: new Date().toLocaleDateString('vi-VN') },
+      ...prev
+    ]);
+    onTriggerToast?.('Đã tạo Bộ câu hỏi FAQ trong Studio!');
+  };
+
+  const generateStudioTimeline = () => {
+    const content = `DÒNG THỜI GIAN HIỆU LỰC PHÁP LUẬT LÂM NGHIỆP (2024–2027)\n\n` +
+      `• 01/08/2024: Luật Đất đai 2024 (31/2024/QH15) có hiệu lực.\n` +
+      `• 01/07/2025: Luật PCCC & CNCH (55/2024/QH15), NĐ 131 & 136/2025 chính quyền 2 cấp.\n` +
+      `• 01/01/2026: Luật sửa đổi 15 luật NN&MT (146/2025/QH15), TT 84 & 85/2025.\n` +
+      `• 25/06/2026: Nghị định 146/2026/NĐ-CP (XLVPHC Lâm nghiệp) thay NĐ 35/2019.\n` +
+      `• 15/07/2026: NĐ 180/2026 & TT 31/2026 (Dịch vụ hấp thụ các-bon rừng).\n` +
+      `• 01/01/2027: NĐ 372/2026 (Định danh & truy xuất nguồn gốc).\n` +
+      `• 15/01/2027: Bộ 05 Thông tư 63–67/2026/TT-BNNMT đồng loạt có hiệu lực.\n` +
+      `• 01/07/2027: Luật Đất đai 2026 (47/2026/QH16) thay thế Luật 2024.`;
+    setStudioNotes((prev) => [
+      { id: `tl-${Date.now()}`, title: '🕒 Dòng thời gian hiệu lực 2024–2027', content, createdAt: new Date().toLocaleDateString('vi-VN') },
+      ...prev
+    ]);
+    onTriggerToast?.('Đã tạo Dòng thời gian hiệu lực trong Studio!');
+  };
+
   const exportNotesToWord = () => {
     const bodyHtml =
       studioNotes.length > 0
@@ -683,10 +770,10 @@ ${chunkCtx || '(Không có)'}`;
   };
 
   return (
-    <div className="bg-[#eef2f0] min-h-screen py-4">
-      <div className="max-w-[1520px] mx-auto px-3 sm:px-5 space-y-3">
-        {/* TOP NOTEBOOK STUDIO BAR */}
-        <div className="bg-[#0d3b2e] text-white rounded-2xl px-4 py-3 shadow-md flex flex-wrap items-center justify-between gap-3">
+    <div className="bg-gradient-to-br from-[#e6efe9] via-[#f2f6f3] to-[#ebe6da] min-h-screen py-5">
+      <div className="max-w-[1520px] mx-auto px-3 sm:px-6 space-y-4">
+        {/* TOP NOTEBOOK STUDIO BAR (FORESTRY RESERVE AESTHETIC) */}
+        <div className="bg-gradient-to-r from-[#0a2e23] via-[#114637] to-[#1b6950] text-white rounded-3xl px-5 py-4 shadow-lg border border-emerald-400/20 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -1191,11 +1278,73 @@ ${chunkCtx || '(Không có)'}`;
               </div>
             )}
 
-            {/* STUDIO TAB 3: GHI CHÚ ĐÃ GHIM, XUẤT WORD & ĐỊNH MỨC TUẦN TRA */}
+            {/* STUDIO TAB 3: NOTEBOOKLM STUDIO CARDS, GHI CHÚ, XUẤT WORD/PDF/EXCEL & ĐỊNH MỨC */}
             {studioTab === 'tools' && (
               <div className="flex-1 overflow-y-auto p-4 space-y-4">
+                {/* 4 Công cụ Tạo nhanh kiểu NotebookLM */}
                 <div className="space-y-2">
-                  <div className="text-xs font-extrabold uppercase text-slate-700">Tổng hợp &amp; Xuất Báo cáo</div>
+                  <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#0d3b2e]">
+                    Tạo nhanh Studio (NotebookLM)
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={generateStudioBriefing}
+                      className="p-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-left transition"
+                    >
+                      <div className="flex items-center gap-1.5 text-xs font-bold text-[#0d3b2e]">
+                        <FileSignature className="w-3.5 h-3.5 text-[#24a77e]" />
+                        Tóm tắt điều hành
+                      </div>
+                      <div className="text-[10px] text-slate-600 mt-0.5">Briefing từ nguồn chọn</div>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={generateStudioFaq}
+                      className="p-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-left transition"
+                    >
+                      <div className="flex items-center gap-1.5 text-xs font-bold text-amber-900">
+                        <ListChecks className="w-3.5 h-3.5 text-amber-700" />
+                        Bộ câu hỏi FAQ
+                      </div>
+                      <div className="text-[10px] text-slate-600 mt-0.5">Hỏi đáp nhanh nghiệp vụ</div>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={generateStudioTimeline}
+                      className="p-2.5 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-left transition"
+                    >
+                      <div className="flex items-center gap-1.5 text-xs font-bold text-sky-900">
+                        <CalendarClock className="w-3.5 h-3.5 text-sky-700" />
+                        Dòng thời gian
+                      </div>
+                      <div className="text-[10px] text-slate-600 mt-0.5">Mốc hiệu lực 2024–2027</div>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={toggleSpeakText}
+                      className={`p-2.5 rounded-xl border text-left transition ${
+                        isSpeaking
+                          ? 'bg-rose-600 text-white border-rose-700'
+                          : 'bg-indigo-50 hover:bg-indigo-100 border-indigo-200 text-indigo-900'
+                      }`}
+                    >
+                      <div className="flex items-center gap-1.5 text-xs font-bold">
+                        {isSpeaking ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5 text-indigo-700" />}
+                        {isSpeaking ? 'Dừng nghe' : 'Audio Overview'}
+                      </div>
+                      <div className={`text-[10px] mt-0.5 ${isSpeaking ? 'text-rose-100' : 'text-slate-600'}`}>
+                        {isSpeaking ? 'Đang đọc tiếng Việt' : 'Đọc tóm tắt bằng giọng'}
+                      </div>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-700">Tổng hợp &amp; Xuất Báo cáo</div>
                   <div className="grid grid-cols-3 gap-1.5">
                     <button
                       type="button"
