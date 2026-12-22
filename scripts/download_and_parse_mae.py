@@ -100,10 +100,10 @@ def process_one(doc: dict, ctx) -> tuple[dict, dict | None]:
 
         reader = PdfReader(io.BytesIO(raw))
         num_pages = len(reader.pages)
-        # Lấy tối đa 20 trang đầu + trang cuối (chứa điều khoản hiệu lực!) để vừa nhẹ vừa đủ chính xác
-        page_indices = list(range(min(num_pages, 18)))
-        if num_pages > 18:
-            for tail_i in range(max(18, num_pages - 3), num_pages):
+        # Lấy tối đa 36 trang đầu + 4 trang cuối (chứa điều khoản hiệu lực) để đọc sâu phụ lục & bảng định mức
+        page_indices = list(range(min(num_pages, 36)))
+        if num_pages > 36:
+            for tail_i in range(max(36, num_pages - 4), num_pages):
                 if tail_i not in page_indices:
                     page_indices.append(tail_i)
 
@@ -115,7 +115,7 @@ def process_one(doc: dict, ctx) -> tuple[dict, dict | None]:
             except Exception:
                 txt = ""
             if len(txt) >= 40:
-                chunks.append({"page": idx + 1, "text": txt[:2200]})
+                chunks.append({"page": idx + 1, "text": txt[:3600]})
                 combined_text_parts.append(txt)
 
         full_text = "\n".join(combined_text_parts)

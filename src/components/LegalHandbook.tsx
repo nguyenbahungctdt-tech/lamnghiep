@@ -110,6 +110,23 @@ function normalizeVi(str: string): string {
     .trim();
 }
 
+function escapeRegExp(str: string): string {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function hasExactWord(normText: string, token: string): boolean {
+  if (!token) return false;
+  return new RegExp(`(?:^|\\s)${escapeRegExp(token)}(?:$|\\s)`).test(normText);
+}
+
+function buildNgrams(tokens: string[], n: number): string[] {
+  const out: string[] = [];
+  for (let i = 0; i <= tokens.length - n; i++) {
+    out.push(tokens.slice(i, i + n).join(' '));
+  }
+  return out;
+}
+
 function getEffectiveBadge(doc: MaeLegalDoc) {
   if (doc.isCustom) {
     return (
@@ -328,13 +345,21 @@ export default function LegalHandbook({
 
   const filteredDocs = useMemo(() => {
     const q = normalizeVi(sourceSearch);
+    const qRaw = sourceSearch.trim().toLowerCase();
     return allDocs.filter((d) => {
       if (topicFilter !== 'Tất cả' && d.topic !== topicFilter) return false;
       if (typeFilter !== 'Tất cả' && d.docType !== typeFilter) return false;
       if (!q) return true;
-      return normalizeVi(`${d.code} ${d.title} ${d.topic} ${d.docType} ${d.customContent || ''}`).includes(q);
+      const metaBlob = `${d.code} ${d.title} ${d.topic} ${d.docType} ${d.customContent || ''}`;
+      if (metaBlob.toLowerCase().includes(qRaw) || normalizeVi(metaBlob).includes(q)) return true;
+      // Tìm cả bên trong toàn văn các trang PDF đã tải vào bộ nhớ
+      const chunks = fullTextMap[d.id];
+      if (chunks && q.length >= 3) {
+        return chunks.some((ch) => ch.text.toLowerCase().includes(qRaw) || normalizeVi(ch.text).includes(q));
+      }
+      return false;
     });
-  }, [allDocs, sourceSearch, topicFilter, typeFilter]);
+  }, [allDocs, sourceSearch, topicFilter, typeFilter, fullTextMap]);
 
   const topicStats = useMemo(() => {
     const map: Record<string, number> = {};
@@ -400,20 +425,49 @@ export default function LegalHandbook({
     onTriggerToast?.(`Đã thêm "${doc.title}" vào nguồn NotebookLM.`);
   };
 
-  // Truy xuất chính xác cao trên các văn bản đang tích chọn (từ mae.gov.vn + file riêng)
+  // Truy xuất chính xác cao (IDF + khớp cụm từ bigram/trigram + ranh giới từ + ưu tiên dấu tiếng Việt)
   const retrieveBestDocs = (question: string): { citations: ChatCitation[]; followUps: string[] } => {
+    const qLower = question.toLowerCase().replace(/\s+/g, ' ').trim();
     const normQ = normalizeVi(question);
     const stop = new Set([
       'la', 'va', 'cua', 'cho', 'trong', 'theo', 'voi', 'cac', 'nhung', 'duoc', 'co', 'khong',
       'khi', 'nao', 'nhu', 'the', 'tai', 'tu', 'den', 'de', 'gi', 'sao', 'bao', 'nhieu',
-      'hay', 'hoac', 've', 'can', 'lam', 'van', 'ban', 'quy', 'dinh', 'moi', 'nhat', 'nam'
+      'hay', 'hoac', 've', 'can', 'lam', 'van', 'ban', 'quy', 'dinh', 'moi', 'nhat', 'nam',
+      'cai', 'nay', 'kia', 'mot', 'nha', 'chi', 'ti', 'tiet', 'cu', 'hoi', 'xem', 'tim', 'tra', 'cuu'
     ]);
+    const rawWords = qLower
+      .replace(/[?,.;:!()[\]"]/g, ' ')
+      .split(/\s+/)
+      .filter((w) => w.length >= 2 && !stop.has(normalizeVi(w)));
     const tokens = Array.from(new Set(normQ.split(' ').filter((w) => w.length >= 2 && !stop.has(w))));
+    const normBigrams = buildNgrams(normQ.split(' ').filter((w) => w.length >= 2), 2);
+    const normTrigrams = buildNgrams(normQ.split(' ').filter((w) => w.length >= 2), 3);
     const codeMatch = question.match(/\b\d{1,4}\/\d{4}\b/);
+    const shortCodeMatch = question.match(/\b\d{1,3}\/(?:vbhn|tt|nd|qd)\b/i);
 
-    const scored = allDocs
-      .filter((d) => checkedIds.has(d.id))
+    const pool = allDocs.filter((d) => checkedIds.has(d.id));
+    const docFreq: Record<string, number> = {};
+    for (const t of tokens) {
+      let df = 0;
+      for (const d of pool) {
+        const meta = normalizeVi(`${d.code} ${d.title} ${d.topic} ${d.customContent || ''}`);
+        if (hasExactWord(meta, t)) {
+          df++;
+          continue;
+        }
+        const chs = fullTextMap[d.id] || [];
+        if (chs.some((c) => hasExactWord(normalizeVi(c.text), t))) df++;
+      }
+      docFreq[t] = df;
+    }
+    const idf = (t: string) => Math.log(1 + (pool.length + 1) / ((docFreq[t] || 0) + 1));
+
+    const actionRegex =
+      /\b(phải|thực hiện|gồm|bao gồm|trình tự|thủ tục|hồ sơ|thời hạn|không quá|tối thiểu|tối đa|định mức|hệ số|công thức|thẩm quyền|nguyên tắc|trách nhiệm|báo cáo|kiểm tra|nghiệm thu|phê duyệt|giao nộp|tổ chức|hướng dẫn|từ\s+\d|≤|≥|%)\b/i;
+
+    const scored = pool
       .map((doc) => {
+        const titleLower = doc.title.toLowerCase();
         const normCode = normalizeVi(doc.code);
         const normTitle = normalizeVi(doc.title);
         const normTopic = normalizeVi(doc.topic);
@@ -422,25 +476,32 @@ export default function LegalHandbook({
         let bestPage: number | undefined;
         let bestExcerpt: string | undefined;
 
-        if (codeMatch && doc.code.includes(codeMatch[0])) score += 35;
-        if (normQ.length >= 4 && normTitle.includes(normQ)) score += 20;
-        if (normQ.length >= 4 && normBody.includes(normQ)) score += 18;
+        if (codeMatch && doc.code.includes(codeMatch[0])) score += 60;
+        if (shortCodeMatch && normalizeVi(doc.code).includes(normalizeVi(shortCodeMatch[0]))) score += 45;
+        if (normQ.length >= 6 && normTitle.includes(normQ)) score += 28;
+        if (normQ.length >= 6 && normBody.includes(normQ)) score += 24;
 
-        let hits = 0;
+        let titleHits = 0;
         for (const t of tokens) {
-          if (normCode.includes(t)) {
-            hits++;
-            score += 8;
+          const w = idf(t);
+          if (hasExactWord(normCode, t)) score += 10 * w;
+          if (hasExactWord(normTitle, t)) {
+            titleHits++;
+            score += 6.5 * w;
           }
-          if (normTitle.includes(t)) {
-            hits++;
-            score += 5;
-          }
-          if (normTopic.includes(t)) score += 4;
-          if (normBody.includes(t)) {
-            hits++;
-            score += 3;
-          }
+          if (hasExactWord(normTopic, t)) score += 2.5 * w;
+          if (normBody && hasExactWord(normBody, t)) score += 3.5 * w;
+        }
+        // Thưởng khớp chính xác dấu tiếng Việt trong tiêu đề
+        for (const rw of rawWords) {
+          if (titleLower.includes(rw)) score += 2.5;
+        }
+        // Thưởng cụm từ bigram / trigram trong tiêu đề
+        for (const bg of normBigrams) {
+          if (normTitle.includes(bg)) score += 9;
+        }
+        for (const tg of normTrigrams) {
+          if (normTitle.includes(tg)) score += 14;
         }
 
         // Quét toàn văn các trang PDF đã tải vào bộ nhớ (fullTextMap)
@@ -449,22 +510,31 @@ export default function LegalHandbook({
         const extractedActionSteps: string[] = [];
         if (pdfChunks.length > 0 && tokens.length > 0) {
           let bestChunkScore = 0;
+          let totalChunkHits = 0;
           const scoredClauses: { text: string; page: number; score: number; isAction: boolean }[] = [];
-          const actionRegex =
-            /\b(phải|thực hiện|gồm|bao gồm|trình tự|thủ tục|hồ sơ|thời hạn|không quá|tối thiểu|tối đa|định mức|hệ số|công thức|thẩm quyền|nguyên tắc|trách nhiệm|báo cáo|kiểm tra|nghiệm thu|phê duyệt|giao nộp|tổ chức|hướng dẫn|từ\s+\d|≤|≥|%)\b/i;
 
           for (const ch of pdfChunks) {
+            const rawChLower = ch.text.toLowerCase();
             const normCh = normalizeVi(ch.text);
             let chScore = 0;
-            if (normQ.length >= 5 && normCh.includes(normQ)) chScore += 18;
+            if (normQ.length >= 6 && normCh.includes(normQ)) chScore += 28;
             let chHits = 0;
             for (const t of tokens) {
-              if (normCh.includes(t)) {
+              if (hasExactWord(normCh, t)) {
                 chHits++;
-                chScore += 3;
+                chScore += 3.2 * idf(t);
               }
             }
-            if (chHits >= 2) chScore += chHits * 2;
+            for (const rw of rawWords) {
+              if (rawChLower.includes(rw)) chScore += 1.2;
+            }
+            for (const bg of normBigrams) {
+              if (normCh.includes(bg)) chScore += 7;
+            }
+            for (const tg of normTrigrams) {
+              if (normCh.includes(tg)) chScore += 12;
+            }
+            if (chHits >= 2) totalChunkHits++;
             if (chScore > bestChunkScore) {
               bestChunkScore = chScore;
               bestPage = ch.page;
@@ -479,18 +549,30 @@ export default function LegalHandbook({
                 .map((s) => s.trim())
                 .filter((s) => s.length >= 35 && s.length <= 360);
               for (const p of parts) {
+                const pl = p.toLowerCase();
                 const np = normalizeVi(p);
                 let ps = 0;
+                let phits = 0;
                 for (const t of tokens) {
-                  if (np.includes(t)) ps += 3;
+                  if (hasExactWord(np, t)) {
+                    phits++;
+                    ps += 3.2 * idf(t);
+                  }
+                }
+                if (phits === 0) continue;
+                for (const rw of rawWords) {
+                  if (pl.includes(rw)) ps += 1.5;
+                }
+                for (const bg of normBigrams) {
+                  if (np.includes(bg)) ps += 6.5;
                 }
                 const isAct = actionRegex.test(p);
                 if (isAct) ps += 3;
-                if (/\d/.test(p)) ps += 1;
+                if (/\d/.test(p)) ps += 1.2;
                 if (/^(căn cứ|số:|hà nội|cộng hòa|độc lập|nơi nhận|kt\. bộ trưởng|thứ trưởng|bộ trưởng)/i.test(p)) {
-                  ps -= 6;
+                  ps -= 10;
                 }
-                if (ps >= 4) {
+                if (ps >= 4.5) {
                   scoredClauses.push({ text: p, page: ch.page, score: ps, isAction: isAct });
                 }
               }
@@ -504,28 +586,27 @@ export default function LegalHandbook({
             if (seenClause.has(key)) continue;
             seenClause.add(key);
             const labeled = `(Tr.${sc.page}) ${sc.text}`;
-            if (sc.isAction && extractedActionSteps.length < 4) {
+            if (sc.isAction && extractedActionSteps.length < 5) {
               extractedActionSteps.push(labeled);
             } else if (extractedKeyPoints.length < 4) {
               extractedKeyPoints.push(labeled);
             }
-            if (extractedKeyPoints.length >= 4 && extractedActionSteps.length >= 4) break;
+            if (extractedKeyPoints.length >= 4 && extractedActionSteps.length >= 5) break;
           }
 
           if (bestChunkScore > 0) {
-            score += Math.min(24, bestChunkScore);
-            hits += 1;
+            score += Math.min(48, bestChunkScore) + Math.min(10, totalChunkHits * 1.5);
           }
         }
 
-        // Thưởng điểm khớp nhiều từ khóa & văn bản ban hành mới hơn
-        if (tokens.length >= 2 && hits >= 2) score += hits * 2;
-        if (score > 0 && doc.issueDate >= '2026-01-01') score += 2;
-        else if (score > 0 && doc.issueDate >= '2025-01-01') score += 1;
+        // Thưởng văn bản có tiêu đề khớp nhiều từ khóa và ban hành mới hơn
+        if (tokens.length >= 2 && titleHits >= 2) score += titleHits * 2.5;
+        if (score > 0 && doc.issueDate >= '2026-01-01') score += 2.5;
+        else if (score > 0 && doc.issueDate >= '2025-01-01') score += 1.2;
 
         return { doc, score, bestPage, bestExcerpt, extractedKeyPoints, extractedActionSteps };
       })
-      .filter((x) => x.score >= 4)
+      .filter((x) => x.score >= 5)
       .sort((a, b) => {
         if (b.score !== a.score) return b.score - a.score;
         return (b.doc.issueDate || '').localeCompare(a.doc.issueDate || '');
