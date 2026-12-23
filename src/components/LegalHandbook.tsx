@@ -37,7 +37,8 @@ import {
   Trees,
   Calculator,
   Sparkles,
-  CheckCircle2
+  CheckCircle2,
+  Clapperboard
 } from 'lucide-react';
 import {
   GeminiMarkdown,
@@ -45,6 +46,7 @@ import {
   markdownToExportHtml,
   type MarkdownCitationMeta
 } from './GeminiMarkdown';
+import GeminiVideoStudio from './GeminiVideoStudio';
 
 interface MaeLegalDoc {
   id: string;
@@ -97,6 +99,7 @@ interface ChatMessage {
   id: string;
   role: 'user' | 'assistant';
   content: string;
+  thoughtText?: string;
   mode?: 'gemini' | 'local';
   citations?: ChatCitation[];
   followUps?: string[];
@@ -317,6 +320,12 @@ export default function LegalHandbook({
   });
   const [showKeyModal, setShowKeyModal] = useState(false);
   const [tempKey, setTempKey] = useState(geminiKey);
+  const [videoStudioOpen, setVideoStudioOpen] = useState(false);
+  const [videoStudioSeed, setVideoStudioSeed] = useState<{
+    topic: string;
+    sourceText: string;
+    legalCode?: string;
+  }>({ topic: '', sourceText: '' });
   const chatScrollRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -899,14 +908,14 @@ export default function LegalHandbook({
     return sections.join('\n');
   };
 
-  // Gọi Gemini 2.5 Flash với hỗ trợ streaming SSE + ngữ cảnh đa lượt + chuẩn Markdown
+  // Gọi Gemini 2.5 Flash với Thinking thật (includeThoughts) + streaming SSE + ngữ cảnh đa lượt + chuẩn Markdown
   const callGeminiStream = async (
     question: string,
     citations: ChatCitation[],
     apiKey: string,
     history: ChatMessage[],
-    onChunk: (accumulated: string) => void
-  ): Promise<string> => {
+    onChunk: (accumulated: string, thought: string) => void
+  ): Promise<{ text: string; thought: string }> => {
     const srcText = citations
       .map((c) => {
         const bullets = [...(c.actionSteps || []), ...(c.keyPoints || [])]
@@ -927,11 +936,11 @@ export default function LegalHandbook({
       .join('\n');
 
     const prompt = `Bạn là Chuyên gia Pháp luật & Nghiệp vụ Lâm nghiệp của Bộ Nông nghiệp và Môi trường (mae.gov.vn).
-Hãy trả lời câu hỏi của người dùng thật CHUYÊN NGHIỆP, SÚC TÍCH, DỄ ĐỌC và TRỰC DIỆN theo đúng phong cách trình bày của Google Gemini.
+Hãy SUY LUẬN CHẶT CHẼ như Gemini trước khi viết và trả lời câu hỏi của người dùng thật CHUYÊN NGHIỆP, SÚC TÍCH, DỄ HIỂU và HƯỚNG DẪN HÀNH ĐỘNG CỤ THỂ (không chỉ liệt kê căn cứ).
 
 QUY TẮC TRÌNH BÀY MARKDOWN BẮT BUỘC:
-1. Mở đầu bằng **1 đoạn tóm tắt kết luận trực tiếp** (2–3 câu) trả lời thẳng trọng tâm, gắn ký hiệu nguồn [1], [2] ngay cuối ý.
-2. Dùng tiêu đề Markdown rõ ràng (###), gạch đầu dòng có **từ khóa in đậm ở đầu ý**, danh sách đánh số (1., 2., 3.) cho trình tự/thủ tục/hồ sơ cần thực hiện.
+1. Mở đầu bằng **1 đoạn kết luận trực tiếp** (2–3 câu) trả lời thẳng trọng tâm, gắn ký hiệu nguồn [1], [2] ngay cuối ý.
+2. Dùng tiêu đề Markdown rõ ràng (###), gạch đầu dòng có **từ khóa in đậm ở đầu ý**, danh sách đánh số (1., 2., 3.) cho từng bước thực hiện/hồ sơ/thẩm quyền.
 3. Nêu cụ thể con số, tỷ lệ, hệ số, thời hạn, thẩm quyền, điều khoản có trong nguồn — KHÔNG nói chung chung.
 4. Khi có từ 2 văn bản trở lên, tạo **1 bảng Markdown tóm tắt đối chiếu** (cột: Nguồn | Số hiệu | Ban hành | Hiệu lực | Điểm chính áp dụng).
 5. Dùng 1 hộp lưu ý blockquote bắt đầu bằng \`> [!WARNING]\` hoặc \`> [!NOTE]\` cho các lưu ý quan trọng về hiệu lực hoặc sai sót cần tránh.
@@ -945,10 +954,13 @@ ${srcText || '(Không có văn bản trùng khớp trực tiếp trong phạm vi
 
     const bodyPayload = JSON.stringify({
       contents: [{ parts: [{ text: prompt }] }],
-      generationConfig: { temperature: 0.18 }
+      generationConfig: {
+        temperature: 0.2,
+        thinkingConfig: { includeThoughts: true, thinkingBudget: 2048 }
+      }
     });
 
-    // Thử SSE streaming trước để hiển thị mượt như Gemini
+    // Thử SSE streaming trước để hiển thị cả dòng suy nghĩ (thought) lẫn câu trả lời mượt như Gemini
     try {
       const streamRes = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:streamGenerateContent?alt=sse&key=${encodeURIComponent(
@@ -966,6 +978,7 @@ ${srcText || '(Không có văn bản trùng khớp trực tiếp trong phạm vi
         const decoder = new TextDecoder('utf-8');
         let buffer = '';
         let fullText = '';
+        let fullThought = '';
 
         while (true) {
           const { done, value } = await reader.read();
@@ -981,17 +994,28 @@ ${srcText || '(Không có văn bản trùng khớp trực tiếp trong phạm vi
             if (!jsonStr || jsonStr === '[DONE]') continue;
             try {
               const parsed = JSON.parse(jsonStr);
-              const piece = parsed?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-              if (piece) {
-                fullText += piece;
-                onChunk(fullText);
+              const parts: { text?: string; thought?: boolean }[] =
+                parsed?.candidates?.[0]?.content?.parts || [];
+              let updated = false;
+              for (const part of parts) {
+                if (!part.text) continue;
+                if (part.thought) {
+                  fullThought += part.text;
+                  updated = true;
+                } else {
+                  fullText += part.text;
+                  updated = true;
+                }
+              }
+              if (updated) {
+                onChunk(fullText, fullThought);
               }
             } catch {
               // ignore partial JSON frames
             }
           }
         }
-        if (fullText.trim()) return fullText;
+        if (fullText.trim()) return { text: fullText, thought: fullThought };
       }
     } catch {
       // Fallback sang non-streaming bên dưới
@@ -1009,10 +1033,21 @@ ${srcText || '(Không có văn bản trùng khớp trực tiếp trong phạm vi
     );
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
-    const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+    const parts: { text?: string; thought?: boolean }[] =
+      data?.candidates?.[0]?.content?.parts || [];
+    const thought = parts
+      .filter((p) => p.thought && p.text)
+      .map((p) => p.text)
+      .join('\n')
+      .trim();
+    const txt = parts
+      .filter((p) => !p.thought && p.text)
+      .map((p) => p.text)
+      .join('')
+      .trim();
     if (!txt) throw new Error('Phản hồi rỗng');
-    onChunk(txt);
-    return txt;
+    onChunk(txt, thought);
+    return { text: txt, thought };
   };
 
   const handleAsk = async (customQ?: string) => {
@@ -1075,13 +1110,19 @@ ${srcText || '(Không có văn bản trùng khớp trực tiếp trong phạm vi
       ]);
 
       try {
-        const finalTxt = await callGeminiStream(q, citations, geminiKey.trim(), messages, (acc) => {
+        const finalRes = await callGeminiStream(q, citations, geminiKey.trim(), messages, (acc, th) => {
           setMessages((prev) =>
-            prev.map((m) => (m.id === assistantId ? { ...m, content: acc, isStreaming: true } : m))
+            prev.map((m) =>
+              m.id === assistantId ? { ...m, content: acc, thoughtText: th, isStreaming: true } : m
+            )
           );
         });
         setMessages((prev) =>
-          prev.map((m) => (m.id === assistantId ? { ...m, content: finalTxt, isStreaming: false } : m))
+          prev.map((m) =>
+            m.id === assistantId
+              ? { ...m, content: finalRes.text, thoughtText: finalRes.thought, isStreaming: false }
+              : m
+          )
         );
       } catch {
         const fallbackContent = buildLocalAccurateAnswer(q, citations);
@@ -1686,7 +1727,11 @@ ${srcText || '(Không có văn bản trùng khớp trực tiếp trong phạm vi
                               )}
                               <span className="font-medium text-slate-700">
                                 {msg.isStreaming
-                                  ? 'Đang tổng hợp kết quả...'
+                                  ? msg.thoughtText && !msg.content
+                                    ? 'Gemini đang suy nghĩ...'
+                                    : 'Đang tổng hợp kết quả...'
+                                  : msg.thoughtText
+                                  ? `Đã suy nghĩ & đối chiếu ${msg.citations?.length || 0} văn bản`
                                   : `Đã đối chiếu ${msg.citations?.length || 0} văn bản hiệu lực`}
                               </span>
                               <span className="text-slate-400 hidden sm:inline">
@@ -1703,7 +1748,18 @@ ${srcText || '(Không có văn bản trùng khớp trực tiếp trong phạm vi
 
                           {/* Expanded Grounding Process Trace */}
                           {traceOpen && (
-                            <div className="rounded-2xl bg-[#f8fbfa] border border-slate-200/80 p-3.5 text-xs text-slate-600 space-y-2 gemini-fade-up">
+                            <div className="rounded-2xl bg-[#f8fbfa] border border-slate-200/80 p-3.5 text-xs text-slate-600 space-y-2.5 gemini-fade-up">
+                              {msg.thoughtText && (
+                                <div className="space-y-1 pb-2.5 border-b border-slate-200/70">
+                                  <div className="font-semibold text-[#0d3b2e] flex items-center gap-1.5">
+                                    <Sparkles className="w-3.5 h-3.5 text-[#1b8a64]" />
+                                    Quá trình suy nghĩ của Gemini 2.5 Flash
+                                  </div>
+                                  <pre className="text-[11.5px] text-slate-700 whitespace-pre-wrap font-sans leading-relaxed max-h-56 overflow-y-auto">
+                                    {msg.thoughtText}
+                                  </pre>
+                                </div>
+                              )}
                               <div className="font-semibold text-slate-800">Quy trình đối chiếu nguồn</div>
                               <ol className="space-y-1 text-[12px] list-decimal list-inside text-slate-600">
                                 <li>
@@ -1887,6 +1943,26 @@ ${srcText || '(Không có văn bản trùng khớp trực tiếp trong phạm vi
                               >
                                 <Pin className="w-3.5 h-3.5" />
                                 <span>Ghim Studio</span>
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const prevUser = [...messages.slice(0, msgIdx)]
+                                    .reverse()
+                                    .find((m) => m.role === 'user');
+                                  setVideoStudioSeed({
+                                    topic: prevUser?.content || activeDoc?.title || 'Chuyên đề Lâm nghiệp',
+                                    sourceText: msg.content,
+                                    legalCode: msg.citations?.[0]?.doc.code || activeDoc?.code
+                                  });
+                                  setVideoStudioOpen(true);
+                                }}
+                                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-semibold transition"
+                                title="Tạo video hoàn chỉnh bằng Gemini Thinking + Google Veo"
+                              >
+                                <Clapperboard className="w-3.5 h-3.5 text-amber-700" />
+                                <span>Tạo Video AI</span>
                               </button>
 
                               <button
@@ -2254,6 +2330,26 @@ ${srcText || '(Không có văn bản trùng khớp trực tiếp trong phạm vi
                       )}
                       {speakingMsgId === 'studio-audio' ? 'Dừng đọc' : 'Đọc tổng hợp'}
                     </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const lastAi = [...messages].reverse().find((m) => m.role === 'assistant');
+                        const lastQ = [...messages].reverse().find((m) => m.role === 'user');
+                        setVideoStudioSeed({
+                          topic: lastQ?.content || activeDoc?.title || 'Tuyên truyền pháp luật Lâm nghiệp',
+                          sourceText: lastAi?.content || activeDoc?.title || '',
+                          legalCode: lastAi?.citations?.[0]?.doc.code || activeDoc?.code
+                        });
+                        setVideoStudioOpen(true);
+                      }}
+                      className="col-span-2 p-2.5 rounded-xl bg-gradient-to-r from-[#0d3b2e] to-[#17644b] hover:opacity-95 text-white text-left text-xs font-bold flex items-center justify-between gap-2 shadow-sm transition"
+                    >
+                      <span className="flex items-center gap-2">
+                        <Clapperboard className="w-4 h-4 text-amber-300 shrink-0" />
+                        Tạo Video AI chân thật (Gemini + Veo)
+                      </span>
+                      <ArrowUpRight className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+                    </button>
                   </div>
 
                   <div className="space-y-2">
@@ -2422,9 +2518,27 @@ ${srcText || '(Không có văn bản trùng khớp trực tiếp trong phạm vi
               </button>
             </div>
             <p className="text-xs text-slate-600 leading-relaxed">
-              Nhập Gemini API Key (chỉ lưu cục bộ trên trình duyệt của bạn) để kích hoạt chế độ tổng hợp &amp; stream câu trả lời sâu từ{' '}
+              Nhập Gemini API Key (chỉ lưu cục bộ trên trình duyệt của bạn) để kích hoạt <strong>Gemini Thinking</strong> (hiển thị dòng suy nghĩ thật), gọi <strong>Google Veo</strong> dựng video chân thật và stream câu trả lời từ{' '}
               <strong>{maeDocs.length} văn bản hiệu lực</strong> của Bộ NN&amp;MT.
             </p>
+            <div className="flex flex-wrap gap-2 text-[11px] font-semibold">
+              <a
+                href="https://aistudio.google.com/apikey"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-[#0d3b2e] border border-emerald-200"
+              >
+                Lấy Key tại Google AI Studio <ExternalLink className="w-3 h-3" />
+              </a>
+              <a
+                href="https://gemini.google.com/app"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200"
+              >
+                Đăng nhập Gemini Web / Veo <ExternalLink className="w-3 h-3" />
+              </a>
+            </div>
             <input
               type="password"
               value={tempKey}
@@ -2462,6 +2576,21 @@ ${srcText || '(Không có văn bản trùng khớp trực tiếp trong phạm vi
           </div>
         </div>
       )}
+
+      {/* STUDIO TẠO VIDEO AI (GEMINI THINKING + GOOGLE VEO + XUẤT VIDEO HD) */}
+      <GeminiVideoStudio
+        isOpen={videoStudioOpen}
+        onClose={() => setVideoStudioOpen(false)}
+        initialTopic={videoStudioSeed.topic}
+        initialSourceText={videoStudioSeed.sourceText}
+        initialLegalCode={videoStudioSeed.legalCode}
+        geminiKey={geminiKey}
+        onOpenKeyModal={() => {
+          setTempKey(geminiKey);
+          setShowKeyModal(true);
+        }}
+        onTriggerToast={onTriggerToast}
+      />
     </div>
   );
 }
