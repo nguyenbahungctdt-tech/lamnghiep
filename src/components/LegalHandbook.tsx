@@ -321,6 +321,7 @@ export default function LegalHandbook({
   const [showKeyModal, setShowKeyModal] = useState(false);
   const [tempKey, setTempKey] = useState(geminiKey);
   const [videoStudioOpen, setVideoStudioOpen] = useState(false);
+  const [answerStyle, setAnswerStyle] = useState<'auto' | 'steps' | 'compare' | 'brief'>('auto');
   const [videoStudioSeed, setVideoStudioSeed] = useState<{
     topic: string;
     sourceText: string;
@@ -935,17 +936,25 @@ export default function LegalHandbook({
       .map((m) => `${m.role === 'user' ? 'Người dùng' : 'Trợ lý'}: ${m.content.slice(0, 600)}`)
       .join('\n');
 
-    const prompt = `Bạn là Chuyên gia Pháp luật & Nghiệp vụ Lâm nghiệp của Bộ Nông nghiệp và Môi trường (mae.gov.vn).
-Hãy SUY LUẬN CHẶT CHẼ như Gemini trước khi viết và trả lời câu hỏi của người dùng thật CHUYÊN NGHIỆP, SÚC TÍCH, DỄ HIỂU và HƯỚNG DẪN HÀNH ĐỘNG CỤ THỂ (không chỉ liệt kê căn cứ).
+    const styleInstruction =
+      answerStyle === 'steps'
+        ? 'Trình bày theo dạng hướng dẫn thực hiện từng bước rõ ràng, cụ thể hồ sơ/điều kiện/thẩm quyền/thời hạn cần làm.'
+        : answerStyle === 'compare'
+        ? 'Phân tích sâu, đối chiếu ưu/nhược, điểm mới và điểm khác nhau giữa các văn bản/quy định (dùng bảng nếu phù hợp).'
+        : answerStyle === 'brief'
+        ? 'Tóm tắt súc tích kiểu báo cáo nhanh cho lãnh đạo: đi thẳng kết luận, các con số cốt lõi và việc cần làm ngay.'
+        : 'TỰ DO CHỌN CẤU TRÚC PHÙ HỢP NHẤT theo cách suy nghĩ tự nhiên của Gemini cho đúng câu hỏi này — KHÔNG đi theo 1 khuôn mẫu cố định (câu hỏi thủ tục thì hướng dẫn từng bước, câu hỏi so sánh thì lập bảng, câu hỏi nhanh thì trả lời thẳng và ngắn gọn, câu hỏi phân tích sâu thì luận giải mạch lạc).';
 
-QUY TẮC TRÌNH BÀY MARKDOWN BẮT BUỘC:
-1. Mở đầu bằng **1 đoạn kết luận trực tiếp** (2–3 câu) trả lời thẳng trọng tâm, gắn ký hiệu nguồn [1], [2] ngay cuối ý.
-2. Dùng tiêu đề Markdown rõ ràng (###), gạch đầu dòng có **từ khóa in đậm ở đầu ý**, danh sách đánh số (1., 2., 3.) cho từng bước thực hiện/hồ sơ/thẩm quyền.
-3. Nêu cụ thể con số, tỷ lệ, hệ số, thời hạn, thẩm quyền, điều khoản có trong nguồn — KHÔNG nói chung chung.
-4. Khi có từ 2 văn bản trở lên, tạo **1 bảng Markdown tóm tắt đối chiếu** (cột: Nguồn | Số hiệu | Ban hành | Hiệu lực | Điểm chính áp dụng).
-5. Dùng 1 hộp lưu ý blockquote bắt đầu bằng \`> [!WARNING]\` hoặc \`> [!NOTE]\` cho các lưu ý quan trọng về hiệu lực hoặc sai sót cần tránh.
-6. Đặt số hiệu văn bản trong dấu backtick (ví dụ: \`63/2026/TT-BNNMT\`) và gắn trích dẫn dạng [1], [2] ngay sau mỗi ý quan trọng.
-7. TUYỆT ĐỐI KHÔNG bịa đặt số hiệu, ngày hiệu lực, điều khoản hoặc con số không có trong nguồn cung cấp.
+    const prompt = `Bạn là Chuyên gia Pháp luật & Nghiệp vụ Lâm nghiệp của Bộ Nông nghiệp và Môi trường (mae.gov.vn).
+Hãy SUY LUẬN TỰ NHIÊN, SÂU SẮC như Gemini trước khi trả lời.
+
+PHONG CÁCH TRÌNH BÀY: ${styleInstruction}
+
+NGUYÊN TẮC CHÍNH XÁC:
+- Nêu cụ thể con số, tỷ lệ, hệ số, thời hạn, thẩm quyền, điều khoản có trong nguồn — hướng dẫn cụ thể, không chỉ liệt kê căn cứ.
+- Đặt số hiệu văn bản trong dấu backtick (ví dụ: \`58/2025/TT-BNNMT\`) và gắn trích dẫn [1], [2]... ngay sau mỗi ý quan trọng.
+- Khi cần nhấn mạnh lưu ý về hiệu lực hoặc rủi ro sai sót, có thể dùng blockquote \`> [!WARNING]\` hoặc \`> [!NOTE]\`.
+- TUYỆT ĐỐI KHÔNG bịa đặt số hiệu, ngày hiệu lực, điều khoản hoặc con số không có trong nguồn cung cấp.
 
 ${recentHistory ? `NGỮ CẢNH HỘI THOẠI GẦN NHẤT:\n${recentHistory}\n\n` : ''}CÂU HỎI HIỆN TẠI: ${question}
 
@@ -2075,6 +2084,20 @@ ${srcText || '(Không có văn bản trùng khớp trực tiếp trong phạm vi
                       <Sparkles className="w-3 h-3 text-[#0d6e52]" />
                       <span>{geminiKey ? 'Gemini 2.5 Flash' : 'Chế độ toàn văn'}</span>
                     </button>
+
+                    <select
+                      value={answerStyle}
+                      onChange={(e) =>
+                        setAnswerStyle(e.target.value as 'auto' | 'steps' | 'compare' | 'brief')
+                      }
+                      title="Chọn cách viết câu trả lời linh động"
+                      className="px-2.5 py-1 rounded-full bg-white/80 border border-slate-200 text-[11px] font-medium text-slate-700 focus:outline-none focus:border-[#24a77e]"
+                    >
+                      <option value="auto">Cấu trúc: Tự do (Gemini)</option>
+                      <option value="steps">Hướng dẫn từng bước</option>
+                      <option value="compare">Phân tích &amp; so sánh</option>
+                      <option value="brief">Tóm tắt nhanh</option>
+                    </select>
                   </div>
 
                   <button
